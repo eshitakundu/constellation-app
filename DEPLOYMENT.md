@@ -12,7 +12,7 @@
 4. Check About, Contact, Privacy, Terms, and a nonexistent URL (which should show the custom 404 page).
 5. Optionally add your domain from the project's Custom domains settings. Future pushes to `main` trigger deployments when Git integration is configured.
 
-No Python server, Node build, API URL, environment variables, or secrets are needed. Only `frontend/` is published. The old Python backend is retained as a reference and is not deployed.
+No Python server, Node build, or secrets are needed. `frontend/` is published, and Cloudflare also deploys `functions/api/unlock.js`, which checks print pack keys. It needs one variable, `GUMROAD_PRODUCT_ID`, and only once you start selling: see [MONETIZATION.md](MONETIZATION.md). The old Python backend is retained as a reference and is not deployed.
 
 Reference: https://developers.cloudflare.com/pages/framework-guides/deploy-anything/
 
@@ -51,7 +51,7 @@ Run `node --test tests/*.test.cjs` for deterministic generation, Unicode, input 
 
 ## Social experience checks
 
-After deploying, create one sky, choose **Compare names**, and compare two names. **Copy result link** should reproduce both skies and the score. **Invite someone** should open a landing page prompting the recipient for their name. **Save image** creates a 1080 × 1350 portrait PNG suited to social posts. Scores are deterministic entertainment, not relationship predictions. Link preview metadata is generic because names stay in URL fragments; share the PNG for a personalized visual preview.
+After deploying, create one sky, choose **Compare names**, and compare two names. **Share result** should reproduce both skies and the score. **Invite someone** should open a landing page prompting the recipient for their name. **Save image** creates a 1080 × 1350 portrait PNG suited to social posts. Scores are deterministic entertainment, not relationship predictions. Link preview metadata is generic because names stay in URL fragments; share the PNG for a personalized visual preview.
 
 ## Current readiness status
 

@@ -24,7 +24,9 @@ _An example of the downloadable result card._
 - **Consistent results:** the same name makes the same pattern. Reversing a pair keeps its score.
 - **62 distinct quotes:** every possible percentage, from 38% to 99%, has its own line.
 - **Full-screen results:** centered layouts on desktop and mobile, with keyboard navigation and reduced-motion support.
-- **Local processing:** names stay in the browser. No accounts, database, analytics, or generation API.
+- **Local processing:** names stay in the browser. No accounts, database, analytics, or generation API. The only server code checks print pack licence keys.
+- **Poster studio:** six colour themes, a title, date, and message. The free download is 1080 × 1350; an optional paid print pack unlocks files for prints up to 24 × 36 in.
+- **Video:** record the reveal as a 7 second vertical clip in browsers that support it.
 - **Self-hosted fonts:** Cinzel Decorative and Cormorant Garamond, with their OFL licenses included.
 
 Compatibility is a name-based game, not a relationship assessment. Share links and exported images include the names entered.
@@ -70,6 +72,10 @@ Cloudflare Pages can publish the repository directly:
 
 See [DEPLOYMENT.md](DEPLOYMENT.md) for domain setup, checks, and AdSense steps.
 
+## Earning from it
+
+The print pack stays hidden until you connect a Gumroad product. [MONETIZATION.md](MONETIZATION.md) has the steps.
+
 ## AdSense preparation
 
 The site includes explanatory content, FAQ, About, Contact, Privacy, Terms, canonical URLs, a sitemap, robots.txt, and a custom 404 page. These support a usable, crawlable website; they do not guarantee AdSense approval.
@@ -83,7 +89,11 @@ frontend/
   index.html          Generator, full-screen results, and explanations
   constellation.js    Character-to-star mapping and tree connections
   compatibility.js    Pair scores and one quote per percentage
-  sketch.js           Animation, PNG export, and sharing
+  sketch.js           Animation, PNG and video export, and sharing
+  poster.html         Poster studio (studio.js, poster.js, poster.css)
+  config.js           Print pack checkout link and price
+  *-star-poster.html  Gift pages: anniversary, best friend, baby name
+  images/             Made by tools/make-images.cjs
   style.css           Responsive layout and typography
   fonts/              Self-hosted fonts and their licenses
   about.html          Project information
@@ -91,7 +101,8 @@ frontend/
   privacy.html        Current data practices
   terms.html          Terms of use
   sitemap.xml         Public page URLs
-tests/                Generator and compatibility checks
+functions/api/        Licence key check (Cloudflare Pages Function)
+tests/                Generator, poster, link, and licence checks
 docs/preview.png      Example export shown above
 backend/              Original FastAPI implementation; not deployed
 ```
