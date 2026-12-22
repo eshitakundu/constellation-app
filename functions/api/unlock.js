@@ -1,5 +1,6 @@
 /* Cloudflare Pages Function: POST /api/unlock { key } -> { valid }
-   Checks a print pack licence key with Gumroad. Needs GUMROAD_PRODUCT_ID. */
+   Accepts a code from UNLOCK_CODES (comma separated, for shops such as Etsy),
+   or a licence key that Gumroad confirms for GUMROAD_PRODUCT_ID. */
 const reply = (body, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
@@ -10,7 +11,12 @@ const reply = (body, status = 200) =>
   });
 
 export async function onRequestPost({ request, env }) {
-  if (!env.GUMROAD_PRODUCT_ID) return reply({ error: "not_configured" }, 503);
+  const codes = (env.UNLOCK_CODES || "")
+    .split(",")
+    .map((code) => code.trim().toUpperCase())
+    .filter(Boolean);
+  if (!env.GUMROAD_PRODUCT_ID && !codes.length)
+    return reply({ error: "not_configured" }, 503);
   let key;
   try {
     key = (await request.json()).key;
@@ -19,6 +25,8 @@ export async function onRequestPost({ request, env }) {
   }
   if (typeof key !== "string" || !/^[\w-]{8,100}$/.test(key.trim()))
     return reply({ valid: false });
+  if (codes.includes(key.trim().toUpperCase())) return reply({ valid: true });
+  if (!env.GUMROAD_PRODUCT_ID) return reply({ valid: false });
   try {
     const response = await fetch("https://api.gumroad.com/v2/licenses/verify", {
       method: "POST",
