@@ -17,7 +17,7 @@
       content="Create your constellation, compare names, and share a compatibility score. Just for fun."
     />
     <meta property="og:type" content="website" />
-    <title>Your Constellation — Personal Star Art Generator</title>
+    <title>Name Constellation Generator and Compatibility Game</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="style.css" />
     <script src="constellation.js" defer></script>
@@ -41,7 +41,7 @@
         "url": "https://constellation.eshita.dev/",
         "applicationCategory": "EntertainmentApplication",
         "operatingSystem": "Any",
-        "description": "Turn names into constellations, compare two names for fun, and make star posters."
+        "description": "Turn names into constellations, compare two names for fun, and make star maps."
       }
     </script>
   </head>
@@ -51,8 +51,8 @@
     <header class="site-header">
       <a class="brand" href="/">✦ Your Constellation</a>
       <nav aria-label="Main navigation">
-        <a href="#how-it-works">How it works</a><a href="poster.html">Posters</a
-        ><a href="about.html">About</a>
+        <a href="#how-it-works">How it works</a
+        ><a href="star-map.html">Star map</a><a href="about.html">About</a>
       </nav>
     </header>
     <main id="main">
@@ -134,51 +134,53 @@
         </p>
       </section>
       <section class="content-section">
-        <p class="eyebrow">Star posters</p>
-        <h2>Put your names on the wall</h2>
+        <p class="eyebrow">Star maps</p>
+        <h2>Or see the real sky from a night that mattered</h2>
         <p>
-          Add a date and a few words to your constellation, choose a colour, and
-          download it as a poster.
+          Enter a date, a time, and a place. Get the stars, planets, and Moon
+          that were overhead, as a poster you can download free.
         </p>
         <div class="gallery">
           <figure>
-            <a href="anniversary-star-poster.html"
+            <a href="star-map.html"
               ><img
                 class="poster-image"
-                src="images/anniversary.jpg"
+                src="images/sky.jpg"
                 width="800"
                 height="1000"
                 loading="lazy"
-                alt="Black and gold anniversary poster for Amara and Theo"
+                alt="Star map poster of the sky over Paris on 12 June 2016"
             /></a>
-            <figcaption>For an anniversary</figcaption>
+            <figcaption>The night you met</figcaption>
           </figure>
           <figure>
-            <a href="best-friend-star-poster.html"
+            <a href="anniversary-star-map.html"
               ><img
                 class="poster-image"
-                src="images/friends.jpg"
+                src="images/nights.jpg"
                 width="800"
                 height="1000"
                 loading="lazy"
-                alt="Dusky pink poster for best friends Maya and Jo"
+                alt="Poster joining three star maps labelled Met, Married, and Born"
             /></a>
-            <figcaption>For a best friend</figcaption>
+            <figcaption>Three nights, joined</figcaption>
           </figure>
           <figure>
-            <a href="baby-name-star-poster.html"
+            <a href="birth-star-map.html"
               ><img
                 class="poster-image"
-                src="images/baby.jpg"
+                src="images/birth.jpg"
                 width="800"
                 height="1000"
                 loading="lazy"
-                alt="Ivory nursery poster for the name Elodie"
+                alt="Ivory star map poster of the sky when Elodie was born"
             /></a>
-            <figcaption>For a new baby</figcaption>
+            <figcaption>The night they were born</figcaption>
           </figure>
         </div>
-        <p><a class="button primary" href="poster.html">Make a poster</a></p>
+        <p>
+          <a class="button primary" href="star-map.html">Make a star map</a>
+        </p>
       </section>
       <section class="content-section">
         <p class="eyebrow">Things to try</p>
@@ -340,12 +342,11 @@
             <button class="primary" id="add-person" type="button">
               Compare names ↗</button
             ><button id="invite" type="button">Invite someone</button
+            ><a class="result-link" id="make-poster" href="star-map.html"
+              >Make a poster ✦</a
             ><button id="share" type="button">Share result ↗</button
             ><button id="download" type="button">Save image ↓</button
-            ><button id="video" type="button" hidden>Save video ↓</button
-            ><a class="result-link" id="make-poster" href="poster.html"
-              >Make a poster ✦</a
-            >
+            ><button id="video" type="button" hidden>Save video ↓</button>
           </div>
           <p
             id="status"
@@ -365,12 +366,12 @@
     </dialog>
     <footer>
       <a class="brand" href="/">✦ Your Constellation</a>
-      <p>Create, compare, and share constellations.</p>
+      <p>Star maps for real nights, and constellations from names.</p>
       <nav aria-label="Footer">
-        <a href="/poster.html">Star posters</a
-        ><a href="/anniversary-star-poster.html">Anniversary gifts</a
-        ><a href="/best-friend-star-poster.html">Best friend gifts</a
-        ><a href="/baby-name-star-poster.html">Baby name gifts</a
+        <a href="/star-map.html">Star map maker</a
+        ><a href="/anniversary-star-map.html">Anniversary</a
+        ><a href="/birth-star-map.html">Birth</a
+        ><a href="/star-map-print-sizes.html">Print sizes</a
         ><a href="/about.html">About</a><a href="/contact.html">Contact</a
         ><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a>
       </nav>

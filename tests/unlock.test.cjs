@@ -67,3 +67,12 @@ test("an outage is reported as an outage, not as a bad key", async (t) => {
   );
   assert.equal((await unlock(t, { key: KEY }, sale(), {})).status, 503);
 });
+test("shop codes unlock without Gumroad, and other codes do not", async (t) => {
+  const shop = { UNLOCK_CODES: "ETSY-8F3K-22QP, ETSY-OLD1-77AA" };
+  const good = await unlock(t, { key: "etsy-8f3k-22qp" }, sale(), shop);
+  assert.deepEqual([good.body, good.calls.length], [{ valid: true }, 0]);
+  const bad = await unlock(t, { key: "ETSY-8F3K-0000" }, sale(), shop);
+  assert.deepEqual([bad.body, bad.calls.length], [{ valid: false }, 0]);
+  const both = await unlock(t, { key: KEY }, sale(), { ...shop, ...env });
+  assert.deepEqual([both.body, both.calls.length], [{ valid: true }, 1]);
+});

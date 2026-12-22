@@ -12,14 +12,14 @@
 4. Check About, Contact, Privacy, Terms, and a nonexistent URL (which should show the custom 404 page).
 5. Optionally add your domain from the project's Custom domains settings. Future pushes to `main` trigger deployments when Git integration is configured.
 
-No Python server, Node build, or secrets are needed. `frontend/` is published, and Cloudflare also deploys `functions/api/unlock.js`, which checks print pack keys. It needs one variable, `GUMROAD_PRODUCT_ID`, and only once you start selling: see [MONETIZATION.md](MONETIZATION.md). The old Python backend is retained as a reference and is not deployed.
+No Python server, Node build, or secrets are needed. `frontend/` is published, and Cloudflare also deploys `functions/api/unlock.js`, which checks print pack keys. It needs `UNLOCK_CODES` or `GUMROAD_PRODUCT_ID`, and only once you start selling: see [MONETIZATION.md](MONETIZATION.md). The old Python backend is retained as a reference and is not deployed.
 
 Reference: https://developers.cloudflare.com/pages/framework-guides/deploy-anything/
 
 ## Public website: https://constellation.eshita.dev
 
 - Check the published mobile and desktop site, including PNG downloads and clipboard behavior over HTTPS.
-- Canonical URLs, Open Graph URLs, and `sitemap.xml` are configured for `https://constellation.eshita.dev`. The sitemap includes the home, about, contact, privacy, and terms pages; `robots.txt` points to it. The 404 page is excluded from indexing. Submit the sitemap in Google Search Console if you want to monitor indexing; this is separate from AdSense approval.
+- Canonical URLs, Open Graph URLs, and `sitemap.xml` are configured for `https://constellation.eshita.dev`. The sitemap includes every public page; `robots.txt` points to it. The 404 page is excluded from indexing. Submit the sitemap in Google Search Console if you want to monitor indexing; this is separate from AdSense approval.
 - Confirm the GitHub contact routes on About are suitable. A dedicated contact address or form is a useful later addition if you want private enquiries.
 - Keep the privacy notice accurate if you enable Cloudflare analytics, other tracking, or additional hosting services.
 

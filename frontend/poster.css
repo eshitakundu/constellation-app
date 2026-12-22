@@ -196,3 +196,59 @@ td {
     margin-inline: auto;
   }
 }
+#layouts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+#layouts .swatch {
+  gap: 3px;
+  padding: 14px 8px;
+  font-weight: 600;
+  text-align: center;
+}
+#layouts small {
+  font-weight: 400;
+  color: var(--muted);
+}
+#layouts [data-premium]::after {
+  content: "Print pack";
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #ffd98a;
+}
+.night {
+  margin-bottom: 6px !important;
+}
+.night-row {
+  display: grid;
+  grid-template-columns: 1.2fr 0.9fr;
+  gap: 14px;
+}
+.studio-controls input:is([type="date"], [type="time"]) {
+  width: 100%;
+  min-width: 0;
+  min-height: 51px;
+  border: 1px solid #695a80;
+  border-radius: 8px;
+  background: #100e20;
+  color: var(--text);
+  padding: 12px;
+}
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  margin-bottom: 20px;
+}
+.checks label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+}
+#sky-status {
+  color: var(--muted);
+  min-height: 2.6em;
+  margin: 0 0 14px;
+}

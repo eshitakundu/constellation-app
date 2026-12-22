@@ -69,9 +69,12 @@
       (Math.min(...data.stars.map((s) => s.y)) +
         Math.max(...data.stars.map((s) => s.y))) /
       2;
+    // Limit the stretch, so wide screens do not flatten the pattern.
+    const w = Math.min(region.w, region.h * 2.4),
+      h = Math.min(region.h, region.w * 1.7);
     const points = data.stars.map((s) => [
-      region.x + region.w / 2 + (s.x - centerX) * region.w,
-      region.y + region.h / 2 + (s.y - centerY) * region.h,
+      region.x + region.w / 2 + (s.x - centerX) * w,
+      region.y + region.h / 2 + (s.y - centerY) * h,
     ]);
     const progress =
       complete || !motion.checked
@@ -152,8 +155,10 @@
       h: Math.max(60, bottom - top),
     };
     const pair = Boolean(second);
-    const left = pair ? { ...region, x: w * 0.025, w: w * 0.6 } : region;
-    const right = { ...region, x: w * 0.375, w: w * 0.6 };
+    // Two skies sit side by side around the centre, close enough to join.
+    const each = Math.min(w * 0.6, region.h * 2.4);
+    const left = pair ? { ...region, x: w / 2 - each * 0.79, w: each } : region;
+    const right = { ...region, x: w / 2 - each * 0.21, w: each };
     const a = drawMap(context, first, left, "#c29aff", time, complete);
     const b = drawMap(context, second, right, "#6be8ff", time, complete);
     if (pair && (complete || !motion.checked || time - started > 1700)) {
@@ -263,8 +268,12 @@
   }
   function show(firstName, secondName = "") {
     first = generateConstellation(firstName);
+    // Show names as they were typed; the pattern itself ignores capitals.
+    const typed = (name) => name.slice(0, 60).trim();
     second = secondName ? generateConstellation(secondName) : null;
     if (!first.stars.length || (second && !second.stars.length)) return;
+    first.text = typed(firstName);
+    if (second) second.text = typed(secondName);
     match = second ? getCompatibility(first.text, second.text) : null;
     started = performance.now();
     $("sky-name").textContent = second
@@ -282,7 +291,7 @@
       : `${first.stars.length} STARS`;
     const poster = new URLSearchParams({ text: firstName.trim().slice(0, 60) });
     if (second) poster.set("with", secondName.trim().slice(0, 60));
-    $("make-poster").href = `poster.html#${poster}`;
+    $("make-poster").href = `star-map.html#${poster}`;
     $("match-result").hidden = !match;
     $("solo-quote").hidden = Boolean(match);
     if (match) {

@@ -2,7 +2,7 @@
 
 # ✦ Your Constellation
 
-**A name becomes a star map. Add another and compare.**
+**The real sky for any night, and constellations made from names.**
 
 ### [Open constellation.eshita.dev ↗](https://constellation.eshita.dev)
 
@@ -25,7 +25,7 @@ _An example of the downloadable result card._
 - **62 distinct quotes:** every possible percentage, from 38% to 99%, has its own line.
 - **Full-screen results:** centered layouts on desktop and mobile, with keyboard navigation and reduced-motion support.
 - **Local processing:** names stay in the browser. No accounts, database, analytics, or generation API. The only server code checks print pack licence keys.
-- **Poster studio:** six colour themes, a title, date, and message. The free download is 1080 × 1350; an optional paid print pack unlocks files for prints up to 24 × 36 in.
+- **Star map maker:** the real sky for any date, time, and place from 1900 to 2100, with the Moon, planets, and constellation lines. Tested against Astropy to within 0.1°. Free at 1080 × 1350; an optional print pack adds two designs and files up to 24 × 36 in.
 - **Video:** record the reveal as a 7 second vertical clip in browsers that support it.
 - **Self-hosted fonts:** Cinzel Decorative and Cormorant Garamond, with their OFL licenses included.
 
@@ -74,7 +74,7 @@ See [DEPLOYMENT.md](DEPLOYMENT.md) for domain setup, checks, and AdSense steps.
 
 ## Earning from it
 
-The print pack stays hidden until you connect a Gumroad product. [MONETIZATION.md](MONETIZATION.md) has the steps.
+The print pack stays hidden until you connect a shop. [MONETIZATION.md](MONETIZATION.md) has the steps.
 
 ## AdSense preparation
 
@@ -90,9 +90,12 @@ frontend/
   constellation.js    Character-to-star mapping and tree connections
   compatibility.js    Pair scores and one quote per percentage
   sketch.js           Animation, PNG and video export, and sharing
-  poster.html         Poster studio (studio.js, poster.js, poster.css)
+  star-map.html       Star map studio (studio.js, poster.css)
+  sky.js              Star, Moon, and planet positions for a date and place
+  poster.js           Poster designs, sizes, and PDF output
+  data/, vendor/      Star and city data, Astronomy Engine (see licenses.txt)
   config.js           Print pack checkout link and price
-  *-star-poster.html  Gift pages: anniversary, best friend, baby name
+  *-star-map.html     Anniversary and birth pages; star-map-print-sizes.html is a guide
   images/             Made by tools/make-images.cjs
   style.css           Responsive layout and typography
   fonts/              Self-hosted fonts and their licenses
@@ -102,7 +105,9 @@ frontend/
   terms.html          Terms of use
   sitemap.xml         Public page URLs
 functions/api/        Licence key check (Cloudflare Pages Function)
-tests/                Generator, poster, link, and licence checks
+tools/                Rebuild the images, data, and buyer PDF
+listing/              Pictures for a shop listing
+tests/                Sky, generator, poster, link, and licence checks
 docs/preview.png      Example export shown above
 backend/              Original FastAPI implementation; not deployed
 ```

@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="See the real night sky for any date, time, and place from 1900 to 2100. Add names and a message, then download your star map free. No account."
+    />
+    <meta name="theme-color" content="#080817" />
+    <title>Free Star Map Maker — The Night Sky by Date and Place</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/poster.css" />
+    <script src="/config.js" defer></script>
+    <script src="/vendor/astronomy.min.js" defer></script>
+    <script src="/constellation.js" defer></script>
+    <script src="/sky.js" defer></script>
+    <script src="/poster.js" defer></script>
+    <script src="/studio.js" defer></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Star map maker",
+        "url": "https://constellation.eshita.dev/star-map",
+        "applicationCategory": "DesignApplication",
+        "operatingSystem": "Any",
+        "description": "Draws the real night sky for a date, time, and place, as a poster you can download."
+      }
+    </script>
+    <link rel="canonical" href="https://constellation.eshita.dev/star-map" />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:title"
+      content="Free Star Map Maker — The Night Sky by Date and Place"
+    />
+    <meta
+      property="og:description"
+      content="See the real night sky for any date, time, and place from 1900 to 2100. Add names and a message, then download your star map free. No account."
+    />
+    <meta
+      property="og:url"
+      content="https://constellation.eshita.dev/star-map"
+    />
+    <meta
+      property="og:image"
+      content="https://constellation.eshita.dev/images/og-star-map.jpg"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <a class="brand" href="/">✦ Your Constellation</a>
+      <nav aria-label="Main navigation">
+        <a href="/">Create</a><a href="/star-map.html">Star map</a
+        ><a href="/about.html">About</a>
+      </nav>
+    </header>
+    <main id="main" class="studio-page">
+      <header>
+        <h1>Make a star map</h1>
+        <p>
+          The real sky over any place, on any night from 1900 to 2100. Free to
+          make and download, with no account.
+        </p>
+      </header>
+      <div class="studio-grid">
+        <div class="studio-preview">
+          <canvas
+            id="poster-preview"
+            width="1080"
+            height="1350"
+            role="img"
+            aria-label="Poster preview"
+          ></canvas>
+        </div>
+        <div class="studio-controls">
+          <form id="poster-form" autocomplete="off">
+            <fieldset>
+              <legend>Design</legend>
+              <div id="layouts"></div>
+            </fieldset>
+            <fieldset class="night" data-show="sky both nights">
+              <div class="field" data-show="nights" hidden>
+                <label for="label1">Night 1</label>
+                <input
+                  id="label1"
+                  data-night="label"
+                  type="text"
+                  maxlength="24"
+                  value="Met"
+                />
+              </div>
+              <div class="night-row">
+                <div class="field">
+                  <label for="date1">Date</label>
+                  <input
+                    id="date1"
+                    data-night="date"
+                    type="date"
+                    min="1900-01-01"
+                    max="2100-12-31"
+                    value="2016-06-12"
+                  />
+                </div>
+                <div class="field">
+                  <label for="time1">Local time</label>
+                  <input
+                    id="time1"
+                    data-night="time"
+                    type="time"
+                    value="23:00"
+                  />
+                </div>
+              </div>
+              <div class="field">
+                <label for="place1">City, or coordinates</label>
+                <input
+                  id="place1"
+                  data-night="place"
+                  type="text"
+                  maxlength="80"
+                  list="places"
+                  value="Paris, France"
+                />
+              </div>
+            </fieldset>
+            <fieldset class="night" data-show="nights" hidden>
+              <div class="field" data-show="nights" hidden>
+                <label for="label2">Night 2</label>
+                <input
+                  id="label2"
+                  data-night="label"
+                  type="text"
+                  maxlength="24"
+                  value="Married"
+                />
+              </div>
+              <div class="night-row">
+                <div class="field">
+                  <label for="date2">Date</label>
+                  <input
+                    id="date2"
+                    data-night="date"
+                    type="date"
+                    min="1900-01-01"
+                    max="2100-12-31"
+                    value="2019-09-21"
+                  />
+                </div>
+                <div class="field">
+                  <label for="time2">Local time</label>
+                  <input
+                    id="time2"
+                    data-night="time"
+                    type="time"
+                    value="20:30"
+                  />
+                </div>
+              </div>
+              <div class="field">
+                <label for="place2">City, or coordinates</label>
+                <input
+                  id="place2"
+                  data-night="place"
+                  type="text"
+                  maxlength="80"
+                  list="places"
+                  value="London, United Kingdom"
+                />
+              </div>
+            </fieldset>
+            <fieldset class="night" data-show="nights" hidden>
+              <div class="field" data-show="nights" hidden>
+                <label for="label3">Night 3 (optional)</label>
+                <input
+                  id="label3"
+                  data-night="label"
+                  type="text"
+                  maxlength="24"
+                  value="Born"
+                />
+              </div>
+              <div class="night-row">
+                <div class="field">
+                  <label for="date3">Date</label>
+                  <input
+                    id="date3"
+                    data-night="date"
+                    type="date"
+                    min="1900-01-01"
+                    max="2100-12-31"
+                    value="2022-01-16"
+                  />
+                </div>
+                <div class="field">
+                  <label for="time3">Local time</label>
+                  <input
+                    id="time3"
+                    data-night="time"
+                    type="time"
+                    value="22:40"
+                  />
+                </div>
+              </div>
+              <div class="field">
+                <label for="place3">City, or coordinates</label>
+                <input
+                  id="place3"
+                  data-night="place"
+                  type="text"
+                  maxlength="80"
+                  list="places"
+                  value="London, United Kingdom"
+                />
+              </div>
+            </fieldset>
+            <datalist id="places"></datalist>
+            <p
+              id="sky-status"
+              class="small"
+              role="status"
+              data-show="sky both nights"
+            ></p>
+            <div class="field-pair">
+              <div class="field">
+                <label for="first">Name</label>
+                <input id="first" type="text" maxlength="60" value="Amara" />
+              </div>
+              <div class="field">
+                <label for="second">Second name (optional)</label>
+                <input id="second" type="text" maxlength="60" value="Theo" />
+              </div>
+            </div>
+            <div class="field-pair">
+              <div class="field">
+                <label for="title">Title</label>
+                <input
+                  id="title"
+                  type="text"
+                  maxlength="40"
+                  value="The night we met"
+                />
+              </div>
+              <div class="field">
+                <label for="line">Small print</label>
+                <input id="line" type="text" maxlength="60" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="message">Message (optional)</label>
+              <input
+                id="message"
+                type="text"
+                maxlength="140"
+                placeholder="The long way home never felt long enough."
+              />
+            </div>
+            <fieldset>
+              <legend>Colours</legend>
+              <div id="themes"></div>
+            </fieldset>
+            <div class="checks" data-show="sky both nights">
+              <label
+                ><input type="checkbox" id="show-lines" checked /> Constellation
+                lines</label
+              >
+              <label
+                ><input type="checkbox" id="show-planets" checked /> Moon and
+                planets</label
+              >
+            </div>
+          </form>
+          <button id="free-download" type="button" class="wide">
+            Download free (1080 × 1350 px)
+          </button>
+          <p id="free-note" class="small"></p>
+          <section
+            id="print-pack"
+            class="pack"
+            aria-labelledby="pack-title"
+            hidden
+          >
+            <h2 id="pack-title">Print pack</h2>
+            <div id="buy">
+              <p><strong data-price></strong> once. Unlimited posters.</p>
+              <ul>
+                <li>
+                  <strong>Three nights:</strong> met, married, born, on one
+                  poster
+                </li>
+                <li>
+                  <strong>Sky and names:</strong> the real sky with your name
+                  constellations
+                </li>
+                <li>
+                  Eleven print sizes up to 24 × 36 in, as PDF or PNG, plus phone
+                  wallpaper
+                </li>
+                <li>No site credit</li>
+              </ul>
+              <a
+                id="checkout"
+                class="button primary wide"
+                target="_blank"
+                rel="noopener"
+                >Get the print pack for <span data-price></span> ↗</a
+              >
+              <p class="small">
+                These are digital files; nothing is posted to you. Payment opens
+                on <span data-seller></span> in a new tab, and your design stays
+                here.
+              </p>
+              <details id="have-key">
+                <summary>I have a key</summary>
+                <form id="unlock-form">
+                  <label for="license-key"
+                    >Key from your receipt or purchase file</label
+                  >
+                  <div class="input-row">
+                    <input
+                      id="license-key"
+                      type="text"
+                      required
+                      maxlength="100"
+                      autocomplete="off"
+                      spellcheck="false"
+                    /><button type="submit">Unlock</button>
+                  </div>
+                  <p id="unlock-status" class="small" role="status"></p>
+                </form>
+              </details>
+            </div>
+            <div id="print" hidden>
+              <div class="field-pair">
+                <div class="field">
+                  <label for="print-size">Size</label
+                  ><select id="print-size"></select>
+                </div>
+                <div class="field">
+                  <label for="print-format">File</label
+                  ><select id="print-format">
+                    <option value="pdf">PDF, true size</option>
+                    <option value="png">PNG image</option>
+                  </select>
+                </div>
+              </div>
+              <button id="print-download" type="button" class="primary wide">
+                Download print file
+              </button>
+            </div>
+          </section>
+          <p id="poster-status" class="status" role="status"></p>
+          <p class="small">
+            Everything is drawn in your browser. Names, dates, and places are
+            not uploaded.
+          </p>
+        </div>
+      </div>
+      <section class="content-section">
+        <h2>How accurate is it?</h2>
+        <p>
+          The map shows about 5,000 stars, everything down to magnitude 6, which
+          is roughly the limit of good eyes under a dark sky. Their positions
+          are turned for your date, time, and place, including daylight saving
+          time. We tested the result against Astropy, a library used by
+          professional astronomers, for dates from 1952 to 2024 in both
+          hemispheres. Stars, the Moon, and Jupiter agreed to within a tenth of
+          a degree. For scale, the full Moon is half a degree wide.
+        </p>
+        <p>
+          The Milky Way is the one artistic part. It lies in the right place,
+          but its texture is drawn, not photographed.
+        </p>
+      </section>
+      <section class="content-section">
+        <h2>How to read your star map</h2>
+        <div class="cards">
+          <article>
+            <h3>East is on the left</h3>
+            <p>
+              It looks backwards next to a road map because you are looking up,
+              not down. Hold it over your head facing north and the directions
+              line up.
+            </p>
+          </article>
+          <article>
+            <h3>The edge is the horizon</h3>
+            <p>
+              The centre is the point straight above. Stars near the rim were
+              low in the sky, probably behind houses and trees.
+            </p>
+          </article>
+          <article>
+            <h3>Bigger means brighter</h3>
+            <p>
+              Gold dots are planets. The Moon is drawn larger than life so that
+              you can see its phase, with the lit side facing the Sun.
+            </p>
+          </article>
+        </div>
+      </section>
+      <section class="content-section faq">
+        <h2>Questions</h2>
+        <details>
+          <summary>What if I do not know the time?</summary>
+          <p>
+            Use 21:00, or the time you remember best. The sky turns about 15
+            degrees an hour, so an hour either way shifts the picture without
+            making it a different sky.
+          </p>
+        </details>
+        <details>
+          <summary>
+            Can I use a daytime moment, such as a birth or a wedding?
+          </summary>
+          <p>
+            Yes. The stars are still there, only hidden by sunlight. The map
+            shows what was above you, and tells you if the Sun was up.
+          </p>
+        </details>
+        <details>
+          <summary>My town is not listed. What should I do?</summary>
+          <p>
+            Pick the nearest larger city. Moving 100 km changes the sky by about
+            one degree, which you would not notice. You can also type
+            coordinates, such as 48.86, 2.35, and write your town in the small
+            print.
+          </p>
+        </details>
+        <details>
+          <summary>What are Name stars?</summary>
+          <p>
+            An invented constellation with one star for each letter of a name.
+            It is not astronomy. The same name always makes the same pattern,
+            and two people with the same name share it.
+            <a href="/">Try it on the home page</a>.
+          </p>
+        </details>
+        <details>
+          <summary>How large can I print the free file?</summary>
+          <p>
+            About 4 × 5 in. See the
+            <a href="/star-map-print-sizes.html">print size guide</a>
+            for frames, paper, and resolution.
+          </p>
+        </details>
+        <details data-for-sale hidden>
+          <summary>Is the print pack a subscription?</summary>
+          <p>
+            No. It is a single payment for unlimited posters. Your key is
+            remembered in this browser, and you can enter it again on another
+            device.
+          </p>
+        </details>
+      </section>
+    </main>
+    <footer>
+      <a class="brand" href="/">✦ Your Constellation</a>
+      <p>Star maps for real nights, and constellations from names.</p>
+      <nav aria-label="Footer">
+        <a href="/star-map.html">Star map maker</a
+        ><a href="/anniversary-star-map.html">Anniversary</a
+        ><a href="/birth-star-map.html">Birth</a
+        ><a href="/star-map-print-sizes.html">Print sizes</a
+        ><a href="/about.html">About</a><a href="/contact.html">Contact</a
+        ><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a>
+      </nav>
+    </footer>
+  </body>
+</html>
