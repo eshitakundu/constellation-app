@@ -7,15 +7,14 @@
       name="description"
       content="See the real night sky for any date, time, and place from 1900 to 2100. Add names and a message, then download your star map free. No account."
     />
-    <meta name="theme-color" content="#080817" />
+    <meta name="theme-color" content="#0a1230" />
     <title>Free Star Map Maker — The Night Sky by Date and Place</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/style.css" />
-    <link rel="stylesheet" href="/poster.css" />
-    <script src="/config.js" defer></script>
     <script src="/vendor/astronomy.min.js" defer></script>
     <script src="/constellation.js" defer></script>
     <script src="/sky.js" defer></script>
+    <script src="/creatures.js" defer></script>
     <script src="/poster.js" defer></script>
     <script src="/studio.js" defer></script>
     <script type="application/ld+json">
@@ -52,18 +51,18 @@
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
-      <a class="brand" href="/">✦ Your Constellation</a>
+      <a class="brand" href="/">Your Constellation</a>
       <nav aria-label="Main navigation">
-        <a href="/">Create</a><a href="/star-map.html">Star map</a
+        <a href="/">Cards</a><a href="/star-map.html">Star map</a
         ><a href="/about.html">About</a>
       </nav>
     </header>
     <main id="main" class="studio-page">
       <header>
-        <h1>Make a star map</h1>
-        <p>
-          The real sky over any place, on any night from 1900 to 2100. Free to
-          make and download, with no account.
+        <h1>Get a night back</h1>
+        <p class="lead">
+          Give it a date and a place, and see the real sky that was over it. Any
+          night from 1900 to 2100, free to download and print.
         </p>
       </header>
       <div class="studio-grid">
@@ -273,85 +272,22 @@
               >
             </div>
           </form>
-          <button id="free-download" type="button" class="wide">
-            Download free (1080 × 1350 px)
+          <div class="field-pair">
+            <div class="field">
+              <label for="print-size">Size</label
+              ><select id="print-size"></select>
+            </div>
+            <div class="field">
+              <label for="print-format">File</label
+              ><select id="print-format">
+                <option value="png">PNG image</option>
+                <option value="pdf">PDF, true size</option>
+              </select>
+            </div>
+          </div>
+          <button id="download" type="button" class="primary wide">
+            Download
           </button>
-          <p id="free-note" class="small"></p>
-          <section
-            id="print-pack"
-            class="pack"
-            aria-labelledby="pack-title"
-            hidden
-          >
-            <h2 id="pack-title">Print pack</h2>
-            <div id="buy">
-              <p><strong data-price></strong> once. Unlimited posters.</p>
-              <ul>
-                <li>
-                  <strong>Three nights:</strong> met, married, born, on one
-                  poster
-                </li>
-                <li>
-                  <strong>Sky and names:</strong> the real sky with your name
-                  constellations
-                </li>
-                <li>
-                  Eleven print sizes up to 24 × 36 in, as PDF or PNG, plus phone
-                  wallpaper
-                </li>
-                <li>No site credit</li>
-              </ul>
-              <a
-                id="checkout"
-                class="button primary wide"
-                target="_blank"
-                rel="noopener"
-                >Get the print pack for <span data-price></span> ↗</a
-              >
-              <p class="small">
-                These are digital files; nothing is posted to you. Payment opens
-                on <span data-seller></span> in a new tab, and your design stays
-                here.
-              </p>
-              <details id="have-key">
-                <summary>I have a key</summary>
-                <form id="unlock-form">
-                  <label for="license-key"
-                    >Key from your receipt or purchase file</label
-                  >
-                  <div class="input-row">
-                    <input
-                      id="license-key"
-                      type="text"
-                      required
-                      maxlength="100"
-                      autocomplete="off"
-                      spellcheck="false"
-                    /><button type="submit">Unlock</button>
-                  </div>
-                  <p id="unlock-status" class="small" role="status"></p>
-                </form>
-              </details>
-            </div>
-            <div id="print" hidden>
-              <div class="field-pair">
-                <div class="field">
-                  <label for="print-size">Size</label
-                  ><select id="print-size"></select>
-                </div>
-                <div class="field">
-                  <label for="print-format">File</label
-                  ><select id="print-format">
-                    <option value="pdf">PDF, true size</option>
-                    <option value="png">PNG image</option>
-                  </select>
-                </div>
-              </div>
-              <button id="print-download" type="button" class="primary wide">
-                Download print file
-              </button>
-            </div>
-          </section>
           <p id="poster-status" class="status" role="status"></p>
           <p class="small">
             Everything is drawn in your browser. Names, dates, and places are
@@ -440,30 +376,28 @@
           </p>
         </details>
         <details>
-          <summary>How large can I print the free file?</summary>
+          <summary>What size should I print?</summary>
           <p>
-            About 4 × 5 in. See the
-            <a href="/star-map-print-sizes.html">print size guide</a>
-            for frames, paper, and resolution.
-          </p>
-        </details>
-        <details data-for-sale hidden>
-          <summary>Is the print pack a subscription?</summary>
-          <p>
-            No. It is a single payment for unlimited posters. Your key is
-            remembered in this browser, and you can enter it again on another
-            device.
+            8 × 10 in and A4 are the easiest frames to find. The
+            <a href="/star-map-print-sizes.html">print size guide</a> covers
+            frames, paper, and resolution.
           </p>
         </details>
       </section>
     </main>
     <footer>
-      <a class="brand" href="/">✦ Your Constellation</a>
-      <p>Star maps for real nights, and constellations from names.</p>
+      <img
+        src="/images/den.svg"
+        width="420"
+        height="210"
+        alt="A fox asleep in its den"
+        loading="lazy"
+      />
+      <p>Goodnight. Mind the snail on your way out.</p>
       <nav aria-label="Footer">
-        <a href="/star-map.html">Star map maker</a
-        ><a href="/anniversary-star-map.html">Anniversary</a
-        ><a href="/birth-star-map.html">Birth</a
+        <a href="/">Cards</a><a href="/star-map.html">Star map</a
+        ><a href="/anniversary-star-map.html">Anniversaries</a
+        ><a href="/birth-star-map.html">Births</a
         ><a href="/star-map-print-sizes.html">Print sizes</a
         ><a href="/about.html">About</a><a href="/contact.html">Contact</a
         ><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a>

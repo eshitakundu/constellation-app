@@ -21,83 +21,61 @@
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
-      <a class="brand" href="/">✦ Your Constellation</a>
+      <a class="brand" href="/">Your Constellation</a>
       <nav aria-label="Main navigation">
-        <a href="/">Create</a><a href="/star-map.html">Star map</a
+        <a href="/">Cards</a><a href="/star-map.html">Star map</a
         ><a href="/about.html">About</a>
       </nav>
     </header>
     <main id="main" class="document">
-      <p class="eyebrow">About</p>
-      <h1>About Your Constellation</h1>
-      <p>
-        Your Constellation is a creative coding experiment: a way to turn
-        ordinary text into a small piece of personal star art. Enter a name or a
-        phrase, watch its stars connect, and save the result as an image.
+      <h1>About this place</h1>
+      <p class="lead">
+        Your Constellation turns a name into a card with its own stars,
+        creature, myth, and tune. It is a small piece of whimsy by
+        <a href="https://github.com/eshitakundu">Eshita Kundu</a>.
       </p>
-      <h2>Art from a simple rule</h2>
+      <h2>How the stars are chosen</h2>
       <p>
-        Each character contributes a position and brightness to the pattern. A
-        minimum spanning tree connects the points into a single structure. This
-        combination of a fixed rule and a personal input is the heart of the
-        project: you choose the words, and the algorithm gives them a visual
-        form.
+        Each letter becomes a star. The letter and its position set where the
+        star goes, and a method called a minimum spanning tree joins every star
+        to its nearest neighbour without making a loop. There is no chance
+        involved, so the same name always gives the same card.
       </p>
+      <h2>How the creature is chosen</h2>
       <p>
-        A name constellation is an imagined sky. It is not an astronomical
-        chart, an astrological reading, or a scientifically unique fingerprint.
-        Different inputs can sometimes create similar or overlapping patterns.
+        By scrambling the letters into a number and picking a card. It says
+        nothing about you. If it feels accurate, that is between you and the
+        Octopus.
       </p>
-      <h2>Real star maps too</h2>
+      <h2>Which parts are real</h2>
       <p>
-        The <a href="/star-map.html">star map maker</a> is different. It
-        calculates the actual sky for a date, time, and place, using a catalogue
-        of about 5,000 stars. The two are always labelled, so you know which is
-        astronomy and which is play.
+        The <a href="/star-map.html">star map</a> is real astronomy: about 5,000
+        stars, the Moon, and the planets, placed for your date, time, and city.
+        The moon on the home page shows tonight’s phase. The creatures, the
+        myths, and the scores are made up.
       </p>
+      <h2>How it is drawn</h2>
       <p>
-        Star data, city data, and the astronomy library come from open source
-        projects. Their <a href="/licenses.txt">licences and credits</a> are
-        listed separately.
+        Everything is drawn with code, including all twelve creatures. The site
+        uses open data and open source tools, listed with their
+        <a href="/licenses.txt">licences and credits</a>. The source is on
+        <a href="https://github.com/eshitakundu/constellation-app">GitHub</a>.
       </p>
-      <h2>Compare two names</h2>
-      <p>
-        Add another name to reveal two constellations, a name-based
-        compatibility score, and an original quote. Or invite someone to enter
-        their own name through a share link. Scores are a repeatable name-based
-        game, not a claim about relationships, personalities, or destiny.
-      </p>
-      <h2>Made for small experiments</h2>
-      <p>
-        Compare two spellings, try a meaningful phrase, or share a pattern with
-        a friend. Generation happens in your browser, with no signup, database,
-        or upload required. The downloadable image includes the whole pattern
-        and the text you entered.
-      </p>
-      <h2>Contact & feedback</h2>
-      <p>
-        This project is maintained through the
-        <a href="https://github.com/eshitakundu/constellation-app"
-          >Constellation App GitHub repository</a
-        >. For bugs, accessibility feedback, or questions, use the repository’s
-        issue tracker when available or the maintainer’s
-        <a href="https://github.com/eshitakundu">GitHub profile</a> to find an
-        available contact route.
-      </p>
-      <p>
-        GitHub is an external service and may require an account. Public issues
-        are visible to others: do not include private names, personal data, or
-        sensitive screenshots.
-      </p>
-      <p><a href="/">Make your constellation →</a></p>
+      <p><a class="button primary" href="/">Turn over a card</a></p>
     </main>
     <footer>
-      <a class="brand" href="/">✦ Your Constellation</a>
-      <p>Star maps for real nights, and constellations from names.</p>
+      <img
+        src="/images/den.svg"
+        width="420"
+        height="210"
+        alt="A fox asleep in its den"
+        loading="lazy"
+      />
+      <p>Goodnight. Mind the snail on your way out.</p>
       <nav aria-label="Footer">
-        <a href="/star-map.html">Star map maker</a
-        ><a href="/anniversary-star-map.html">Anniversary</a
-        ><a href="/birth-star-map.html">Birth</a
+        <a href="/">Cards</a><a href="/star-map.html">Star map</a
+        ><a href="/anniversary-star-map.html">Anniversaries</a
+        ><a href="/birth-star-map.html">Births</a
         ><a href="/star-map-print-sizes.html">Print sizes</a
         ><a href="/about.html">About</a><a href="/contact.html">Contact</a
         ><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a>

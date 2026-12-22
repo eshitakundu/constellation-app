@@ -1,13 +1,10 @@
-/* Star map studio: live preview, free download, and the paid print pack. */
+/* Star map studio: live preview and print downloads. */
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
-  const { themes, layouts, sizes, freeSize, pixels, drawPoster, pdfFromJpeg } =
-    Poster;
+  const { themes, layouts, sizes, pixels, drawPoster, pdfFromJpeg } = Poster;
   const form = $("poster-form"),
     preview = $("poster-preview");
-  const KEY = "print-pack-key";
-  const forSale = Boolean(SHOP.checkoutUrl);
   // Link parameter names match the shared result links on the home page.
   const fields = {
     first: "text",
@@ -18,17 +15,11 @@
   };
   const nightFields = ["label", "date", "time", "place"];
   const state = { layout: "sky", theme: "midnight" };
-  let unlocked = false,
-    queued = false,
+  let queued = false,
     skyData = null,
     places = null,
     loading = null;
   const cache = new Map();
-  try {
-    unlocked = Boolean(localStorage.getItem(KEY));
-  } catch {
-    // Storage can be blocked. The key can still be entered on each visit.
-  }
 
   function radio(group, id, name, extra) {
     const label = document.createElement("label");
@@ -43,7 +34,6 @@
     const note = document.createElement("small");
     note.textContent = item.note;
     label.append(note);
-    if (item.premium) label.dataset.premium = "";
     $("layouts").append(label);
   }
   for (const [id, item] of Object.entries(themes)) {
@@ -233,8 +223,6 @@
     }
   }
 
-  const locked = () => Boolean(layouts[state.layout].premium) && !unlocked;
-
   function update() {
     if (queued) return;
     queued = true;
@@ -246,12 +234,6 @@
           (el) =>
             (el.hidden = !el.dataset.show.split(" ").includes(state.layout)),
         );
-      $("free-download").disabled = locked();
-      $("free-note").textContent = locked()
-        ? forSale
-          ? "This design is part of the print pack. The preview is free to try."
-          : "This design is a preview for now. The night sky and Name stars are free to download."
-        : "Good for messages and social posts. Includes a small site credit.";
       if (usesSky()) {
         try {
           await loadData();
@@ -266,8 +248,6 @@
       if (usesSky()) $("sky-status").textContent = describe(values.nights);
       drawPoster(preview.getContext("2d"), preview.width, preview.height, {
         ...values,
-        credit: !unlocked,
-        sample: locked(),
       });
       const names = [values.first, values.second]
         .map((s) => s.trim())
@@ -300,12 +280,7 @@
 
   function read() {
     const params = new URLSearchParams(location.hash.slice(1));
-    const key = params.get("key");
-    if (key) {
-      history.replaceState(null, "", location.pathname);
-      $("license-key").value = key;
-      if (!unlocked) unlock(key);
-    } else if (location.hash.includes("=")) {
+    if (location.hash.includes("=")) {
       for (const [id, name] of Object.entries(fields))
         $(id).value = (params.get(name) || "").slice(0, $(id).maxLength);
       nightInputs.forEach((inputs, i) =>
@@ -330,22 +305,6 @@
     update();
   }
 
-  function showAccess() {
-    $("print-pack").hidden = !forSale && !unlocked;
-    $("buy").hidden = unlocked;
-    $("print").hidden = !unlocked;
-    document
-      .querySelectorAll("[data-for-sale]")
-      .forEach((el) => (el.hidden = !forSale));
-    document
-      .querySelectorAll("[data-price]")
-      .forEach((el) => (el.textContent = SHOP.price));
-    document
-      .querySelectorAll("[data-seller]")
-      .forEach((el) => (el.textContent = SHOP.seller));
-    if (forSale) $("checkout").href = SHOP.checkoutUrl;
-  }
-
   function offer(blob, name) {
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
@@ -355,7 +314,6 @@
   }
 
   async function save(id, button) {
-    const paid = id !== "free";
     const values = options();
     if (usesSky() && !values.nights.some((n) => n?.sky)) {
       $("poster-status").textContent = "Add a date and a place first.";
@@ -371,9 +329,8 @@
       $("first").focus();
       return;
     }
-    if (paid ? !unlocked : locked()) return;
-    const { w, h } = paid ? pixels(sizes[id]) : freeSize;
-    const pdf = paid && $("print-format").value === "pdf" && !sizes[id].pixels;
+    const { w, h } = pixels(sizes[id]);
+    const pdf = $("print-format").value === "pdf" && !sizes[id].pixels;
     button.disabled = true;
     $("poster-status").textContent = "Drawing your poster…";
     await loadFonts();
@@ -382,7 +339,7 @@
     output.height = h;
     let blob = null;
     try {
-      drawPoster(output.getContext("2d"), w, h, { ...values, credit: !paid });
+      drawPoster(output.getContext("2d"), w, h, values);
       blob = await new Promise((done) =>
         output.toBlob(done, pdf ? "image/jpeg" : "image/png", 0.95),
       );
@@ -411,42 +368,6 @@
     $("poster-status").textContent = "Saved to your browser downloads.";
   }
 
-  async function unlock(key) {
-    const button = $("unlock-form").querySelector("button");
-    // Arriving from a purchase link, the panel may still be hidden.
-    $("print-pack").hidden = false;
-    $("have-key").open = true;
-    button.disabled = true;
-    $("unlock-status").textContent = "Checking your key…";
-    try {
-      const response = await fetch("/api/unlock", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ key }),
-      });
-      if (!response.ok) throw new Error("unavailable");
-      if ((await response.json()).valid) {
-        unlocked = true;
-        try {
-          localStorage.setItem(KEY, key);
-        } catch {
-          // Unlocked for this visit only.
-        }
-        $("unlock-status").textContent = "";
-        showAccess();
-        update();
-        $("poster-status").textContent =
-          "Print pack unlocked. Every design and size is yours to use.";
-      } else
-        $("unlock-status").textContent =
-          "That key did not work. Copy it exactly from your receipt or purchase file.";
-    } catch {
-      $("unlock-status").textContent =
-        "The key could not be checked just now. Your purchase is safe. Try again in a minute.";
-    }
-    button.disabled = false;
-  }
-
   form.addEventListener("submit", (event) => event.preventDefault());
   form.addEventListener("input", async (event) => {
     const { name, value, dataset } = event.target;
@@ -463,19 +384,9 @@
     }
     update();
   });
-  $("free-download").addEventListener("click", (e) =>
-    save("free", e.currentTarget),
-  );
-  $("print-download").addEventListener("click", (e) =>
+  $("download").addEventListener("click", (e) =>
     save($("print-size").value, e.currentTarget),
   );
-  // The buyer comes back to this tab with a key, so have the field ready.
-  $("checkout").addEventListener("click", () => ($("have-key").open = true));
-  $("unlock-form").addEventListener("submit", (event) => {
-    event.preventDefault();
-    unlock($("license-key").value.trim());
-  });
   addEventListener("hashchange", read);
-  showAccess();
   read();
 })();
