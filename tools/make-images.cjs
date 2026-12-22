@@ -1,4 +1,4 @@
-/* Regenerates frontend/images and the shop pictures in listing/ with the real renderer.
+/* Regenerates frontend/images and docs/preview.png from the real site.
    Needs Playwright and the site running on http://localhost:8080. */
 const { chromium } = require("playwright");
 const path = require("node:path");
@@ -62,7 +62,7 @@ const examples = {
   const files = await page.evaluate(async (examples) => {
     const data = await (await fetch("data/sky.json")).json();
     await Promise.all(
-      ["500 40px Cormorant", "600 40px Cormorant", "40px CinzelDecorative"].map(
+      ["500 40px Cormorant", "600 40px Cormorant", "500 20px Cormorant"].map(
         (f) => document.fonts.load(f, "aA·°—"),
       ),
     );
@@ -89,116 +89,30 @@ const examples = {
     for (const name of ["sky", "nights", "birth"])
       out[`frontend/images/${name}`] = jpg(poster(examples[name]));
 
-    const card = (heading, lines, a, b) => {
-      const canvas = make(1200, 630),
-        c = canvas.getContext("2d");
-      c.fillStyle = "#080817";
-      c.fillRect(0, 0, 1200, 630);
-      c.shadowColor = "#000";
-      c.shadowBlur = 40;
-      c.drawImage(poster(a), 640, 60, 408, 510);
-      c.drawImage(poster(b), 880, 130, 272, 340);
-      c.shadowBlur = 0;
-      c.fillStyle = "#e1bfff";
-      c.font = "24px CinzelDecorative";
-      c.fillText("Your Constellation", 70, 100);
-      c.fillStyle = "#f4efff";
-      c.font = "500 76px Cormorant";
-      heading.forEach((line, i) => c.fillText(line, 70, 235 + i * 80));
-      c.fillStyle = "#cdbfe6";
-      c.font = "500 34px Cormorant";
-      lines.forEach((line, i) => c.fillText(line, 70, 420 + i * 44));
-      return jpg(canvas);
-    };
-    out["frontend/images/og-star-map"] = card(
-      ["The sky, the", "night you met"],
-      ["A real star map for any", "date and place. Free."],
-      examples.sky,
-      examples.nights,
-    );
-    out["frontend/images/og"] = card(
-      ["Two names,", "one sky"],
-      ["See your constellations", "and find out your score."],
-      { ...couple(), layout: "names", theme: "midnight" },
-      examples.both,
-    );
-    function couple() {
-      return { first: "Luna", second: "Nova" };
-    }
-
-    // Shop pictures: 2000 × 1600, posters in simple frames on a plain wall.
-    const scene = (heading, framed, foot) => {
-      const canvas = make(2000, 1600),
-        c = canvas.getContext("2d");
-      c.fillStyle = "#e9e4db";
-      c.fillRect(0, 0, 2000, 1600);
-      c.textAlign = "center";
-      c.fillStyle = "#26233a";
-      c.font = "600 92px Cormorant";
-      c.fillText(heading, 1000, 150);
-      for (const [options, x, y, w] of framed) {
-        const h = w * 1.25,
-          b = w * 0.035;
-        c.shadowColor = "#0006";
-        c.shadowBlur = 50;
-        c.shadowOffsetY = 24;
-        c.fillStyle = "#2b2420";
-        c.fillRect(x - b, y - b, w + 2 * b, h + 2 * b);
-        c.shadowColor = "transparent";
-        c.drawImage(poster(options, 1200, 1500), x, y, w, h);
-      }
-      c.fillStyle = "#4b4660";
-      c.font = "600 50px Cormorant";
-      c.fillText(foot, 1000, 1535);
-      return jpg(canvas, 0.9);
-    };
-    const { sky, nights, birth, both } = examples;
-    out["listing/1-three-nights"] = scene(
-      "Three nights. One poster.",
-      [[nights, 540, 240, 920]],
-      "Design it yourself. Download in minutes.",
-    );
-    out["listing/2-designs"] = scene(
-      "Four designs included",
-      [
-        [sky, 90, 440, 560],
-        [nights, 720, 440, 560],
-        [both, 1350, 440, 560],
-      ],
-      "The night sky · Three nights · Sky and names · Name stars",
-    );
-    out["listing/3-colours"] = scene(
-      "Six colour choices",
-      ["midnight", "noir", "evergreen", "rose", "ivory", "blush"].map(
-        (theme, i) => [
-          { ...sky, theme },
-          215 + (i % 3) * 560,
-          225 + Math.floor(i / 3) * 630,
-          440,
-        ],
-      ),
-      "Change them as often as you like",
-    );
-    out["listing/4-birth"] = scene(
-      "The sky when they were born",
-      [[birth, 540, 240, 920]],
-      "Real star positions for any date from 1900 to 2100",
-    );
-    out["listing/5-sizes"] = scene(
-      "Digital files. Nothing is posted.",
-      [
-        [sky, 170, 330, 720],
-        [both, 1110, 330, 720],
-      ],
-      "PDF or PNG in 11 print sizes, 8 × 10 to 24 × 36 in, including A4, A3, and A2",
-    );
     return out;
   }, examples);
-  fs.mkdirSync(path.join(__dirname, "../listing"), { recursive: true });
   for (const [name, data] of Object.entries(files))
     fs.writeFileSync(
       path.join(__dirname, "..", `${name}.jpg`),
       Buffer.from(data, "base64"),
     );
+  // The link previews are photographs of the site itself.
+  const shots = [
+    ["frontend/images/og.jpg", "/", 1200, 660, 630],
+    ["frontend/images/og-star-map.jpg", "/star-map.html", 1200, 630, 630],
+    ["docs/preview.png", "/#text=Luna&with=Theo", 1440, 900, 900],
+  ];
+  for (const [file, url, width, height, crop] of shots) {
+    const shot = await browser.newPage({ viewport: { width, height } });
+    await shot.goto(`http://localhost:8080${url}`);
+    await shot.waitForTimeout(5000);
+    await shot.evaluate(() => document.activeElement?.blur());
+    await shot.screenshot({
+      path: path.join(__dirname, "..", file),
+      clip: { x: 0, y: 0, width, height: crop },
+      ...(file.endsWith("jpg") ? { type: "jpeg", quality: 86 } : {}),
+    });
+    await shot.close();
+  }
   await browser.close();
 })();

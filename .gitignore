@@ -8,6 +8,3 @@ wheels/
 
 # Virtual environments
 .venv
-
-# Holds a live unlock code
-listing/buyer-download.pdf

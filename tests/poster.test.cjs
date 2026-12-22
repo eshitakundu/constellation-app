@@ -6,7 +6,6 @@ const { generateConstellation } = require("../frontend/constellation.js");
 const {
   sizes,
   layouts,
-  freeSize,
   pixels,
   fitStars,
   drawPoster,
@@ -14,11 +13,10 @@ const {
 } = require("../frontend/poster.js");
 const site = path.join(__dirname, "../frontend");
 
-test("print files are larger than the free file and fit phone canvas limits", () => {
+test("print files are sharp and fit phone canvas limits", () => {
   for (const size of Object.values(sizes)) {
     const { w, h, dpi } = pixels(size);
     assert.ok(w * h <= 16777216 && dpi >= 130);
-    assert.ok(w > freeSize.w && w * h > 2 * freeSize.w * freeSize.h);
   }
 });
 test("artwork and caption never overlap or leave the frame, in any layout or size", () => {
@@ -48,7 +46,7 @@ test("artwork and caption never overlap or leave the frame, in any layout or siz
     where: "Paris",
   }));
   const long = "word ".repeat(28).trim();
-  for (const size of [freeSize, ...Object.values(sizes).map(pixels)])
+  for (const size of Object.values(sizes).map(pixels))
     for (const layout of Object.keys(layouts))
       for (const message of ["", long]) {
         const box = drawPoster(canvas(), size.w, size.h, {
@@ -59,12 +57,11 @@ test("artwork and caption never overlap or leave the frame, in any layout or siz
           second: "Bartholomew",
           title: "x".repeat(40),
           line: "x".repeat(60),
-          credit: true,
         });
         const where = `${layout} ${size.w}x${size.h}`;
         assert.ok(
           box.captionBottom <= box.limit,
-          `${where} caption hits the credit`,
+          `${where} caption leaves the frame`,
         );
         assert.ok(
           box.artTop > 0.045 * size.w * 0.9 &&

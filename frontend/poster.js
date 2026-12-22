@@ -4,14 +4,14 @@
   const themes = {
     midnight: {
       name: "Midnight",
-      bg: "#0a0b1e",
-      disc: "#11143a",
-      glow: "#3b2a78",
-      ink: "#f4efff",
-      soft: "#b9b1d8",
-      a: "#c9a6ff",
-      b: "#7fe3ff",
-      bridge: "#ffd98a",
+      bg: "#0a1230",
+      disc: "#12275c",
+      glow: "#2f62a8",
+      ink: "#fff6e6",
+      soft: "#b9c6ea",
+      a: "#ffd79a",
+      b: "#a5dcff",
+      bridge: "#ffb08e",
     },
     noir: {
       name: "Noir & gold",
@@ -77,9 +77,8 @@
     both: {
       name: "Sky and names",
       note: "The night, and the two of you",
-      premium: true,
     },
-    nights: { name: "Three nights", note: "Met, married, born", premium: true },
+    nights: { name: "Three nights", note: "Met, married, born" },
   };
   // Physical sizes in inches. Phone wallpaper is given in pixels.
   const sizes = {
@@ -96,7 +95,6 @@
     square: { name: "12 × 12 in square", w: 12, h: 12 },
     phone: { name: "Phone wallpaper", pixels: { w: 1440, h: 3120, dpi: 460 } },
   };
-  const freeSize = { w: 1080, h: 1350 };
   // 300 dpi, or as close as fits in 16.7 million pixels: the canvas limit on many iPhones.
   function pixels(size) {
     if (size.pixels) return size.pixels;
@@ -241,7 +239,7 @@
     const captionHeight =
       caption.reduce((sum, item) => sum + item[4], 0) + u * 0.012;
     const top = m + u * 0.055,
-      bottom = m + u * (options.credit ? 0.06 : 0.05);
+      bottom = m + u * 0.05;
     const gap = caption.length ? u * 0.045 : 0;
     const free = h - top - bottom - captionHeight - gap;
 
@@ -438,6 +436,13 @@
       }
     };
 
+    // Only the sky, on a clear ground: the dial on the home page.
+    if (options.layout === "disc") {
+      c.clearRect(0, 0, w, h);
+      drawSky(nights[0].sky, cx, h / 2, w * 0.455, true);
+      return null;
+    }
+
     // Artwork, then caption, centred together between the margins.
     let artHeight;
     const start = () => (free - artHeight) / 2 + top;
@@ -524,6 +529,28 @@
           );
         }
         c.globalAlpha = 1;
+        // The creatures sit faintly behind their stars, as in an old atlas.
+        const beasts = [first, second]
+          .filter(Boolean)
+          .map((name) => root.Creatures?.creatureFor(name));
+        beasts.forEach((beast, i) => {
+          if (!beast) return;
+          const apart = beasts.length === 2 ? R * 0.43 * (i ? 1 : -1) : 0;
+          root.Creatures.paint(
+            c,
+            beast.id,
+            cx + apart,
+            y,
+            R * (beasts.length === 2 ? 0.84 : 1.4),
+            {
+              line: i ? theme.b : theme.a,
+              gold: i ? theme.b : theme.a,
+              fill: theme.disc,
+              dark: theme.disc,
+            },
+            0.42,
+          );
+        });
         drawNames(
           cx,
           y,
@@ -539,29 +566,9 @@
     let y = start() + artHeight + gap;
     for (const [value, size, color, style, advance] of caption)
       write(value, cx, (y += advance), size, color, style);
-    if (options.credit)
-      write(
-        "Make yours at constellation.eshita.dev",
-        cx,
-        h - m - u * 0.02,
-        u * 0.02,
-        theme.soft,
-        { weight: 600, spacing: 0.04 },
-      );
-    if (options.sample) {
-      c.save();
-      c.translate(cx, h * 0.4);
-      c.rotate(-0.5);
-      c.globalAlpha = 0.3;
-      write("PREVIEW", 0, 0, u * 0.17, theme.light ? theme.ink : "#fff", {
-        weight: 700,
-        spacing: 0.15,
-      });
-      c.restore();
-    }
     return {
       captionBottom: y,
-      limit: h - m - u * (options.credit ? 0.045 : 0.02),
+      limit: h - m - u * 0.02,
       artBottom: start() + artHeight,
       artTop: start(),
     };
@@ -607,11 +614,14 @@
     return parts;
   }
 
+  const drawDisc = (c, w, sky, theme) =>
+    drawPoster(c, w, w, { layout: "disc", theme, nights: [{ sky }] });
+
   const api = {
+    drawDisc,
     themes,
     layouts,
     sizes,
-    freeSize,
     pixels,
     fitStars,
     drawPoster,
