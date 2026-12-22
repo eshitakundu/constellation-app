@@ -25,7 +25,25 @@
     <script src="sketch.js" defer></script>
     <link rel="canonical" href="https://constellation.eshita.dev/" />
     <meta property="og:url" content="https://constellation.eshita.dev/" />
-    <meta name="twitter:card" content="summary" />
+    <meta
+      property="og:image"
+      content="https://constellation.eshita.dev/images/og.jpg"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="poster.css" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Your Constellation",
+        "url": "https://constellation.eshita.dev/",
+        "applicationCategory": "EntertainmentApplication",
+        "operatingSystem": "Any",
+        "description": "Turn names into constellations, compare two names for fun, and make star posters."
+      }
+    </script>
   </head>
   <body class="home">
     <canvas id="ambient" aria-hidden="true"></canvas>
@@ -33,7 +51,8 @@
     <header class="site-header">
       <a class="brand" href="/">✦ Your Constellation</a>
       <nav aria-label="Main navigation">
-        <a href="#how-it-works">How it works</a><a href="about.html">About</a>
+        <a href="#how-it-works">How it works</a><a href="poster.html">Posters</a
+        ><a href="about.html">About</a>
       </nav>
     </header>
     <main id="main">
@@ -113,6 +132,53 @@
           can land close together or overlap; the formula creates playful
           patterns, not a unique identifier.
         </p>
+      </section>
+      <section class="content-section">
+        <p class="eyebrow">Star posters</p>
+        <h2>Put your names on the wall</h2>
+        <p>
+          Add a date and a few words to your constellation, choose a colour, and
+          download it as a poster.
+        </p>
+        <div class="gallery">
+          <figure>
+            <a href="anniversary-star-poster.html"
+              ><img
+                class="poster-image"
+                src="images/anniversary.jpg"
+                width="800"
+                height="1000"
+                loading="lazy"
+                alt="Black and gold anniversary poster for Amara and Theo"
+            /></a>
+            <figcaption>For an anniversary</figcaption>
+          </figure>
+          <figure>
+            <a href="best-friend-star-poster.html"
+              ><img
+                class="poster-image"
+                src="images/friends.jpg"
+                width="800"
+                height="1000"
+                loading="lazy"
+                alt="Dusky pink poster for best friends Maya and Jo"
+            /></a>
+            <figcaption>For a best friend</figcaption>
+          </figure>
+          <figure>
+            <a href="baby-name-star-poster.html"
+              ><img
+                class="poster-image"
+                src="images/baby.jpg"
+                width="800"
+                height="1000"
+                loading="lazy"
+                alt="Ivory nursery poster for the name Elodie"
+            /></a>
+            <figcaption>For a new baby</figcaption>
+          </figure>
+        </div>
+        <p><a class="button primary" href="poster.html">Make a poster</a></p>
       </section>
       <section class="content-section">
         <p class="eyebrow">Things to try</p>
@@ -198,7 +264,8 @@
           <summary>Can I download and share the result?</summary>
           <p>
             Save image downloads a portrait image with your complete
-            constellation and its title. Copy result link creates a URL that
+            constellation and its title. Where your browser supports it, Save
+            video records the stars joining up. Share result creates a URL that
             recreates your text and pattern. The link contains your text, so
             avoid sharing private information.
           </p>
@@ -273,8 +340,12 @@
             <button class="primary" id="add-person" type="button">
               Compare names ↗</button
             ><button id="invite" type="button">Invite someone</button
+            ><button id="share" type="button">Share result ↗</button
             ><button id="download" type="button">Save image ↓</button
-            ><button id="share" type="button">Copy result link ↗</button>
+            ><button id="video" type="button" hidden>Save video ↓</button
+            ><a class="result-link" id="make-poster" href="poster.html"
+              >Make a poster ✦</a
+            >
           </div>
           <p
             id="status"
@@ -296,8 +367,12 @@
       <a class="brand" href="/">✦ Your Constellation</a>
       <p>Create, compare, and share constellations.</p>
       <nav aria-label="Footer">
-        <a href="about.html">About</a><a href="contact.html">Contact</a
-        ><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a>
+        <a href="/poster.html">Star posters</a
+        ><a href="/anniversary-star-poster.html">Anniversary gifts</a
+        ><a href="/best-friend-star-poster.html">Best friend gifts</a
+        ><a href="/baby-name-star-poster.html">Baby name gifts</a
+        ><a href="/about.html">About</a><a href="/contact.html">Contact</a
+        ><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a>
       </nav>
     </footer>
   </body>

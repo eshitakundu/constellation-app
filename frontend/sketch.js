@@ -11,7 +11,8 @@
     match = null,
     invitation = "",
     started = 0,
-    frame = null;
+    frame = null,
+    recording = false;
   motion.checked = !reduced.matches;
   const stars = Array.from({ length: 380 }, () => ({
     x: Math.random(),
@@ -128,7 +129,8 @@
     context.shadowBlur = 0;
     return points;
   }
-  function paint(context, w, h, time, exporting = false) {
+  // `complete` skips the opening animation. Video frames are exports that animate.
+  function paint(context, w, h, time, exporting = false, complete = exporting) {
     sky(context, w, h, time);
     if (!first) return;
     // Reserve the top for names and the bottom for the result and controls.
@@ -152,9 +154,9 @@
     const pair = Boolean(second);
     const left = pair ? { ...region, x: w * 0.025, w: w * 0.6 } : region;
     const right = { ...region, x: w * 0.375, w: w * 0.6 };
-    const a = drawMap(context, first, left, "#c29aff", time, exporting);
-    const b = drawMap(context, second, right, "#6be8ff", time, exporting);
-    if (pair && (exporting || !motion.checked || time - started > 1700)) {
+    const a = drawMap(context, first, left, "#c29aff", time, complete);
+    const b = drawMap(context, second, right, "#6be8ff", time, complete);
+    if (pair && (complete || !motion.checked || time - started > 1700)) {
       // Join the nearest stars from the two independently generated skies.
       let distance = Infinity,
         bridge;
@@ -178,7 +180,13 @@
       context.setLineDash([]);
       context.shadowBlur = 0;
     }
-    if (exporting) exportType(context, w, h);
+    if (exporting)
+      exportType(
+        context,
+        w,
+        h,
+        complete ? 1 : Math.min(1, Math.max(0, (time - started - 1900) / 700)),
+      );
   }
   function fitText(context, text, maxWidth, startSize, font = "Cormorant") {
     let size = startSize;
@@ -186,7 +194,7 @@
       context.font = `${size--}px ${font}`;
     } while (context.measureText(text).width > maxWidth && size > 9);
   }
-  function exportType(c, w, h) {
+  function exportType(c, w, h, reveal) {
     c.textAlign = "center";
     c.fillStyle = "#b5a8c9";
     c.font = "18px sans-serif";
@@ -195,6 +203,8 @@
     c.fillStyle = "#fff";
     fitText(c, name, w - 90, 62);
     c.fillText(name, w / 2, 140);
+    // In a video, the score fades in after the stars have joined.
+    c.globalAlpha = reveal;
     if (match) {
       c.fillStyle = "#fff";
       c.font = "115px Cormorant";
@@ -220,6 +230,7 @@
       c.font = "22px sans-serif";
       c.fillText("ADD A NAME. COMPARE YOUR STARS.", w / 2, h * 0.85);
     }
+    c.globalAlpha = 1;
     c.fillStyle = "#8e849f";
     c.font = "16px sans-serif";
     c.fillText("constellation.eshita.dev", w / 2, h - 45);
@@ -269,6 +280,9 @@
     $("sky-detail").textContent = second
       ? "VIOLET / YOU     ·     ICE BLUE / THEM"
       : `${first.stars.length} STARS`;
+    const poster = new URLSearchParams({ text: firstName.trim().slice(0, 60) });
+    if (second) poster.set("with", secondName.trim().slice(0, 60));
+    $("make-poster").href = `poster.html#${poster}`;
     $("match-result").hidden = !match;
     $("solo-quote").hidden = Boolean(match);
     if (match) {
@@ -350,6 +364,23 @@
         ? { text: first.text, with: second.text }
         : { text: first.text };
     url.hash = new URLSearchParams(params).toString();
+    // Phones get the native share sheet; computers copy the link.
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+      try {
+        await navigator.share({
+          title: "Your Constellation",
+          text: invite
+            ? "Add your name and see our score."
+            : match
+              ? `We got ${match.score}%. ${match.quote}`
+              : "My name as a constellation.",
+          url: url.href,
+        });
+        return;
+      } catch (error) {
+        if (error.name === "AbortError") return;
+      }
+    }
     try {
       await navigator.clipboard.writeText(url.href);
       $("status").textContent = invite
@@ -366,6 +397,13 @@
   }
   $("share").addEventListener("click", () => copy());
   $("invite").addEventListener("click", () => copy(true));
+  function save(blob, extension) {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `${match ? "our-constellations" : "your-constellation"}.${extension}`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  }
   $("download").addEventListener("click", async () => {
     await document.fonts.ready;
     const output = document.createElement("canvas");
@@ -377,16 +415,80 @@
         $("status").textContent = "Could not export the image. Try again.";
         return;
       }
-      const url = URL.createObjectURL(blob),
-        link = document.createElement("a");
-      link.href = url;
-      link.download = match
-        ? "our-cosmic-collision.png"
-        : "your-constellation.png";
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      save(blob, "png");
       $("status").textContent = "Image saved to your browser downloads.";
     }, "image/png");
+  });
+  // H.264 MP4 first: it is what phones and social apps accept.
+  const videoType =
+    globalThis.MediaRecorder && HTMLCanvasElement.prototype.captureStream
+      ? [
+          "video/mp4;codecs=avc1.640028",
+          "video/mp4;codecs=avc1.42E028",
+          "video/mp4",
+          "video/webm",
+        ].find((t) => MediaRecorder.isTypeSupported(t))
+      : null;
+  $("video").hidden = !videoType;
+  $("video").addEventListener("click", async () => {
+    const buttons = document.querySelectorAll(".universe-ui button");
+    const wasMoving = motion.checked;
+    buttons.forEach((b) => (b.disabled = true));
+    motion.disabled = true;
+    recording = true;
+    $("status").textContent = "Recording a 7 second video…";
+    try {
+      await document.fonts.ready;
+      const output = document.createElement("canvas");
+      output.width = 1080;
+      output.height = 1920;
+      const c = output.getContext("2d");
+      motion.checked = true;
+      started = performance.now();
+      paint(c, 1080, 1920, started, true, false);
+      const stream = output.captureStream(30),
+        chunks = [];
+      const recorder = new MediaRecorder(stream, {
+        mimeType: videoType,
+        videoBitsPerSecond: 8000000,
+      });
+      recorder.ondataavailable = (event) => chunks.push(event.data);
+      const finished = new Promise((done, fail) => {
+        recorder.onstop = done;
+        recorder.onerror = fail;
+      });
+      recorder.start();
+      // The visible sky replays at the same time, from the same clock.
+      redraw();
+      await new Promise((done) => {
+        const step = () => {
+          const now = performance.now();
+          paint(c, 1080, 1920, now, true, false);
+          if (now - started > 7000) done();
+          else requestAnimationFrame(step);
+        };
+        step();
+      });
+      recorder.stop();
+      await finished;
+      stream.getTracks().forEach((track) => track.stop());
+      const blob = new Blob(chunks, { type: videoType });
+      if (!blob.size) throw new Error("empty recording");
+      save(blob, videoType.slice(6).split(";")[0]);
+      $("status").textContent = "Video saved to your browser downloads.";
+    } catch {
+      $("status").textContent =
+        "This browser could not record the video. Save the image instead.";
+    }
+    recording = false;
+    motion.checked = wasMoving;
+    motion.disabled = false;
+    buttons.forEach((b) => (b.disabled = false));
+    redraw();
+  });
+  // Changing the names mid-recording would mix two results in one video.
+  dialog.addEventListener("cancel", (event) => {
+    if (recording) event.preventDefault();
   });
   function readLink() {
     const params = new URLSearchParams(location.hash.slice(1));
