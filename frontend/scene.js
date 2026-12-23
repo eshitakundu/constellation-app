@@ -731,10 +731,10 @@
     const n = 9,
       prof = (t) =>
         Math.sin(Math.PI * Math.min(1, t * 0.93) ** 0.8) ** 0.7 + 0.06;
-    let d = `M${w * 0.25} ${-h}`;
+    let d = `M0 ${-h * 1.04}`;
     for (let i = 1; i <= n; i++) {
       const t = i / n,
-        x = w * prof(t) * (0.86 + r() * 0.28);
+        x = w * prof(t) * (0.86 + r() * 0.28) * (i === 1 ? 0.55 : 1);
       d += `Q${x * 1.25} ${-h * (1 - t + 0.09)} ${x * 0.86} ${-h * (1 - t)}`;
     }
     for (let i = n; i >= 1; i--) {
@@ -743,8 +743,8 @@
       d += `Q${x * 1.3 - 2} ${-h * (1 - t - 0.03)} ${i === 1 ? 0 : x * 0.86} ${-h * (1 - t)}`;
     }
     d = d.replace(/Q[^Q]*Q[^Q]*(?=Q)/, (m) => m);
-    form(c, d + `L${w * 0.7} 0Z`, {
-      box: [-w * 1.6, -h, w * 3.2, h],
+    form(c, `${d}Z`, {
+      box: [-w * 1.6, -h * 1.04, w * 3.2, h * 1.04],
       inks: LEAF,
       light: o.light || [0.75, -0.45, 0.35],
       gap: o.gap || 3.4,
@@ -813,7 +813,9 @@
       "#cf8a34",
     );
     dot(c, "M-68 -60a4 4 0 1 1-.1 0ZM-44 -66a4 4 0 1 1-.1 0Z", "#fff0bd");
-    dot(c, "M-56 -26q4 5 9 2l-1 2q-5 2-8-4z", INK);
+    dot(c, "M-69 -58a2 2 0 1 1-.1 0ZM-45 -64a2 2 0 1 1-.1 0Z", INK);
+    line(c, "M-59 -20q5 6 12 2", 1.7);
+    dot(c, "M-45 -28a4 2.600 0 1 1-.1 0Z", "#d2553f99");
     form(c, "M30 -78h12v24h-12z", {
       ...E,
       box: [29, -80, 14, 26],
@@ -1471,7 +1473,7 @@
       130 * s,
     );
     yield;
-    c = layer(art("mid"), hz, W, H, k);
+    c = layer(art("mid"), hz - 70 * s, W, H, k);
     const bump = (cx, w, h, y) => (x) =>
       y - h * Math.exp(-(((x - cx) / w) ** 2));
     const mounds = [

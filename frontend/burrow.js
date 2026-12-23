@@ -124,12 +124,12 @@
       ])
         line(c, `M${x - 3} ${y - 6}L${x + 4} ${y + 6}`, 1.6, "#8f3b33");
       dot(c, ellipse(22, -18, 2.4, 3), "#1d1720");
-      dot(c, "M6 -30H34L30 -40H12Z", "#cf8a34");
-      dot(c, spark(20, -36, 9), "#fff6da");
-      dot(c, "M26 0L40 -8L56 0V22L40 14L26 22Z", "#fff0c4");
+      dot(c, "M8 -26H34L30 -37H12Z", "#cf8a34");
+      dot(c, spark(21, -32, 8), "#fff6da");
+      dot(c, "M22 -8L38 -14L54 -8V14L38 8L22 14Z", "#fff0c4");
       line(
         c,
-        "M40 -8V14M30 4L37 1M30 9L37 6M44 1L52 5M44 6L52 10",
+        "M38 -14V8M26 -4L34 -7M26 1L34 -2M42 -7L50 -4M42 -2L50 1",
         1.5,
         "#33212a",
       );
@@ -157,8 +157,13 @@
       spare = (W - 1240) / 2,
       wide = W > 900,
       bore = wide ? 58 : 46,
-      right = spare > 86 ? W - spare / 2 + 12 : W + bore * 0.42,
-      left = spare > 86 ? spare / 2 - 12 : -bore * 0.42,
+      right =
+        spare > 86
+          ? W - spare / 2 + 12
+          : wide
+            ? W - bore * 0.35
+            : W + bore * 1.2,
+      left = spare > 86 ? spare / 2 - 12 : wide ? bore * 0.35 : -bore * 1.2,
       count = document.getElementById("deck-count").offsetHeight,
       one = (deck.b + count + dial.t) / 2,
       two = (dial.b + ask.t) / 2,
@@ -176,7 +181,7 @@
       deck,
       ask,
       corners: [
-        [W * 0.9, 10],
+        [wide ? W * 0.9 : W + bore, 10],
         [right, 190],
         [right, one - tilt],
         [left, one + tilt],
@@ -361,8 +366,8 @@
         [1, 1.0, 1.066, 28],
       ])
         for (let i = 0; i < n; i++) {
-          const a = ((i + ring * 0.5) / n) * Math.PI * 2 + r() * 0.03,
-            w = (Math.PI * 2) / n - 0.026,
+          const a = ((i + ring * 0.5) / n) * Math.PI * 2,
+            w = (Math.PI * 2) / n - 3.4 / (R * inner),
             p = (q, e) =>
               `${(cx + Math.cos(e) * R * q).toFixed(1)} ${(cy + Math.sin(e) * R * q).toFixed(1)}`,
             up = Math.max(0, Math.sin(a + w / 2)),
@@ -463,7 +468,7 @@
         vine(
           c,
           x,
-          roof[1] - bore * 0.5 - 12 - r() * 12,
+          roof[1] - bore * 0.5 - 1,
           36 + r() * 44,
           1.57 + (r() - 0.5) * 0.7,
           (r() - 0.5) * 0.7,
@@ -507,7 +512,7 @@
       lose("teacup", W * 0.67, one - bore - 14, 58, -0.5);
       lose("worm", W * 0.9, one + bore + 42, 92, 0);
       lose("clock", W * 0.86, two - bore - 26, 58, 0.4);
-      lose("boot", W * 0.68, two + bore + 10, 66, 1.9);
+      lose("boot", W * 0.68, two + bore + 10, 66, 0.35);
       lose("bone", W * 0.2, three + 26, 60, -0.7);
       lose("ammonite", W * 0.13, three + 170, 84, 1.8);
       lose("key", W * 0.8, three + 150, 62, -0.6);
@@ -516,7 +521,7 @@
       lose("teacup", W * 0.5, one - bore + 1, 34, -0.4);
       lose("worm", W * 0.84, one + bore + 16, 48, 0);
       lose("clock", W * 0.5, two - bore - 2, 38, 0.3);
-      lose("boot", W * 0.52, two + bore, 38, 1.8);
+      lose("boot", W * 0.52, two + bore, 38, 0.35);
       lose("ammonite", W * 0.13, three + 26, 44, 1.2);
       lose("key", W * 0.4, three - 32, 42, -0.5);
     }
@@ -527,7 +532,9 @@
   let here = 0,
     want = 0,
     walking = 0,
-    turned = 1;
+    turned = 1,
+    facing = 1,
+    last = 0;
   function where() {
     // The snail stays level with the reader, and crosses a gap while that gap is on screen.
     const eye = innerHeight * 0.56 - under.getBoundingClientRect().top,
@@ -565,20 +572,30 @@
       west = Math.cos(heading) < -0.3,
       lean = west ? heading - Math.PI : heading,
       floor = plan.bore * 0.46;
-    crawler.style.transform = `translate(${(p[0] - Math.sin(lean) * floor).toFixed(1)}px, ${(p[1] + Math.cos(lean) * floor).toFixed(1)}px) rotate(${lean.toFixed(3)}rad) scale(${(west ? 1 : -1) * turned}, 1)`;
+    crawler.style.transform = `translate(${(p[0] - Math.sin(lean) * floor).toFixed(1)}px, ${(p[1] + Math.cos(lean) * floor).toFixed(1)}px) rotate(${lean.toFixed(3)}rad) scale(${((west ? 1 : -1) * facing).toFixed(3)}, 1)`;
   }
-  function walk() {
-    const gap = want - here;
+  function walk(now) {
+    const gap = want - here,
+      dt = Math.min(50, Math.max(4, now - last));
+    last = now;
     turned = gap < -2 ? -1 : gap > 2 ? 1 : turned;
-    here += Math.sign(gap) * Math.min(Math.abs(gap) * 0.09, 34);
+    // It turns round on the spot rather than flicking over.
+    facing += (turned - facing) * (1 - Math.exp(-dt / 55));
+    here +=
+      Math.sign(gap) *
+      Math.min(Math.abs(gap) * (1 - Math.exp(-dt / 180)), 1.7 * dt);
     if (Math.abs(gap) < 0.8 || calm.matches) here = want;
+    if (Math.abs(turned - facing) < 0.02 || calm.matches) facing = turned;
     put();
-    walking = here === want ? 0 : requestAnimationFrame(walk);
+    walking =
+      here === want && facing === turned ? 0 : requestAnimationFrame(walk);
   }
   function follow() {
     if (!plan) return;
     want = where();
-    if (!walking) walking = requestAnimationFrame(walk);
+    if (walking) return;
+    last = performance.now();
+    walking = requestAnimationFrame(walk);
   }
 
   let size = "",
@@ -587,6 +604,7 @@
     const now = `${under.clientWidth} ${under.clientHeight}`;
     if (now === size) return;
     size = now;
+    const length = way.at(-1)?.[3];
     draw();
     const q = plan.wide ? 0.42 : 0.34,
       k = Math.min(devicePixelRatio || 1, 2),
@@ -599,9 +617,12 @@
     crawler.style.transformOrigin = `${95 * q}px ${122 * q}px`;
     c.setTransform(q * k, 0, 0, q * k, 95 * q * k, 122 * q * k);
     snail(c);
-    here = want = where();
+    // When the hill is dug again, the snail keeps its place in the tunnel.
+    if (length) here *= way.at(-1)[3] / length;
+    else here = where();
     put();
     crawler.hidden = false;
+    follow();
   }
   new IntersectionObserver(
     ([e], watch) => {
