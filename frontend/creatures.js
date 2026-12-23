@@ -1,5 +1,291 @@
+/* The graver: every picture on the site is made of these cuts. It fills a shape, works out how light would fall on it if it were carved in the round,
+   and covers it with tapered cuts. Any Path2D gets volume, so it also works on the card creatures. */
+(function (root) {
+  "use strict";
+  const rng = (s) => () => (s = (s * 16807 + 11) % 2147483647) / 2147483647;
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+  const css = (c) => `rgb(${c.map(Math.round)})`;
+  // ramp: hex list from shadow to light. Returns t => css, quantised so cuts can be batched.
+  function ramp(list) {
+    const cs = list.map(hex);
+    return (t, warm = 0, lamp = [255, 190, 84]) => {
+      t = Math.max(0, Math.min(0.9999, t)) * (cs.length - 1);
+      return css(mix(mix(cs[t | 0], cs[(t | 0) + 1], t % 1), lamp, warm));
+    };
+  }
+  // Paths that remember their own text, so the same drawing can also be written out as SVG.
+  let writing = false;
+  const r1 = (v) => Math.round(v * 10) / 10;
+  class Text {
+    constructor(d = "") {
+      this.d = d;
+    }
+    moveTo(x, y) {
+      this.d += `M${r1(x)} ${r1(y)}`;
+    }
+    quadraticCurveTo(a, b, x, y) {
+      this.d += `Q${r1(a)} ${r1(b)} ${r1(x)} ${r1(y)}`;
+    }
+  }
+  const P = (d) =>
+    typeof d !== "string" ? d : writing ? new Text(d) : new Path2D(d);
+  class Svg {
+    constructor() {
+      this.out = [];
+      this.stack = [];
+      this.m = "";
+      this.clips = "";
+      this.n = 0;
+      this.id = "g" + Svg.count++;
+      this.globalAlpha = 1;
+      this.fillStyle = this.strokeStyle = "#000";
+      this.lineWidth = 1;
+    }
+    save() {
+      this.stack.push([this.m, this.clips, this.globalAlpha]);
+    }
+    restore() {
+      [this.m, this.clips, this.globalAlpha] = this.stack.pop();
+    }
+    translate(x, y) {
+      this.m += `translate(${r1(x)} ${r1(y)})`;
+    }
+    scale(x, y) {
+      this.m += `scale(${x} ${y})`;
+    }
+    rotate(a) {
+      this.m += `rotate(${r1((a * 180) / Math.PI)})`;
+    }
+    clip(p) {
+      const id = `${this.id}-${this.n++}`;
+      this.out.push(
+        `<clipPath id="${id}"><path d="${p.d}"${this.m && ` transform="${this.m}"`}/></clipPath>`,
+      );
+      this.clips = id;
+    }
+    put(p, rest) {
+      if (!p.d) return;
+      const g = `<path d="${p.d}" ${rest}${this.m && ` transform="${this.m}"`}${this.globalAlpha < 1 ? ` opacity="${this.globalAlpha}"` : ""}/>`;
+      this.out.push(
+        this.clips ? `<g clip-path="url(#${this.clips})">${g}</g>` : g,
+      );
+    }
+    fill(p) {
+      this.put(p, `fill="${this.fillStyle}"`);
+    }
+    stroke(p) {
+      this.put(
+        p,
+        `fill="none" stroke="${this.strokeStyle}" stroke-width="${r1(this.lineWidth)}" stroke-linecap="round" stroke-linejoin="round"`,
+      );
+    }
+  }
+  Svg.count = 0;
+  // Run a drawing with a pen that writes SVG, and return the markup inside the <svg>.
+  function write(fn) {
+    writing = true;
+    try {
+      const c = new Svg();
+      fn(c);
+      return c.out.join("");
+    } finally {
+      writing = false;
+    }
+  }
+  // One cut: a leaf-shaped sliver from a to b, bowed by k.
+  function cut(p, x, y, a, len, wide, bow) {
+    const dx = Math.cos(a),
+      dy = Math.sin(a),
+      ex = x + dx * len,
+      ey = y + dy * len,
+      mx = x + dx * len * 0.45 - dy * bow,
+      my = y + dy * len * 0.45 + dx * bow;
+    p.moveTo(x, y);
+    p.quadraticCurveTo(mx - dy * wide, my + dx * wide, ex, ey);
+    p.quadraticCurveTo(mx + dy * wide, my - dx * wide, x, y);
+  }
+  class Bins {
+    constructor() {
+      this.m = new Map();
+    }
+    get(color) {
+      let p = this.m.get(color);
+      if (!p) this.m.set(color, (p = writing ? new Text() : new Path2D()));
+      return p;
+    }
+    flush(c) {
+      for (const [k, p] of this.m) {
+        c.fillStyle = k;
+        c.fill(p);
+      }
+      this.m.clear();
+    }
+  }
+  function blur(a, w, h, r) {
+    const b = new Float32Array(a.length),
+      n = 2 * r + 1;
+    for (let pass = 0; pass < 2; pass++) {
+      for (let y = 0; y < h; y++) {
+        let s = 0;
+        for (let x = -r; x < w; x++) {
+          s +=
+            (a[y * w + x + r] || 0) * (x + r < w) -
+            (x - r - 1 >= 0 ? a[y * w + x - r - 1] : 0);
+          if (x >= 0) b[y * w + x] = s / n;
+        }
+      }
+      for (let x = 0; x < w; x++) {
+        let s = 0;
+        for (let y = -r; y < h; y++) {
+          s +=
+            (y + r < h ? b[(y + r) * w + x] : 0) -
+            (y - r - 1 >= 0 ? b[(y - r - 1) * w + x] : 0);
+          if (y >= 0) a[y * w + x] = s / n;
+        }
+      }
+    }
+    return a;
+  }
+  // The shape as a soft relief. Normal at (x, y) in the shape's own units.
+  function relief(path, [bx, by, bw, bh], round = 0.16) {
+    const k = 110 / Math.max(bw, bh),
+      w = Math.ceil(bw * k) + 8,
+      h = Math.ceil(bh * k) + 8;
+    const m = document.createElement("canvas");
+    m.width = w;
+    m.height = h;
+    const c = m.getContext("2d", { willReadFrequently: true });
+    c.setTransform(k, 0, 0, k, 4 - bx * k, 4 - by * k);
+    for (const p of Array.isArray(path) ? path : [path])
+      c.fill(p.d ? new Path2D(p.d) : p);
+    const d = c.getImageData(0, 0, w, h).data,
+      a = new Float32Array(w * h),
+      inside = new Float32Array(w * h);
+    for (let i = 0; i < a.length; i++) a[i] = inside[i] = d[i * 4 + 3] / 255;
+    blur(a, w, h, Math.max(1, Math.round(Math.min(w, h) * round * 0.5)));
+    for (let i = 0; i < a.length; i++)
+      a[i] = Math.sqrt(Math.max(0, a[i] - 0.3)) * inside[i];
+    const at = (x, y) =>
+      a[Math.max(0, Math.min(h - 1, y)) * w + Math.max(0, Math.min(w - 1, x))];
+    return (x, y) => {
+      const i = Math.round((x - bx) * k + 4),
+        j = Math.round((y - by) * k + 4);
+      if (i < 0 || j < 0 || i >= w || j >= h || inside[j * w + i] < 0.4)
+        return null;
+      const gx = at(i + 2, j) - at(i - 2, j),
+        gy = at(i, j + 2) - at(i, j - 2),
+        z = 0.32,
+        n = Math.hypot(gx, gy, z);
+      return [-gx / n, -gy / n, z / n, at(i, j)];
+    };
+  }
+  /* o: box, inks (ramp list), gap, len, wide, light [x,y,z], flow(x,y)=>angle (default: around the form),
+     warm(x,y)=>0..1, edge (outline width), ink (outline colour), base 0..1, seed */
+  function form(c, d, o) {
+    const path = P(d),
+      r = ramp(o.inks),
+      N = relief(o.mask || path, o.box, o.round),
+      rand = rng(o.seed || 7),
+      gap = o.gap || 4,
+      L = o.light || [0.5, -0.75, 0.45],
+      bins = new Bins(),
+      rims = new Bins(),
+      [bx, by, bw, bh] = o.box;
+    c.save();
+    c.fillStyle = r(o.base ?? 0.22);
+    c.fill(path);
+    c.save();
+    c.clip(path);
+    for (let y = by; y < by + bh; y += gap)
+      for (let x = bx; x < bx + bw; x += gap * 1.7) {
+        const px = x + (rand() - 0.5) * gap * 1.9,
+          py = y + (rand() - 0.5) * gap * 1.1,
+          n = N(px, py);
+        if (!n) continue;
+        const lit = Math.max(0, n[0] * L[0] + n[1] * L[1] + n[2] * L[2]),
+          side = n[0] * L[0] + n[1] * L[1];
+        const tone =
+          (o.tone ? o.tone(px, py, n) : 0) +
+          lit * (o.gain || 0.95) +
+          (rand() - 0.5) * 0.2;
+        const a =
+          (o.flow ? o.flow(px, py, n) : Math.atan2(n[1], n[0]) + Math.PI / 2) +
+          (rand() - 0.5) * (o.mess ?? 0.25);
+        const q = Math.round(tone * 9) / 9,
+          warm = o.warm
+            ? Math.round(Math.max(0, Math.min(1, o.warm(px, py, n))) * 5) / 5
+            : 0;
+        const len = (o.len || 14) * (0.6 + rand() * 0.8);
+        cut(
+          bins.get(r(q, warm)),
+          px - (Math.cos(a) * len) / 2,
+          py - (Math.sin(a) * len) / 2,
+          a,
+          len,
+          (o.wide || 1.5) * (0.55 + rand() * 0.7),
+          (rand() - 0.5) * len * 0.14,
+        );
+        if (o.rim && side > 0.5 && n[3] < 0.72)
+          cut(
+            rims.get(o.rim),
+            px - (Math.cos(a) * len) / 2,
+            py - (Math.sin(a) * len) / 2,
+            a,
+            len * 0.9,
+            (o.wide || 1.5) * 0.75,
+            0,
+          );
+      }
+    bins.flush(c);
+    rims.flush(c);
+    c.restore();
+    if (o.edge) {
+      c.strokeStyle = o.ink || "#071420";
+      c.lineWidth = o.edge;
+      c.lineJoin = c.lineCap = "round";
+      c.stroke(path);
+    }
+    c.restore();
+  }
+  // A limb: tapering, with an outline a path can use.
+  function limb(pts, w0, w1) {
+    const l = [],
+      r = [],
+      n = pts.length;
+    pts.forEach((p, i) => {
+      const a = pts[Math.max(0, i - 1)],
+        b = pts[Math.min(n - 1, i + 1)],
+        t = i / (n - 1),
+        an = Math.atan2(b[1] - a[1], b[0] - a[0]) + Math.PI / 2,
+        w = w0 + (w1 - w0) * t ** 0.75;
+      l.push([p[0] + Math.cos(an) * w, p[1] + Math.sin(an) * w]);
+      r.unshift([p[0] - Math.cos(an) * w, p[1] - Math.sin(an) * w]);
+    });
+    return (
+      "M" +
+      [...l, ...r].map((p) => p.map((v) => v.toFixed(1)).join(" ")).join("L") +
+      "Z"
+    );
+  }
+  root.Engrave = {
+    P,
+    write,
+    rng,
+    hex,
+    mix,
+    css,
+    ramp,
+    cut,
+    Bins,
+    relief,
+    form,
+    limb,
+  };
+})(globalThis);
+
 /* Twelve creatures, drawn in code on a 400 × 400 plate, and the card they live on.
-   Shape kinds: body (filled and outlined), line, fine, gold (solid dot), dark (solid shadow). */
+   Shape kinds: body (cut in relief and outlined), mass (parts joined in one silhouette), line, fine, gold (solid dot), dark (solid shadow). */
 (function (root) {
   "use strict";
   const n = (v) => Math.round(v * 10) / 10;
@@ -49,6 +335,13 @@
     );
   const both = (kind, d) => ({ kind, d, both: true });
   const one = (kind, d) => ({ kind, d });
+  // Several overlapping parts that share one outline, so no seams show.
+  const mass = (parts, twice) => ({
+    kind: "mass",
+    d: parts.join(""),
+    parts,
+    both: twice,
+  });
   const bez = (a, b, c, e) => (t) =>
     [0, 1].map(
       (i) =>
@@ -119,17 +412,39 @@
       ),
     ],
     owl: () => [
-      one(
-        "line",
-        "M84 338C140 326 260 350 324 334M300 338C316 330 326 318 340 316M112 334C104 324 92 320 82 322",
-      ),
+      mass([
+        "M36 352C90 330 150 338 200 338C262 338 316 346 372 316C376 322 374 330 366 336C318 362 262 360 204 360C150 360 92 356 42 366C34 366 32 358 36 352Z",
+        ribbon(
+          bez([92, 346], [76, 332], [70, 312], [46, 304]),
+          (t) => 7 * (1 - t) + 1.4,
+          20,
+        ),
+        ribbon(
+          bez([310, 342], [330, 326], [338, 304], [360, 292]),
+          (t) => 7 * (1 - t) + 1.4,
+          20,
+        ),
+      ]),
+      ...[
+        [44, 306, -0.9],
+        [60, 308, 0.1],
+        [362, 292, 0.8],
+        [346, 300, -0.2],
+      ].map(([x, y, a]) => {
+        const p = (r, b) =>
+          `${n(x + Math.sin(a + b) * r)} ${n(y - Math.cos(a + b) * r)}`;
+        return one(
+          "body",
+          `M${x} ${y}Q${p(20, -0.6)} ${p(34, 0)}Q${p(20, 0.6)} ${x} ${y}Z`,
+        );
+      }),
       one(
         "body",
         sym(200, 96, [
           [226, 96, 244, 84, 268, 62],
           [274, 96, 276, 120, 276, 148],
           [300, 200, 288, 296, 236, 326],
-          [224, 340, 212, 350, 200, 352],
+          [224, 334, 212, 338, 200, 339],
         ]),
       ),
       both(
@@ -168,7 +483,10 @@
       one("gold", "M200 158C208 166 208 180 200 192C192 180 192 166 200 158Z"),
       both("line", "M206 112C222 104 246 104 266 116"),
       one("gold", moon(196, 116, 9)),
-      ...range(3, (i) => both("line", `M${214 + i * 9} 338q3 8 0 15`)),
+      both(
+        "body",
+        "M211 332C209 342 208 352 212 358C217 356 219 348 219 340C220 350 222 358 226 359C231 355 230 346 229 338C232 348 236 354 240 354C244 348 240 336 236 328Z",
+      ),
     ],
     jellyfish: () => [
       ...range(8, (i) =>
@@ -216,11 +534,12 @@
           `M200 60Q${216 + i * 24} ${84 + i * 6} ${222 + i * 24} ${190 - i * 3}`,
         ),
       ),
-      both("dark", circle(228, 124, 20)),
-      both("gold", moon(231, 124, 14)),
-      ...range(5, (i) => both("gold", circle(216 + i * 21, 176 - i * 4, 2.6))),
-      both("gold", circle(214, 160, 4)),
-      one("line", "M192 168Q200 175 208 168"),
+      both("dark", circle(231, 128, 19)),
+      both("line", circle(231, 128, 19)),
+      both("gold", circle(231, 128, 11)),
+      both("dark", circle(228, 126, 5.5)),
+      ...range(3, (i) => both("gold", circle(258 + i * 21, 168 - i * 6, 2.6))),
+      one("line", "M189 154Q200 165 211 154"),
       one("gold", spark(200, 88, 12)),
     ],
     whale: () => [
@@ -235,11 +554,14 @@
           `M${58 + i * 13} ${254 + i * 2.2}C${110 + i * 12} ${276 - i * 2} ${160 + i * 12} ${274 - i * 4} ${206 + i * 11} ${250 - i * 5}`,
         ),
       ),
-      one("body", "M176 236C190 262 186 308 156 336C136 318 138 274 150 244Z"),
+      one(
+        "body",
+        "M150 240C166 230 188 236 196 250C214 284 246 306 274 314C240 330 190 318 166 288C156 274 148 256 150 240Z",
+      ),
       ...range(4, (i) =>
         one(
           "fine",
-          `M${158 + i * 6} 254Q${162 + i * 4} 290 ${152 + i * 2} 322`,
+          `M${164 + i * 8} ${252 - i * 2}Q${184 + i * 9} ${292 - i * 5} ${238 + i * 7} ${315 - i * 3}`,
         ),
       ),
       one("dark", circle(136, 212, 10)),
@@ -374,29 +696,14 @@
         "line",
         "M40 330q20-12 40 0t40 0t40 0t40 0t40 0t40 0t40 0M90 352q20-12 40 0t40 0t40 0t40 0",
       ),
-      one(
-        "body",
-        "M100 236C96 306 160 330 232 326C302 324 352 286 372 214C340 236 320 232 300 226C250 198 180 196 100 236Z",
-      ),
-      one(
-        "body",
+      mass([
+        "M112 226C84 292 146 332 232 328C302 324 352 286 376 208C342 234 322 230 300 224C250 196 180 192 126 226Z",
         ribbon(
-          (t) => {
-            const p = [
-              [128, 268],
-              [44, 214],
-              [210, 132],
-              [118, 72],
-            ];
-            return bez(...p)(t);
-          },
-          (t) => 24 - t * 12.5,
+          bez([158, 276], [34, 226], [206, 142], [118, 76]),
+          (t) => 30 * (1 - t) ** 1.5 + 11.5,
         ),
-      ),
-      one(
-        "body",
-        "M136 80C132 58 108 48 90 60C78 68 72 82 58 98C74 104 90 100 104 96C120 98 136 94 136 80Z",
-      ),
+        "M138 82C134 58 110 46 90 58C78 66 72 82 58 98C74 104 90 100 106 98C122 100 138 96 138 82Z",
+      ]),
       one(
         "dark",
         "M92 66C80 74 72 86 58 98C72 103 84 101 96 97C92 88 90 78 92 66Z",
@@ -424,7 +731,7 @@
       ),
     ],
     koi: () => {
-      const spine = bez([128, 44], [300, 96], [84, 214], [246, 318]);
+      const spine = bez([150, 40], [244, 120], [96, 226], [226, 322]);
       const w = (t) =>
         47 *
           Math.min(1, t / 0.2) ** 0.5 *
@@ -463,33 +770,38 @@
       const eyes = [-0.72, 0.72].map((s) => at(0.11, s));
       const lips = [-1, 1].map((s) => at(0.03, s));
       return [
-        one(
-          "body",
-          "M236 304C286 300 326 270 372 276C348 296 338 312 346 332C354 356 340 378 316 390C312 360 276 344 240 326Z",
-        ),
-        ...range(6, (i) =>
+        ...[
+          [0.3, 1, 116, 0.95],
+          [0.3, -1, 116, 0.95],
+          [0.62, 1, 66, 0.7],
+          [0.62, -1, 66, 0.7],
+        ].flatMap(([t, side, long, open]) => {
+          const [x, y, g] = at(t, side * 0.6);
+          const q = (r, a) =>
+            `${n(x + Math.cos(g + side * a) * r)} ${n(y + Math.sin(g + side * a) * r)}`;
+          return [
+            one(
+              "body",
+              `M${n(x)} ${n(y)}C${q(long * 0.5, open + 0.72)} ${q(long * 0.9, open + 0.62)} ${q(long, open + 0.3)}Q${q(long * 0.93, open + 0.12)} ${q(long * 0.96, open - 0.04)}Q${q(long * 0.8, open - 0.16)} ${q(long * 0.76, open - 0.36)}Q${q(long * 0.4, open - 0.5)} ${q(long * 0.24, 0)}Z`,
+            ),
+            ...range(5, (i) =>
+              one(
+                "fine",
+                `M${q(long * 0.3, open + 0.36 - i * 0.12)}L${q(long * (0.86 - i * 0.035), open + 0.36 - i * 0.15)}`,
+              ),
+            ),
+          ];
+        }),
+        mass([
+          ribbon(spine, w, 90),
+          "M208 296C246 300 286 292 338 262C330 292 318 306 296 322C312 332 326 350 328 390C288 384 246 366 214 334Z",
+        ]),
+        ...range(7, (i, t) =>
           one(
             "fine",
-            `M254 316Q${296 + i} ${300 + i * 9} ${354 - i * 8} ${284 + i * 19}`,
+            `M228 316Q${n(264 + t * 4)} ${n(302 + t * 28)} ${n(320 - Math.sin(t * 3.1) * 22)} ${n(280 + t * 96)}`,
           ),
         ),
-        one("body", "M212 112C254 78 296 78 332 104C304 128 262 150 214 152Z"),
-        one("body", "M126 128C84 132 54 160 46 202C86 200 130 190 158 166Z"),
-        one(
-          "body",
-          "M196 250C230 226 262 226 284 244C262 262 232 272 208 272Z",
-        ),
-        one(
-          "body",
-          "M158 216C132 226 118 246 118 268C142 264 162 252 172 238Z",
-        ),
-        ...range(5, (i) =>
-          one(
-            "fine",
-            `M222 ${120 + i * 6}Q266 ${100 + i * 8} ${316 - i * 14} ${103 + i * 7}M146 ${138 + i * 6}Q98 ${152 + i * 8} ${62 + i * 13} ${188 + i}`,
-          ),
-        ),
-        one("body", ribbon(spine, w, 90)),
         ...scales,
         one("line", poly(gill)),
         ...eyes.flatMap(([x, y]) => [
@@ -520,36 +832,36 @@
           [316, 26],
         ],
         [
-          [238, 98],
-          [240, 70],
+          [240, 97],
+          [242, 72],
           [226, 50],
           [236, 24],
         ],
         [
-          [270, 90],
-          [284, 74],
+          [268, 88],
+          [286, 74],
           [276, 52],
           [282, 34],
         ],
         [
-          [290, 78],
-          [322, 82],
+          [292, 72],
+          [318, 84],
           [348, 70],
           [360, 46],
         ],
         [
-          [256, 96],
-          [292, 116],
+          [250, 92],
+          [290, 120],
           [332, 114],
           [352, 96],
         ],
       ];
       return [
-        ...branch.map((p, i) =>
-          both(
-            "body",
-            ribbon(bez(...p), (t) => (i ? 5 : 8.5) * (1 - t) + 1.2, 24),
+        mass(
+          branch.map((p, i) =>
+            ribbon(bez(...p), (t) => (i ? 6 : 10) * (1 - t) ** 0.8 + 1.4, 24),
           ),
+          true,
         ),
         ...branch.map((p) => both("gold", spark(p[3][0], p[3][1] - 5, 8))),
         both(
@@ -770,7 +1082,14 @@
           "line",
           "M200 176A16 16 0 0 1 209 205L216 236H184L191 205A16 16 0 0 1 200 176Z",
         ),
-        one("body", ribbon(body, w, 140)),
+        mass([
+          ribbon(body, w, 140),
+          ribbon(
+            head,
+            (t) => 31 * Math.sin((0.2 + t * 0.74) * Math.PI) ** 0.8 + 1,
+            50,
+          ),
+        ]),
         ...range(44, (i, t) => {
           const u = 0.035 + t * 0.9,
             [x, y] = body(u),
@@ -785,14 +1104,6 @@
             `M${n(p[0])} ${n(p[1])}Q${n(m[0])} ${n(m[1])} ${n(q[0])} ${n(q[1])}`,
           );
         }),
-        one(
-          "body",
-          ribbon(
-            head,
-            (t) => 31 * Math.sin((0.2 + t * 0.74) * Math.PI) ** 0.8 + 1,
-            50,
-          ),
-        ),
         one("dark", circle(eye[0], eye[1], 9)),
         one("gold", circle(eye[0], eye[1], 7)),
         one("dark", `M${n(eye[0] - 1.4)} ${n(eye[1] - 6.5)}h2.8v13h-2.8z`),
@@ -811,90 +1122,105 @@
     },
   };
 
+  // The part of each plate a name's stars should not cross: centre and radius.
+  const faces = {
+    moth: [200, 130, 26],
+    owl: [200, 150, 74],
+    jellyfish: [200, 136, 56],
+    whale: [130, 214, 40],
+    snail: [82, 234, 44],
+    cat: [200, 138, 64],
+    swan: [100, 78, 44],
+    koi: [172, 78, 42],
+    stag: [200, 214, 72],
+    beetle: [200, 106, 36],
+    octopus: [200, 168, 60],
+    serpent: [230, 84, 44],
+  };
   // name, colours (field, glow), and a short myth
   const list = [
     [
       "moth",
       "Moth",
-      "#7a1f33",
-      "#c8443f",
+      "#6e1f26",
+      "#c4512f",
       "Ate a king’s velvet cloak, one hole at a time, until it looked like the night. The king was so pleased he made it a duke.",
     ],
     [
       "owl",
       "Owl",
-      "#1c3b36",
-      "#2f7a63",
+      "#143c38",
+      "#3b8d7e",
       "Knows the answer, but was never asked. Has been waiting politely since the invention of clocks.",
     ],
     [
       "jellyfish",
       "Jellyfish",
-      "#14296b",
-      "#3d6fd6",
+      "#123a5e",
+      "#3a86a8",
       "Fell in love with the Moon’s reflection and followed it out to sea. They are very happy. Nobody has told it.",
     ],
     [
       "whale",
       "Whale",
-      "#123f5c",
-      "#2791a6",
+      "#0e3f50",
+      "#3a93a0",
       "Swallowed a lighthouse by accident. Sailors still steer by the light behind its teeth.",
     ],
     [
       "snail",
       "Snail",
-      "#8a4b14",
-      "#dd9a2f",
+      "#7d4516",
+      "#dd9a35",
       "Entered a race against the dawn in the year 602. Still running. Quietly confident.",
     ],
     [
       "cat",
       "Cat",
-      "#3a2350",
-      "#a14b8f",
+      "#3a2a30",
+      "#a8653f",
       "Sat on the map of the heavens and would not move, so astronomers drew the stars around it.",
     ],
     [
       "swan",
       "Swan",
-      "#255a6b",
-      "#79b8b4",
+      "#24565e",
+      "#7fb8a0",
       "Stole a crown to see how it felt. It felt correct.",
     ],
     [
       "koi",
       "Koi",
-      "#a3351c",
-      "#f0803c",
+      "#93321c",
+      "#e5713a",
       "Swam up a waterfall to see what was at the top. Found another waterfall. Went up that too.",
     ],
     [
       "stag",
       "Stag",
-      "#234a24",
-      "#7d9a3c",
+      "#29471f",
+      "#8a9a45",
       "Keeps lost stars in its antlers until somebody comes to collect them. Nobody ever remembers the ticket.",
     ],
     [
       "beetle",
       "Beetle",
-      "#0f4a4d",
-      "#1fa08a",
+      "#0f4a45",
+      "#2f9a7c",
       "Rolls the Moon uphill every evening. Lets go every morning. Calls it a career.",
     ],
     [
       "octopus",
       "Octopus",
-      "#6b1d4f",
-      "#e0607e",
+      "#5c1f30",
+      "#c4574a",
       "Can write eight letters at once. All of them are to the same person.",
     ],
     [
       "serpent",
       "Serpent",
-      "#29306e",
-      "#5f7be0",
+      "#1c3558",
+      "#5c8fb0",
       "Was asked to guard a secret and forgot what it was. Guards everything now, to be safe.",
     ],
   ].map(([id, name, field, glow, myth], i) => ({
@@ -903,6 +1229,7 @@
     field,
     glow,
     myth,
+    face: faces[id],
     number: i,
     numeral: [
       "I",
@@ -991,15 +1318,114 @@
 
   const cache = {};
   const shapes = (id) =>
-    (cache[id] ??= draw[id]().map((s) => ({ ...s, path: new Path2D(s.d) })));
+    (cache[id] ??= draw[id]().map((s) => ({
+      ...s,
+      path: new Path2D(s.d),
+      pieces: s.parts?.map((d) => new Path2D(d)),
+      box: s.kind === "body" || s.kind === "mass" ? bounds(s.d) : null,
+    })));
+  // Rasterise small and read back the box a path covers, near enough for lighting it.
+  let scan = null;
+  function bounds(d) {
+    scan ??= Object.assign(document.createElement("canvas"), {
+      width: 160,
+      height: 160,
+    }).getContext("2d", { willReadFrequently: true });
+    const path = new Path2D(d);
+    scan.setTransform(1, 0, 0, 1, 0, 0);
+    scan.clearRect(0, 0, 160, 160);
+    scan.setTransform(0.25, 0, 0, 0.25, 10, 10);
+    scan.lineWidth = 5;
+    scan.fill(path);
+    scan.stroke(path);
+    const a = scan.getImageData(0, 0, 160, 160).data;
+    let l = 159,
+      t = 159,
+      r = 0,
+      b = 0;
+    for (let i = 3; i < a.length; i += 4)
+      if (a[i]) {
+        const x = ((i - 3) / 4) % 160,
+          y = Math.floor((i - 3) / 640);
+        l = Math.min(l, x);
+        r = Math.max(r, x);
+        t = Math.min(t, y);
+        b = Math.max(b, y);
+      }
+    return [(l - 10) * 4, (t - 10) * 4, (r - l) * 4 + 4, (b - t) * 4 + 4];
+  }
+  const solid = (color) => /^#[0-9a-f]{6}$/i.test(color || "");
+  const tint = (a, b, t) => {
+    const { hex, mix } = root.Engrave;
+    return (
+      "#" +
+      mix(hex(a), hex(b), t)
+        .map((v) => Math.round(v).toString(16).padStart(2, "0"))
+        .join("")
+    );
+  };
+
+  // Engraving takes some milliseconds, so each finished picture is kept and stamped.
+  const kept = new Map();
+  function stamp(c, key, w, h, alpha, fn) {
+    const m = c.getTransform(),
+      k = Math.hypot(m.a, m.b) || 1,
+      pw = Math.ceil(w * k),
+      ph = Math.ceil(h * k);
+    if (pw * ph > 5e6 || !pw || !ph) return fn(c, alpha);
+    key += `|${pw}x${ph}`;
+    let plate = kept.get(key);
+    if (plate) kept.delete(key);
+    else {
+      plate = document.createElement("canvas");
+      plate.width = pw;
+      plate.height = ph;
+      const p = plate.getContext("2d");
+      p.scale(pw / w, ph / h);
+      fn(p, 1);
+    }
+    kept.set(key, plate);
+    if (kept.size > 12) kept.delete(kept.keys().next().value);
+    c.save();
+    c.globalAlpha *= alpha;
+    c.drawImage(plate, 0, 0, w, h);
+    c.restore();
+  }
+
   // Paint a creature centred on (x, y). ink: { line, gold, fill, dark }
+  // A solid fill is engraved in relief. A clear or missing one leaves only the line drawing.
   function paint(c, id, x, y, size, ink, alpha = 1) {
-    const k = size / 400;
-    const style = { body: 3, line: 2.8, fine: 1.2 };
     c.save();
     c.translate(x - size / 2, y - size / 2);
+    stamp(
+      c,
+      `${id}|${ink.line}|${ink.gold}|${ink.fill}|${ink.dark}`,
+      size,
+      size,
+      alpha,
+      (p, a) => engrave(p, id, size, ink, a),
+    );
+    c.restore();
+  }
+  function engrave(c, id, size, ink, alpha) {
+    const { form } = root.Engrave,
+      k = size / 400,
+      relief = solid(ink.fill) && solid(ink.line);
+    const inks = relief && [
+      tint(ink.fill, "#05101c", 0.62),
+      tint(ink.fill, "#05101c", 0.3),
+      tint(ink.fill, ink.line, 0.1),
+      tint(ink.fill, ink.line, 0.34),
+      tint(ink.fill, ink.line, 0.62),
+      ink.line,
+    ];
+    const heavy = 3.4,
+      light = 1.3;
+    c.save();
+    c.globalAlpha *= alpha;
     c.scale(k, k);
     c.lineJoin = c.lineCap = "round";
+    let count = 0;
     for (const s of shapes(id))
       for (const side of s.both ? [0, 1] : [0]) {
         c.save();
@@ -1007,18 +1433,39 @@
           c.translate(400, 0);
           c.scale(-1, 1);
         }
-        c.globalAlpha = alpha;
         if (s.kind === "gold" || s.kind === "dark") {
           c.fillStyle = ink[s.kind];
           c.fill(s.path);
-        } else {
-          if (s.kind === "body") {
-            c.fillStyle = ink.fill;
-            c.fill(s.path);
-          }
-          c.globalAlpha = alpha * (s.kind === "fine" ? 0.75 : 1);
+        } else if (s.box) {
+          const parts = s.pieces || [s.path];
           c.strokeStyle = ink.line;
-          c.lineWidth = style[s.kind];
+          c.lineWidth = heavy;
+          for (const p of parts) c.stroke(p);
+          for (const p of parts)
+            if (relief)
+              form(c, p, {
+                box: s.box,
+                mask: parts,
+                inks,
+                base: 0.24,
+                light: [side ? -0.5 : 0.5, -0.72, 0.42],
+                gap: Math.max(2.6, 1.7 / k),
+                len: 13,
+                wide: Math.max(1.25, 0.8 / k),
+                gain: 1.02,
+                rim: ink.line,
+                seed: ++count * 13 + 3,
+                round: 0.2,
+              });
+            else if (s.pieces || !ink.fill) continue;
+            else {
+              c.fillStyle = ink.fill;
+              c.fill(p);
+            }
+        } else {
+          c.strokeStyle = ink.line;
+          c.lineWidth = s.kind === "fine" ? light : heavy * 0.8;
+          if (s.kind === "fine") c.globalAlpha *= 0.8;
           c.stroke(s.path);
         }
         c.restore();
@@ -1026,7 +1473,777 @@
     c.restore();
   }
 
-  const api = { list, omens, creatureFor, paint, spark, moon };
+  /* ---------- the places they live, for the window of a card ---------- */
+  // Paints 0,0 to w,h behind the creature. ink: { fill, line, gold, dark, glow? }
+  function world(c, id, w, h, ink) {
+    const glow = ink.glow || list.find((x) => x.id === id).glow;
+    stamp(c, `world|${id}|${ink.fill}|${ink.line}|${glow}`, w, h, 1, (p, a) => {
+      p.save();
+      p.globalAlpha *= a;
+      p.scale(w / 300, w / 300);
+      scenery(p, id, (h / w) * 300, { ...ink, glow });
+      p.restore();
+    });
+  }
+  function scenery(c, id, H, ink) {
+    const { form, ramp, cut, Bins, rng } = root.Engrave,
+      r = rng(id.length * 97 + id.charCodeAt(0)),
+      W = 300;
+    const deep = tint(ink.fill, "#05101c", 0.55),
+      shade = tint(ink.fill, "#05101c", 0.25),
+      mid = tint(ink.fill, ink.glow, 0.5),
+      pale = tint(ink.glow, ink.line, 0.45);
+    const T = [deep, shade, ink.fill, mid, ink.glow, pale],
+      tone = ramp(T),
+      bins = new Bins();
+    const put = (t, ...a) =>
+        cut(bins.get(tone(Math.round(Math.max(0, t) * 12) / 12)), ...a),
+      done = () => bins.flush(c);
+    const E = {
+      inks: T,
+      gap: 2.8,
+      len: 13,
+      wide: 1.2,
+      edge: 1.3,
+      ink: deep,
+      light: [0.4, -0.75, 0.4],
+    };
+    const shape = (d, o) => form(c, d, { ...E, box: bounds(d), ...o });
+    const line = (d, wd = 1.2, col = pale) => {
+      c.strokeStyle = col;
+      c.lineWidth = wd;
+      c.lineCap = c.lineJoin = "round";
+      c.stroke(new Path2D(d));
+    };
+    const fill = (d, col) => {
+      c.fillStyle = col;
+      c.fill(new Path2D(d));
+    };
+    const mirror = (fn) => {
+      for (const s of [0, 1]) {
+        c.save();
+        if (s) {
+          c.translate(W, 0);
+          c.scale(-1, 1);
+        }
+        fn(s);
+        c.restore();
+      }
+    };
+    // The air: cuts turn around a light at (x, y).
+    const air = (x, y, reach = 170, up = 0.62, down = 0.12) => {
+      c.fillStyle = tone(0.34);
+      c.fillRect(0, 0, W, H);
+      for (let i = 0; i < 2600; i++) {
+        const px = r() * W,
+          py = r() * H,
+          d = Math.hypot(px - x, py - y),
+          t =
+            down +
+            (up - down) * Math.exp(-((d / reach) ** 2) * 1.6) +
+            (r() - 0.5) * 0.16;
+        put(
+          t,
+          px,
+          py,
+          Math.atan2(py - y, px - x) + 1.57,
+          8 + r() * 12,
+          0.5 + t * 1.3,
+          1.5,
+        );
+      }
+      done();
+    };
+    const disc = (x, y, q, kind = ink.gold) => {
+      shape(circle(x, y, q), {
+        inks: [
+          tint(ink.gold, ink.fill, 0.5),
+          tint(ink.gold, ink.fill, 0.2),
+          kind,
+          ink.line,
+        ],
+        base: 0.7,
+        gap: 2.2,
+        edge: 1.6,
+        round: 0.6,
+      });
+      for (let i = 0; i < 40; i++) {
+        const a = (i / 40) * TAU,
+          f = q * 1.14,
+          l = q * (i % 2 ? 0.16 : 0.3);
+        line(
+          `M${n(x + Math.cos(a) * f)} ${n(y + Math.sin(a) * f)}L${n(x + Math.cos(a) * (f + l))} ${n(y + Math.sin(a) * (f + l))}`,
+          0.9,
+        );
+      }
+    };
+    const land = (f, t0, seed) => {
+      let d = `M-6 ${H + 6}L-6 ${n(f(-6))}`;
+      for (let x = 0; x <= W + 6; x += 6) d += `L${x} ${n(f(x))}`;
+      shape(d + `L${W + 6} ${H + 6}Z`, {
+        box: [-6, H * 0.3, W + 12, H * 0.7 + 6],
+        flow: (x) => Math.atan((f(x + 4) - f(x - 4)) / 8),
+        tone: (x, y) => t0 - (y - f(x)) / 130,
+        gain: 0.18,
+        seed,
+        len: 20,
+        base: 0.12,
+      });
+    };
+    const water = (y0, x, spread = 60) => {
+      fill(`M0 ${y0}H${W}V${H}H0Z`, tone(0.16));
+      for (let y = y0 + 2; y < H; y += 3.4)
+        for (let px = -r() * 20; px < W; ) {
+          const l = 10 + r() * 26,
+            near = Math.exp(
+              -(((px + l / 2 - x) / (spread * (0.4 + (y - y0) / 90))) ** 2),
+            );
+          put(
+            0.2 + near * 0.72 + (r() - 0.5) * 0.24,
+            px,
+            y + Math.sin(px / 14 + y) * 0.8,
+            0,
+            l,
+            0.9,
+            Math.sin(px + y) * 1.4,
+          );
+          px += l * 1.05;
+        }
+      done();
+    };
+    const reeds = (x0, x1, y, tall, count) => {
+      for (let i = 0; i < count; i++) {
+        const x = x0 + r() * (x1 - x0),
+          l = tall * (0.5 + r() * 0.6);
+        put(
+          0.1 + r() * 0.5,
+          x,
+          y + r() * 8,
+          -1.57 + (r() - 0.5) * 0.5,
+          l,
+          1.7,
+          (r() - 0.5) * 10,
+        );
+      }
+      done();
+    };
+    const star = (x, y, q) => fill(spark(x, y, q), ink.gold);
+    const stars = (count, y1) => {
+      for (let i = 0; i < count; i++)
+        star(r() * W, r() * y1, 1.6 + r() ** 4 * 5);
+    };
+    const trunk = (x, q, lean = 0) =>
+      shape(
+        `M${x - q} ${H + 4}C${x - q * 0.7} ${H * 0.6} ${x - q * 0.6 + lean} ${H * 0.3} ${x - q * 0.8 + lean} -6H${x + q * 0.7 + lean}C${x + q * 0.6 + lean} ${H * 0.3} ${x + q * 0.8} ${H * 0.6} ${x + q * 1.4} ${H + 4}Z`,
+        { flow: () => 1.55, gain: 0.7, tone: () => -0.05 },
+      );
+    const scene = {
+      moth() {
+        // A velvet cloak, a candle, and holes that have turned into stars
+        air(150, H * 0.72, 190, 0.86, 0.1);
+        mirror(() => {
+          for (let i = 0; i < 4; i++)
+            shape(
+              `M${-10 + i * 17} -6H${16 + i * 17}C${26 + i * 15} ${H * 0.3} ${2 + i * 12} ${H * 0.62} ${12 + i * 5} ${H + 6}H${-14 + i * 3}C${-12 + i * 12} ${H * 0.6} ${2 + i * 16} ${H * 0.3} ${-10 + i * 17} -6Z`,
+              { flow: () => 1.6, light: [0.8, -0.1, 0.4], seed: i + 4 },
+            );
+          for (let i = 0; i < 9; i++)
+            star(8 + r() * 44, r() * H, 2 + r() * 3.5);
+        });
+        shape(`M136 ${H * 0.88}H164V${H + 4}H136Z`, {
+          inks: [mid, ink.glow, pale, ink.line],
+          base: 0.5,
+          flow: () => 1.57,
+        });
+        line(
+          `M138 ${H * 0.88}q-5 14 2 26M160 ${H * 0.88}q3 10-1 16`,
+          2.4,
+          ink.line,
+        );
+        fill(
+          `M150 ${H * 0.76}C164 ${H * 0.82} 162 ${H * 0.88} 150 ${H * 0.88}C138 ${H * 0.88} 137 ${H * 0.82} 150 ${H * 0.76}Z`,
+          ink.gold,
+        );
+        fill(
+          `M150 ${H * 0.82}C156 ${H * 0.85} 155 ${H * 0.875} 150 ${H * 0.875}C145 ${H * 0.875} 145 ${H * 0.85} 150 ${H * 0.82}Z`,
+          ink.line,
+        );
+      },
+      owl() {
+        // A wood that keeps the time
+        air(150, H * 0.34, 150, 0.7, 0.08);
+        disc(150, H * 0.33, 78, pale);
+        for (const [x, q, l] of [
+          [58, 7, 8],
+          [236, 8, -6],
+          [84, 4, 4],
+        ])
+          trunk(x, q, l);
+        trunk(16, 24, -8);
+        trunk(290, 22, 10);
+        for (const [x, y, q] of [
+          [48, H * 0.27, 16],
+          [256, H * 0.2, 13],
+        ]) {
+          line(`M${x} ${y - q}V${y - q - 26}`, 1.2);
+          shape(circle(x, y, q), {
+            inks: [mid, ink.glow, ink.line],
+            base: 0.7,
+            edge: 2,
+          });
+          line(
+            `M${x} ${y}V${y - q * 0.7}M${x} ${y}L${x + q * 0.5} ${y + q * 0.2}`,
+            1.5,
+            deep,
+          );
+          for (let i = 0; i < 12; i++)
+            fill(
+              circle(
+                x + Math.cos((i / 12) * TAU) * q * 0.8,
+                y + Math.sin((i / 12) * TAU) * q * 0.8,
+                0.8,
+              ),
+              deep,
+            );
+        }
+        land((x) => H * 0.9 + Math.sin(x / 40) * 5, 0.34, 3);
+        reeds(0, W, H * 0.93, 26, 90);
+      },
+      jellyfish() {
+        // The Moon, seen from under the water
+        c.fillStyle = tone(0.2);
+        c.fillRect(0, 0, W, H);
+        const s = H * 0.13;
+        for (let i = 0; i < 2300; i++) {
+          const x = r() * W,
+            y = s + r() * (H - s),
+            a = Math.atan2(y + 40, x - 150),
+            ray = Math.sin(a * 26) * 0.12 * (1 - y / H);
+          put(
+            0.5 - (y / H) * 0.42 + ray + (r() - 0.5) * 0.12,
+            x,
+            y,
+            a,
+            12 + r() * 18,
+            0.9,
+            0,
+          );
+        }
+        done();
+        fill(
+          `M0 0H${W}V${s}Q262 ${s + 7} 225 ${s}T150 ${s}T75 ${s}T0 ${s}Z`,
+          tone(0.12),
+        );
+        disc(150, s * 0.4, 26);
+        line(
+          `M0 ${s}Q38 ${s - 8} 75 ${s}T150 ${s}T225 ${s}T300 ${s}M40 ${s + 9}q18-5 34 0t34 0M190 ${s + 11}q18-5 34 0t34 0`,
+          1.6,
+        );
+        land(
+          (x) =>
+            H * 0.93 -
+            16 * Math.exp(-(((x - 40) / 50) ** 2)) -
+            22 * Math.exp(-(((x - 270) / 46) ** 2)),
+          0.36,
+          5,
+        );
+        for (const [x, y, q] of [
+          [34, H * 0.9, 1],
+          [64, H * 0.94, 0.7],
+          [262, H * 0.88, 1.1],
+          [286, H * 0.93, 0.7],
+        ])
+          for (let i = -2; i < 3; i++)
+            shape(
+              ribbon(
+                bez(
+                  [x, y],
+                  [x + i * 5 * q, y - 20 * q],
+                  [x + i * 17 * q, y - 26 * q],
+                  [x + i * 13 * q, y - (56 - Math.abs(i) * 8) * q],
+                ),
+                (t) => 3.6 * q * (1 - t * 0.5),
+                16,
+              ),
+              { gap: 2.2, gain: 1, seed: i + 5 },
+            );
+        for (let i = 0; i < 16; i++)
+          line(circle(r() * W, H * (0.2 + r() * 0.7), 1.2 + r() * 2.6), 0.9);
+      },
+      whale() {
+        // The other lighthouse, the one it has not swallowed yet
+        air(238, H * 0.2, 160, 0.78, 0.12);
+        const y0 = H * 0.18;
+        c.save();
+        c.globalAlpha *= 0.34;
+        fill(
+          `M238 ${y0}L-10 ${H * 0.04}V${H * 0.17}ZM238 ${y0}L310 ${H * 0.12}V${H * 0.23}Z`,
+          ink.gold,
+        );
+        c.restore();
+        shape(`M230 ${H * 0.66}L233 ${y0 + 12}H245L249 ${H * 0.66}Z`, {
+          inks: [shade, mid, pale, ink.line],
+          base: 0.5,
+          flow: () => 0,
+        });
+        for (const q of [0.28, 0.4, 0.52])
+          fill(
+            `M${234 - q * 5} ${H * q}h${10 + q * 10}v${H * 0.04}h${-10 - q * 10}z`,
+            deep,
+          );
+        fill(`M232 ${y0 - 8}h14v20h-14zM229 ${y0 - 7}l10-13l10 13z`, deep);
+        fill(circle(239, y0 + 2, 5), ink.gold);
+        shape(
+          `M200 ${H * 0.68}C210 ${H * 0.58} 222 ${H * 0.61} 232 ${H * 0.58}H254C264 ${H * 0.61} 280 ${H * 0.6} 290 ${H * 0.68}Z`,
+        );
+        for (let j = 0; j < 5; j++) {
+          const y = H * (0.65 + j * 0.08);
+          let d = `M${-30 - j * 13} ${y}`;
+          for (let i = 0; i < 9; i++)
+            d += `q8 -${15 + j * 2} 24 -${11 + j}q-9 3 -7 11q12 4 27 0`;
+          shape(d + `V${H + 6}H-80Z`, {
+            box: [-8, y - 24, W + 16, H - y + 30],
+            flow: (x) => Math.sin(x / 13 + j) * 0.5,
+            tone: (x, yy) => 0.42 - (yy - y) / 60,
+            gain: 0.3,
+            seed: j + 2,
+            base: 0.14,
+            ink: pale,
+            edge: 1.1,
+          });
+        }
+        stars(14, H * 0.2);
+      },
+      snail() {
+        // The long road to the dawn
+        air(196, H * 0.3, 190, 0.98, 0.2);
+        for (let i = 0; i < 34; i++) {
+          const a = Math.PI + (i / 33) * Math.PI;
+          line(
+            `M${n(196 + Math.cos(a) * 58)} ${n(H * 0.3 + Math.sin(a) * 58)}L${n(196 + Math.cos(a) * (i % 2 ? 96 : 240))} ${n(H * 0.3 + Math.sin(a) * (i % 2 ? 96 : 240))}`,
+            i % 2 ? 1 : 1.5,
+          );
+        }
+        disc(196, H * 0.3, 48, ink.line);
+        land((x) => H * 0.34 + 12 * Math.sin(x / 44 + 1), 0.5, 2);
+        land((x) => H * 0.5 - 16 * Math.sin(x / 70), 0.42, 4);
+        shape(
+          `M190 ${H * 0.5}C214 ${H * 0.55} 120 ${H * 0.6} 150 ${H * 0.66}C186 ${H * 0.72} 260 ${H * 0.76} 226 ${H * 0.86}L190 ${H + 6}H330V${H * 0.82}C290 ${H * 0.72} 210 ${H * 0.7} 172 ${H * 0.65}C148 ${H * 0.61} 226 ${H * 0.56} 198 ${H * 0.5}Z`,
+          { inks: [mid, ink.glow, pale, ink.line], base: 0.6, flow: () => 0.1 },
+        );
+        land(
+          (x) =>
+            H * 0.86 +
+            5 * Math.sin(x / 30) +
+            (x > 170 ? (x - 170) ** 1.5 / 40 : 0),
+          0.32,
+          6,
+        );
+        reeds(0, 190, H * 0.88, 22, 70);
+        shape(
+          `M22 ${H * 0.92}V${H * 0.79}Q36 ${H * 0.75} 50 ${H * 0.79}V${H * 0.92}Z`,
+          { inks: [shade, ink.glow, pale, ink.line], base: 0.55 },
+        );
+        c.fillStyle = deep;
+        c.font = "700 12px Georgia, serif";
+        c.textAlign = "center";
+        c.fillText("602", 36, H * 0.86);
+      },
+      cat() {
+        // Rooftops, and the map of the heavens it is sitting on
+        air(150, H * 0.42, 210, 0.86, 0.14);
+        for (const q of [58, 88, 92, 122, 150])
+          line(circle(150, H * 0.42, q), q === 92 ? 0.7 : 1.1);
+        for (let i = 0; i < 72; i++) {
+          const a = (i / 72) * TAU,
+            f = i % 6 ? 118 : 112;
+          line(
+            `M${n(150 + Math.cos(a) * f)} ${n(H * 0.42 + Math.sin(a) * f)}L${n(150 + Math.cos(a) * 122)} ${n(H * 0.42 + Math.sin(a) * 122)}`,
+            0.8,
+          );
+        }
+        for (const p of [
+          [
+            [34, 60],
+            [70, 40],
+            [96, 74],
+            [66, 104],
+          ],
+          [
+            [206, 34],
+            [244, 58],
+            [276, 46],
+          ],
+          [
+            [24, 190],
+            [48, 226],
+            [30, 262],
+          ],
+          [
+            [270, 168],
+            [250, 210],
+            [284, 240],
+          ],
+        ]) {
+          const q = p.map(([x, y]) => [x, (y / 460) * H]);
+          line(poly(q), 1);
+          q.forEach(([x, y], i) => star(x, y, i ? 4.5 : 7));
+        }
+        const y = H * 0.84;
+        for (const [x, q, t] of [
+          [-20, 120, 0.1],
+          [196, 130, 0.06],
+          [70, 160, 0],
+        ])
+          shape(
+            `M${x} ${H + 4}V${y + t * 100}L${x + q / 2} ${y - 34 + t * 120}L${x + q} ${y + t * 100}V${H + 4}Z`,
+            { flow: (px) => (px < x + q / 2 ? -0.5 : 0.5), gap: 3 },
+          );
+        for (const [x, q] of [
+          [22, 0.8],
+          [262, 0.77],
+        ]) {
+          shape(
+            `M${x} ${H * (q + 0.08)}V${H * q}H${x + 18}V${H * (q + 0.08)}Z`,
+            { flow: () => 0 },
+          );
+          line(`M${x + 9} ${H * q - 4}q-9-10 0-20t0-22`, 2.2, mid);
+        }
+        fill(
+          `M136 ${H * 0.92}h11v13h-11zM151 ${H * 0.92}h11v13h-11z`,
+          ink.gold,
+        );
+      },
+      swan() {
+        // A lake, and the castle that is missing a crown
+        air(150, H * 0.3, 180, 0.8, 0.22);
+        disc(236, H * 0.13, 22, ink.line);
+        land(
+          (x) =>
+            H * 0.5 -
+            40 * Math.exp(-(((x - 60) / 60) ** 2)) -
+            26 * Math.exp(-(((x - 240) / 70) ** 2)),
+          0.5,
+          2,
+        );
+        c.save();
+        c.translate(130, 0);
+        const y = H * 0.45;
+        shape(
+          `M34 ${y}V${y - 38}H44V${y - 56}H56V${y - 30}H66V${y - 78}H80V${y - 30}H92V${y - 50}H104V${y}Z`,
+          {
+            flow: () => 0.02,
+            light: [0.8, -0.3, 0.4],
+            inks: [shade, mid, pale, ink.line],
+          },
+        );
+        for (const [x, t, q] of [
+          [50, 56, 8],
+          [73, 78, 10],
+          [98, 50, 8],
+        ])
+          shape(
+            `M${x - q} ${y - t}L${x} ${y - t - q * 2.6}L${x + q} ${y - t}Z`,
+            { flow: () => 1.5 },
+          );
+        fill(
+          `M71 ${y - 62}h4v7h-4zM48 ${y - 44}h3v6h-3zM97 ${y - 38}h3v6h-3z`,
+          ink.gold,
+        );
+        line(`M73 ${y - 104}v-10l9 3l-9 3`, 1.4, ink.gold);
+        c.restore();
+        water(H * 0.54, 214, 40);
+        reeds(-4, 40, H * 0.98, 120, 26);
+        reeds(262, 304, H * 0.98, 140, 26);
+        for (const [x, t] of [
+          [14, 0.62],
+          [30, 0.7],
+          [276, 0.58],
+          [290, 0.68],
+        ])
+          shape(
+            `M${x - 4} ${H * t + 26}C${x - 6} ${H * t + 6} ${x - 4} ${H * t} ${x} ${H * t}C${x + 4} ${H * t} ${x + 6} ${H * t + 6} ${x + 4} ${H * t + 26}Z`,
+            { gap: 2 },
+          );
+        for (const [x, q] of [
+          [70, 0.9],
+          [226, 0.93],
+          [120, 0.96],
+        ])
+          shape(
+            `M${x - 18} ${H * q}A18 6 0 1 1 ${x + 16} ${H * q - 3}L${x} ${H * q}Z`,
+            { gap: 2 },
+          );
+      },
+      koi() {
+        // The second waterfall
+        c.fillStyle = tone(0.4);
+        c.fillRect(0, 0, W, H);
+        for (let i = 0; i < 2600; i++) {
+          const x = 40 + r() * 220,
+            y = r() * H * 0.86 - 20,
+            lane = Math.sin(x / 7.5) * 0.17 + Math.sin(x / 23) * 0.14;
+          put(
+            0.5 + lane - Math.abs(x - 150) / 420 + (r() - 0.5) * 0.16,
+            x,
+            y,
+            1.57 + (x - 150) / 1100,
+            18 + r() * 40,
+            1.1,
+            0,
+          );
+        }
+        done();
+        mirror((s) => {
+          for (let i = 0; i < 6; i++) {
+            const y = H * (0.02 + i * 0.155),
+              q = 48 + ((i * 29) % 26);
+            shape(
+              `M-8 ${y}C${q * 0.6} ${y - 10} ${q} ${y + 6} ${q + 4} ${y + H * 0.08}C${q} ${y + H * 0.15} ${q * 0.5} ${y + H * 0.19} -8 ${y + H * 0.18}Z`,
+              {
+                flow: (x, yy) => 0.5 + Math.sin(yy / 9) * 0.3,
+                light: [0.7, -0.6, 0.3],
+                seed: i + s * 9 + 2,
+                gain: 0.8,
+              },
+            );
+          }
+          for (let i = 0; i < 4; i++)
+            shape(
+              ribbon(
+                bez(
+                  [30, H * (0.12 + i * 0.2)],
+                  [60, H * (0.06 + i * 0.2)],
+                  [78, H * (0.12 + i * 0.2)],
+                  [84, H * (0.2 + i * 0.2)],
+                ),
+                (t) => 3 * Math.sin(t * 3) + 0.6,
+                16,
+              ),
+              { gap: 2 },
+            );
+        });
+        for (let j = 0; j < 3; j++) {
+          let d = `M-10 ${H * (0.84 + j * 0.055)}`;
+          for (let i = 0; i < 9; i++)
+            d += `a${18 + ((i * 7) % 9)} ${14 + ((i * 5) % 7)} 0 0 1 36 0`;
+          shape(d + `V${H + 9}H-10Z`, {
+            inks: [mid, ink.glow, pale, ink.line],
+            base: 0.4 - j * 0.1,
+            edge: 1.5,
+            seed: j + 3,
+            box: [-10, H * 0.78, W + 20, H * 0.26],
+            mess: 0.8,
+            tone: () => 0.1 - j * 0.12,
+          });
+        }
+      },
+      stag() {
+        // Lost stars, waiting to be collected
+        air(150, H * 0.24, 170, 0.76, 0.1);
+        land((x) => H * 0.62 + 14 * Math.sin(x / 50), 0.46, 2);
+        const pine = (x, y, q, i) => {
+          const side = (s) => {
+            const p = [];
+            for (let k = 1; k < 6; k++)
+              p.push(
+                [x + s * (5 + k * 6) * q, y - (74 - k * 15) * q],
+                [x + s * k * 3.2 * q, y - (77 - k * 15) * q],
+              );
+            return p;
+          };
+          const a = side(1),
+            b = side(-1).reverse();
+          shape(
+            poly(
+              [
+                [x, y - 82 * q],
+                ...a,
+                [x + 2 * q, y + 8 * q],
+                [x - 2 * q, y + 8 * q],
+                ...b,
+              ],
+              true,
+            ),
+            { flow: (px) => 1.57 - (px - x) / (34 * q), seed: i + 2, gap: 2.6 },
+          );
+        };
+        [
+          [70, 0.66, 0.7],
+          [232, 0.65, 0.74],
+          [100, 0.68, 0.5],
+          [204, 0.68, 0.5],
+          [22, 0.82, 1.5],
+          [282, 0.83, 1.6],
+          [54, 0.88, 1.1],
+          [250, 0.9, 1.05],
+        ].forEach(([x, y, q], i) => pine(x, H * y, q, i));
+        land((x) => H * 0.89 + 7 * Math.cos(x / 48), 0.3, 6);
+        reeds(0, W, H * 0.94, 24, 80);
+        for (const [x, y, q] of [
+          [60, 0.95, 7],
+          [98, 0.975, 4],
+          [226, 0.955, 8],
+          [256, 0.98, 4],
+        ]) {
+          line(circle(x, H * y, q * 1.5), 0.7);
+          star(x, H * y, q);
+        }
+        stars(18, H * 0.4);
+      },
+      beetle() {
+        // Uphill, every evening
+        air(226, H * 0.13, 180, 0.84, 0.12);
+        disc(232, H * 0.12, 42, ink.line);
+        for (const [x, y, q] of [
+          [218, 0.1, 7],
+          [248, 0.13, 5],
+          [232, 0.17, 4],
+        ])
+          line(circle(x, H * y, q), 1, mid);
+        const slope = (x) => H * 0.62 - (x - 40) * 0.62 + 6 * Math.sin(x / 34);
+        land(slope, 0.6, 3);
+        land((x) => H * 0.86 - 26 * Math.sin((x + 30) / 80), 0.5, 5);
+        land((x) => H * 0.94 + 12 * Math.sin(x / 60), 0.34, 7);
+        for (let i = 0; i < 16; i++)
+          line(`M${20 + i * 11} ${n(slope(20 + i * 11) + 9)}q3 -4 7 -3`, 1.2);
+        for (const [x, y, q] of [
+          [28, 0.95, 1],
+          [272, 0.94, 1.2],
+        ])
+          for (let i = -3; i < 4; i++) {
+            const a = -1.57 + i * 0.34;
+            shape(
+              ribbon(
+                (t) => [
+                  x + Math.cos(a) * 52 * q * t + i * t * t * 6,
+                  H * y + Math.sin(a) * 52 * q * t + Math.abs(i) * t * t * 7,
+                ],
+                (t) => 5 * q * Math.sin(Math.min(1, t + 0.12) * 3.05) + 0.4,
+                14,
+              ),
+              { gap: 2.2, seed: i + 7 },
+            );
+          }
+        stars(16, H * 0.3);
+      },
+      octopus() {
+        // Eight letters at once
+        c.fillStyle = tone(0.24);
+        c.fillRect(0, 0, W, H);
+        for (let i = 0; i < 2300; i++) {
+          const x = r() * W,
+            y = r() * H,
+            d = Math.hypot(x - 150, y - H * 0.4);
+          put(
+            0.62 * Math.exp(-((d / 150) ** 2)) + 0.12 + (r() - 0.5) * 0.14,
+            x,
+            y,
+            Math.sin(y / 26 + x / 90) * 0.5,
+            12 + r() * 16,
+            1,
+            2,
+          );
+        }
+        done();
+        for (const [x, l, i] of [
+          [16, 0.8, 0],
+          [36, 0.55, 1],
+          [284, 0.86, 2],
+          [262, 0.5, 3],
+        ]) {
+          const f = (t) => [x + Math.sin(t * 7 + i) * 11 * t, H * (1 - l * t)];
+          shape(
+            ribbon(f, (t) => 4.5 * (1 - t * 0.7), 40),
+            { gap: 2.2 },
+          );
+          for (let k = 2; k < 14; k++) {
+            const [a, b] = f(k / 14),
+              s = k % 2 ? 1 : -1;
+            shape(
+              `M${n(a)} ${n(b)}q${s * 9} -12 ${s * 21} -13q${-s * 3} 13 ${-s * 21} 13Z`,
+              { gap: 2, seed: k },
+            );
+          }
+        }
+        land((x) => H * 0.92 + 6 * Math.sin(x / 32), 0.36, 4);
+        for (const [x, y, a] of [
+          [60, 0.13, -0.3],
+          [236, 0.1, 0.26],
+          [92, 0.93, 0.2],
+          [212, 0.95, -0.24],
+          [274, 0.24, 0.4],
+          [28, 0.3, -0.2],
+        ]) {
+          c.save();
+          c.translate(x, H * y);
+          c.rotate(a);
+          shape("M-19 -12H19V13H-19Z", {
+            inks: [ink.glow, pale, ink.line],
+            base: 0.7,
+            flow: () => 0,
+            edge: 1.6,
+          });
+          line("M-19 -12L0 4L19 -12", 1.6, deep);
+          fill(circle(0, 3, 4), ink.gold);
+          c.restore();
+        }
+        shape(
+          `M136 ${H * 0.98}V${H * 0.93}Q142 ${H * 0.915} 142 ${H * 0.9}H154Q154 ${H * 0.915} 162 ${H * 0.93}V${H * 0.98}Z`,
+          { inks: [deep, shade, mid], edge: 1.4, ink: pale },
+        );
+        line(
+          `M149 ${H * 0.91}C152 ${H * 0.87} 160 ${H * 0.85} 172 ${H * 0.84}`,
+          2.4,
+          ink.line,
+        );
+      },
+      serpent() {
+        // A wall with one door in it
+        air(150, H * 0.44, 150, 0.8, 0.14);
+        mirror((s) => {
+          for (let y = 0, i = 0; y < H; y += 26, i++) {
+            const q = 34 + (i % 2) * 14,
+              k = Math.max(0, 1 - y / (H * 0.3)) * 50;
+            shape(
+              `M-6 ${y + 1.5}H${q + k - 2}L${q + k * 0.7} ${y + 24.5}H-6Z`,
+              {
+                gap: 2.7,
+                seed: i + s * 31 + 2,
+                light: [0.7, -0.5, 0.4],
+                gain: 0.7,
+                flow: () => 0.05,
+              },
+            );
+          }
+          const v = (t) => [22 + Math.sin(t * 11) * 15, H * (1.02 - t)];
+          line(poly(range(60, (i, t) => v(t * 0.94))), 2.6, deep);
+          for (let k = 1; k < 24; k++) {
+            const [x, y] = v(k / 25),
+              a = k * 2.3;
+            shape(
+              `M${n(x)} ${n(y)}q${n(Math.cos(a) * 9 - Math.sin(a) * 9)} ${n(Math.sin(a) * 9 + Math.cos(a) * 9)} ${n(Math.cos(a) * 21)} ${n(Math.sin(a) * 21)}q${n(-Math.cos(a) * 12 + Math.sin(a) * 9)} ${n(-Math.sin(a) * 12 - Math.cos(a) * 9)} ${n(-Math.cos(a) * 21)} ${n(-Math.sin(a) * 21)}Z`,
+              { gap: 1.9, seed: k, tone: () => 0.15 },
+            );
+          }
+        });
+        for (let i = 0; i < 4; i++)
+          shape(
+            `M${70 - i * 16} ${H * (0.87 + i * 0.035)}H${230 + i * 16}V${H * (0.905 + i * 0.035) + 2}H${70 - i * 16}Z`,
+            {
+              flow: () => 0,
+              gap: 2.4,
+              tone: (x) => 0.3 - Math.abs(x - 150) / 300,
+              seed: i + 2,
+            },
+          );
+        stars(10, H * 0.24);
+      },
+    };
+    scene[id]?.();
+  }
+
+  const api = { list, omens, creatureFor, paint, world, shapes, spark, moon };
   root.Creatures = api;
   if (typeof module !== "undefined") module.exports = api;
 })(globalThis);

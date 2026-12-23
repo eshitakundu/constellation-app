@@ -23,14 +23,6 @@ const born = {
 };
 const couple = { first: "Amara", second: "Theo" };
 const examples = {
-  sky: {
-    ...couple,
-    layout: "sky",
-    theme: "midnight",
-    title: "The night we met",
-    line: "Paris · 12 June 2016 · 23:00",
-    nights: [met],
-  },
   nights: {
     ...couple,
     layout: "nights",
@@ -46,14 +38,6 @@ const examples = {
     line: "London · 16 January 2022 · 22:40",
     nights: [born],
   },
-  both: {
-    ...couple,
-    layout: "both",
-    theme: "evergreen",
-    title: "Under this sky",
-    line: "London · 21 September 2019 · 20:30",
-    nights: [married],
-  },
 };
 (async () => {
   const browser = await chromium.launch();
@@ -62,10 +46,11 @@ const examples = {
   const files = await page.evaluate(async (examples) => {
     const data = await (await fetch("data/sky.json")).json();
     await Promise.all(
-      ["500 40px Cormorant", "600 40px Cormorant", "500 20px Cormorant"].map(
-        (f) => document.fonts.load(f, "aA·°—"),
+      ["40px 'Berkshire Swash'", "40px 'IM Fell'"].map((f) =>
+        document.fonts.load(f, "aA·°—"),
       ),
     );
+    await Poster.load();
     for (const e of Object.values(examples))
       e.nights = e.nights.map((n) => ({
         ...n,
@@ -86,7 +71,7 @@ const examples = {
     const jpg = (canvas, q = 0.86) =>
       canvas.toDataURL("image/jpeg", q).split(",")[1];
     const out = {};
-    for (const name of ["sky", "nights", "birth"])
+    for (const name of ["nights", "birth"])
       out[`frontend/images/${name}`] = jpg(poster(examples[name]));
 
     return out;
@@ -102,10 +87,10 @@ const examples = {
     ["frontend/images/og-star-map.jpg", "/star-map.html", 1200, 630, 630],
     ["docs/preview.png", "/#text=Luna&with=Theo", 1440, 900, 900],
   ];
-  for (const [file, url, width, height, crop] of shots) {
+  const take = async ([file, url, width, height, crop]) => {
     const shot = await browser.newPage({ viewport: { width, height } });
     await shot.goto(`http://localhost:8080${url}`);
-    await shot.waitForTimeout(5000);
+    await shot.waitForTimeout(8000);
     await shot.evaluate(() => document.activeElement?.blur());
     await shot.screenshot({
       path: path.join(__dirname, "..", file),
@@ -113,6 +98,7 @@ const examples = {
       ...(file.endsWith("jpg") ? { type: "jpeg", quality: 86 } : {}),
     });
     await shot.close();
-  }
+  };
+  await Promise.all(shots.map(take));
   await browser.close();
 })();

@@ -7,10 +7,11 @@
       name="description"
       content="See the real night sky for any date, time, and place from 1900 to 2100. Add names and a message, then download your star map free. No account."
     />
-    <meta name="theme-color" content="#0a1230" />
+    <meta name="theme-color" content="#0b2a40" />
     <title>Free Star Map Maker — The Night Sky by Date and Place</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/pages.css" />
     <script src="/vendor/astronomy.min.js" defer></script>
     <script src="/constellation.js" defer></script>
     <script src="/sky.js" defer></script>
@@ -65,234 +66,331 @@
           night from 1900 to 2100, free to download and print.
         </p>
       </header>
-      <div class="studio-grid">
-        <div class="studio-preview">
-          <canvas
-            id="poster-preview"
-            width="1080"
-            height="1350"
-            role="img"
-            aria-label="Poster preview"
-          ></canvas>
-        </div>
-        <div class="studio-controls">
-          <form id="poster-form" autocomplete="off">
-            <fieldset>
-              <legend>Design</legend>
-              <div id="layouts"></div>
-            </fieldset>
-            <fieldset class="night" data-show="sky both nights">
-              <div class="field" data-show="nights" hidden>
-                <label for="label1">Night 1</label>
-                <input
-                  id="label1"
-                  data-night="label"
-                  type="text"
-                  maxlength="24"
-                  value="Met"
-                />
-              </div>
-              <div class="night-row">
-                <div class="field">
-                  <label for="date1">Date</label>
-                  <input
-                    id="date1"
-                    data-night="date"
-                    type="date"
-                    min="1900-01-01"
-                    max="2100-12-31"
-                    value="2016-06-12"
-                  />
-                </div>
-                <div class="field">
-                  <label for="time1">Local time</label>
-                  <input
-                    id="time1"
-                    data-night="time"
-                    type="time"
-                    value="23:00"
-                  />
-                </div>
-              </div>
-              <div class="field">
-                <label for="place1">City, or coordinates</label>
-                <input
-                  id="place1"
-                  data-night="place"
-                  type="text"
-                  maxlength="80"
-                  list="places"
-                  value="Paris, France"
-                />
-              </div>
-            </fieldset>
-            <fieldset class="night" data-show="nights" hidden>
-              <div class="field" data-show="nights" hidden>
-                <label for="label2">Night 2</label>
-                <input
-                  id="label2"
-                  data-night="label"
-                  type="text"
-                  maxlength="24"
-                  value="Married"
-                />
-              </div>
-              <div class="night-row">
-                <div class="field">
-                  <label for="date2">Date</label>
-                  <input
-                    id="date2"
-                    data-night="date"
-                    type="date"
-                    min="1900-01-01"
-                    max="2100-12-31"
-                    value="2019-09-21"
-                  />
-                </div>
-                <div class="field">
-                  <label for="time2">Local time</label>
-                  <input
-                    id="time2"
-                    data-night="time"
-                    type="time"
-                    value="20:30"
-                  />
-                </div>
-              </div>
-              <div class="field">
-                <label for="place2">City, or coordinates</label>
-                <input
-                  id="place2"
-                  data-night="place"
-                  type="text"
-                  maxlength="80"
-                  list="places"
-                  value="London, United Kingdom"
-                />
-              </div>
-            </fieldset>
-            <fieldset class="night" data-show="nights" hidden>
-              <div class="field" data-show="nights" hidden>
-                <label for="label3">Night 3 (optional)</label>
-                <input
-                  id="label3"
-                  data-night="label"
-                  type="text"
-                  maxlength="24"
-                  value="Born"
-                />
-              </div>
-              <div class="night-row">
-                <div class="field">
-                  <label for="date3">Date</label>
-                  <input
-                    id="date3"
-                    data-night="date"
-                    type="date"
-                    min="1900-01-01"
-                    max="2100-12-31"
-                    value="2022-01-16"
-                  />
-                </div>
-                <div class="field">
-                  <label for="time3">Local time</label>
-                  <input
-                    id="time3"
-                    data-night="time"
-                    type="time"
-                    value="22:40"
-                  />
-                </div>
-              </div>
-              <div class="field">
-                <label for="place3">City, or coordinates</label>
-                <input
-                  id="place3"
-                  data-night="place"
-                  type="text"
-                  maxlength="80"
-                  list="places"
-                  value="London, United Kingdom"
-                />
-              </div>
-            </fieldset>
-            <datalist id="places"></datalist>
-            <p
-              id="sky-status"
-              class="small"
-              role="status"
-              data-show="sky both nights"
-            ></p>
-            <div class="field-pair">
-              <div class="field">
-                <label for="first">Name</label>
-                <input id="first" type="text" maxlength="60" value="Amara" />
-              </div>
-              <div class="field">
-                <label for="second">Second name (optional)</label>
-                <input id="second" type="text" maxlength="60" value="Theo" />
-              </div>
-            </div>
-            <div class="field-pair">
-              <div class="field">
-                <label for="title">Title</label>
-                <input
-                  id="title"
-                  type="text"
-                  maxlength="40"
-                  value="The night we met"
-                />
-              </div>
-              <div class="field">
-                <label for="line">Small print</label>
-                <input id="line" type="text" maxlength="60" />
-              </div>
-            </div>
-            <div class="field">
-              <label for="message">Message (optional)</label>
-              <input
-                id="message"
-                type="text"
-                maxlength="140"
-                placeholder="The long way home never felt long enough."
+      <div class="bench">
+        <div class="studio-grid">
+          <div class="studio-preview" id="wall">
+            <img
+              class="lamp"
+              src="/images/studio-lamp.webp"
+              width="640"
+              height="220"
+              alt=""
+            />
+            <div id="hang">
+              <canvas
+                id="poster-preview"
+                width="1080"
+                height="1350"
+                role="img"
+                aria-label="Poster preview"
+              ></canvas>
+              <canvas id="poster-ghost" aria-hidden="true"></canvas>
+              <img
+                class="frame"
+                src="/images/studio-frame.webp"
+                width="1338"
+                height="1641"
+                alt=""
+              />
+              <img
+                class="climber"
+                src="/images/page-4041.webp"
+                width="345"
+                height="210"
+                alt=""
               />
             </div>
-            <fieldset>
-              <legend>Colours</legend>
-              <div id="themes"></div>
-            </fieldset>
-            <div class="checks" data-show="sky both nights">
-              <label
-                ><input type="checkbox" id="show-lines" checked /> Constellation
-                lines</label
-              >
-              <label
-                ><input type="checkbox" id="show-planets" checked /> Moon and
-                planets</label
-              >
-            </div>
-          </form>
-          <div class="field-pair">
-            <div class="field">
-              <label for="print-size">Size</label
-              ><select id="print-size"></select>
-            </div>
-            <div class="field">
-              <label for="print-format">File</label
-              ><select id="print-format">
-                <option value="png">PNG image</option>
-                <option value="pdf">PDF, true size</option>
-              </select>
-            </div>
           </div>
-          <button id="download" type="button" class="primary wide">
-            Download
-          </button>
-          <p id="poster-status" class="status" role="status"></p>
-          <p class="small">
-            Everything is drawn in your browser. Names, dates, and places are
-            not uploaded.
+          <div class="studio-controls">
+            <form id="poster-form" autocomplete="off">
+              <fieldset class="rack">
+                <legend>Pick a design</legend>
+                <div id="layouts"></div>
+              </fieldset>
+              <div class="steps" role="tablist" aria-label="Make your poster">
+                <button
+                  type="button"
+                  role="tab"
+                  id="tab-night"
+                  aria-controls="step-night"
+                  aria-selected="true"
+                >
+                  <b>1</b> Night
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  id="tab-words"
+                  aria-controls="step-words"
+                  aria-selected="false"
+                  tabindex="-1"
+                >
+                  <b>2</b> Words
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  id="tab-look"
+                  aria-controls="step-look"
+                  aria-selected="false"
+                  tabindex="-1"
+                >
+                  <b>3</b> Look
+                </button>
+              </div>
+              <div id="step-night" role="tabpanel" aria-labelledby="tab-night">
+                <p data-show="names print" hidden>
+                  This design is made from names, so it needs no night. The
+                  snail approves of the time saved.
+                </p>
+                <fieldset class="night" data-show="sky both nights">
+                  <div class="field" data-show="nights" hidden>
+                    <label for="label1">Night 1</label>
+                    <input
+                      id="label1"
+                      data-night="label"
+                      type="text"
+                      maxlength="24"
+                      value="Met"
+                    />
+                  </div>
+                  <div class="night-row">
+                    <div class="field">
+                      <label for="date1">Date</label>
+                      <input
+                        id="date1"
+                        data-night="date"
+                        type="date"
+                        min="1900-01-01"
+                        max="2100-12-31"
+                        value="2016-06-12"
+                      />
+                    </div>
+                    <div class="field">
+                      <label for="time1">Local time</label>
+                      <input
+                        id="time1"
+                        data-night="time"
+                        type="time"
+                        value="23:00"
+                      />
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="place1">City, or coordinates</label>
+                    <input
+                      id="place1"
+                      data-night="place"
+                      type="text"
+                      maxlength="80"
+                      list="places"
+                      value="Paris, France"
+                    />
+                  </div>
+                </fieldset>
+                <fieldset class="night" data-show="nights" hidden>
+                  <div class="field" data-show="nights" hidden>
+                    <label for="label2">Night 2</label>
+                    <input
+                      id="label2"
+                      data-night="label"
+                      type="text"
+                      maxlength="24"
+                      value="Married"
+                    />
+                  </div>
+                  <div class="night-row">
+                    <div class="field">
+                      <label for="date2">Date</label>
+                      <input
+                        id="date2"
+                        data-night="date"
+                        type="date"
+                        min="1900-01-01"
+                        max="2100-12-31"
+                        value="2019-09-21"
+                      />
+                    </div>
+                    <div class="field">
+                      <label for="time2">Local time</label>
+                      <input
+                        id="time2"
+                        data-night="time"
+                        type="time"
+                        value="20:30"
+                      />
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="place2">City, or coordinates</label>
+                    <input
+                      id="place2"
+                      data-night="place"
+                      type="text"
+                      maxlength="80"
+                      list="places"
+                      value="London, United Kingdom"
+                    />
+                  </div>
+                </fieldset>
+                <fieldset class="night" data-show="nights" hidden>
+                  <div class="field" data-show="nights" hidden>
+                    <label for="label3">Night 3 (optional)</label>
+                    <input
+                      id="label3"
+                      data-night="label"
+                      type="text"
+                      maxlength="24"
+                      value="Born"
+                    />
+                  </div>
+                  <div class="night-row">
+                    <div class="field">
+                      <label for="date3">Date</label>
+                      <input
+                        id="date3"
+                        data-night="date"
+                        type="date"
+                        min="1900-01-01"
+                        max="2100-12-31"
+                        value="2022-01-16"
+                      />
+                    </div>
+                    <div class="field">
+                      <label for="time3">Local time</label>
+                      <input
+                        id="time3"
+                        data-night="time"
+                        type="time"
+                        value="22:40"
+                      />
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="place3">City, or coordinates</label>
+                    <input
+                      id="place3"
+                      data-night="place"
+                      type="text"
+                      maxlength="80"
+                      list="places"
+                      value="London, United Kingdom"
+                    />
+                  </div>
+                </fieldset>
+                <datalist id="places"></datalist>
+                <p
+                  id="sky-status"
+                  class="small"
+                  role="status"
+                  data-show="sky both nights"
+                ></p>
+                <button type="button" class="next" data-next="words">
+                  Next: words
+                </button>
+              </div>
+              <div
+                id="step-words"
+                role="tabpanel"
+                aria-labelledby="tab-words"
+                hidden
+              >
+                <div class="field-pair">
+                  <div class="field">
+                    <label for="first">Name</label>
+                    <input
+                      id="first"
+                      type="text"
+                      maxlength="60"
+                      value="Amara"
+                    />
+                  </div>
+                  <div class="field">
+                    <label for="second">Second name (optional)</label>
+                    <input
+                      id="second"
+                      type="text"
+                      maxlength="60"
+                      value="Theo"
+                    />
+                  </div>
+                </div>
+                <div class="field-pair">
+                  <div class="field">
+                    <label for="title">Title</label>
+                    <input
+                      id="title"
+                      type="text"
+                      maxlength="40"
+                      value="The night we met"
+                    />
+                  </div>
+                  <div class="field">
+                    <label for="line">Small print</label>
+                    <input id="line" type="text" maxlength="60" />
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="message">Message (optional)</label>
+                  <input
+                    id="message"
+                    type="text"
+                    maxlength="140"
+                    placeholder="The long way home never felt long enough."
+                  />
+                </div>
+                <button type="button" class="next" data-next="look">
+                  Next: look
+                </button>
+              </div>
+              <div
+                id="step-look"
+                role="tabpanel"
+                aria-labelledby="tab-look"
+                hidden
+              >
+                <fieldset>
+                  <legend>Colours</legend>
+                  <div id="themes"></div>
+                </fieldset>
+                <div class="checks" data-show="sky both nights">
+                  <label
+                    ><input type="checkbox" id="show-lines" checked />
+                    Constellation lines</label
+                  >
+                  <label
+                    ><input type="checkbox" id="show-planets" checked /> Moon
+                    and planets</label
+                  >
+                </div>
+                <div class="field-pair">
+                  <div class="field">
+                    <label for="print-size">Size</label
+                    ><select id="print-size"></select>
+                  </div>
+                  <div class="field">
+                    <label for="print-format">File</label
+                    ><select id="print-format">
+                      <option value="png">PNG image</option>
+                      <option value="pdf">PDF, true size</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </form>
+            <p class="small">
+              Everything is drawn in your browser. Names, dates, and places are
+              not uploaded.
+            </p>
+          </div>
+        </div>
+        <div class="press">
+          <a href="#wall" id="look-up">See poster</a>
+          <p>
+            <span id="order"></span>
+            <span id="poster-status" role="status"></span>
           </p>
+          <button id="download" type="button" class="primary">Download</button>
         </div>
       </div>
       <section class="content-section">
@@ -315,6 +413,13 @@
         <h2>How to read your star map</h2>
         <div class="cards">
           <article>
+            <img
+              src="/images/read-east.webp"
+              width="640"
+              height="440"
+              alt=""
+              loading="lazy"
+            />
             <h3>East is on the left</h3>
             <p>
               It looks backwards next to a road map because you are looking up,
@@ -323,6 +428,13 @@
             </p>
           </article>
           <article>
+            <img
+              src="/images/read-edge.webp"
+              width="640"
+              height="440"
+              alt=""
+              loading="lazy"
+            />
             <h3>The edge is the horizon</h3>
             <p>
               The centre is the point straight above. Stars near the rim were
@@ -330,10 +442,17 @@
             </p>
           </article>
           <article>
+            <img
+              src="/images/read-bright.webp"
+              width="640"
+              height="440"
+              alt=""
+              loading="lazy"
+            />
             <h3>Bigger means brighter</h3>
             <p>
-              Gold dots are planets. The Moon is drawn larger than life so that
-              you can see its phase, with the lit side facing the Sun.
+              Ringed orange dots are planets. The Moon is drawn larger than life
+              so that you can see its phase, with the lit side facing the Sun.
             </p>
           </article>
         </div>

@@ -148,3 +148,13 @@ test("PDF streams have the length they declare and end cleanly", () => {
   for (const [, length, body] of streams)
     assert.equal(body.length, Number(length));
 });
+
+test("the art print and name stars need no sky, and every colour is complete", () => {
+  const keys = Object.keys(Poster.themes.midnight);
+  for (const theme of Object.values(Poster.themes)) {
+    for (const key of keys)
+      assert.ok(theme[key], `${theme.name} has no ${key}`);
+    assert.equal(theme.cuts.length, 3);
+  }
+  for (const id of ["names", "print"]) assert.ok(Poster.layouts[id]);
+});
