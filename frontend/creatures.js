@@ -351,6 +351,60 @@
         t ** 3 * e[i],
     );
 
+  // Colours, shadow to light, worn when a creature is painted in full.
+  const FUR = {
+    cream: ["#8b7358", "#d2b58a", "#f5e3ba", "#fff8e2"],
+    snow: ["#6f8d99", "#b9cbc6", "#f3ecd8", "#fffdf2"],
+    night: ["#0d1b2e", "#24415f", "#4a7592", "#b4d3d6"],
+    fawn: ["#4a2216", "#99502a", "#cf8747", "#f7c684"],
+    dusk: ["#2f1612", "#5f2f1e", "#8b5230", "#c98f55"],
+    horn: ["#5f4a34", "#a98a58", "#e0c78c", "#fff2c8"],
+    rust: ["#5a1a1b", "#b13a24", "#dd5e30", "#f9ad63"],
+    rose: ["#8a4a44", "#c97c66", "#eeb08c", "#ffd9b5"],
+    gold: ["#6b3713", "#c07a28", "#f0b04a", "#ffe6a3"],
+    jade: ["#0f3b35", "#2a7d62", "#74b778", "#e3efac"],
+    bark: ["#2a1712", "#64351f", "#a5632f", "#e7ac5a"],
+  };
+  const INK = "#071420",
+    GLINT = "#fff8e2";
+  const wear = (skin, shape, marks) => ({ ...shape, skin, marks });
+  const pen = (color, shape) => ({ ...shape, pen: color });
+  const oval = (x, y, a, b) =>
+    `M${n(x + a)} ${n(y)}A${n(a)} ${n(b)} 0 1 1 ${n(x - a)} ${n(y)}A${n(a)} ${n(b)} 0 1 1 ${n(x + a)} ${n(y)}Z`;
+  // One warm eye: a dark rim, an iris, a wide pupil, and the light in it
+  const eye = (x, y, r, slim = 0.66, iris = "gold") => [
+    one("dark", circle(x, y, r * 1.14)),
+    iris === "gold"
+      ? one("gold", circle(x, y, r * 0.94))
+      : pen(iris, one("gold", circle(x, y, r * 0.94))),
+    one("dark", oval(x, y, r * slim, r * 0.72)),
+    pen(GLINT, one("gold", circle(x + r * 0.26, y - r * 0.32, r * 0.25))),
+    pen(GLINT, one("gold", circle(x - r * 0.24, y + r * 0.3, r * 0.12))),
+  ];
+  const eyes = (x, y, r, slim, iris) => [
+    ...eye(x, y, r, slim, iris),
+    ...eye(400 - x, y, r, slim, iris),
+  ];
+  // A ring, or part of one, for bands that follow a wing
+  const band = (x, y, a, b) =>
+    poly(
+      [
+        ...range(40, (i, t) => [
+          x + Math.cos(-2 + t * 4) * b,
+          y + Math.sin(-2 + t * 4) * b,
+        ]),
+        ...range(40, (i, t) => [
+          x + Math.cos(2 - t * 4) * a,
+          y + Math.sin(2 - t * 4) * a,
+        ]),
+      ],
+      true,
+    );
+  const feather = (x, y, a, long, wide) => {
+    const q = (u, v) =>
+      `${n(x + Math.cos(a) * u - Math.sin(a) * v)} ${n(y + Math.sin(a) * u + Math.cos(a) * v)}`;
+    return `M${q(0, 0)}C${q(long * 0.3, -wide)} ${q(long * 0.9, -wide * 1.1)} ${q(long, -wide * 0.1)}C${q(long * 0.96, wide * 0.7)} ${q(long * 0.4, wide)} ${q(0, 0)}Z`;
+  };
   const draw = {
     moth: () => [
       both(
@@ -401,8 +455,8 @@
           `M${202 + i * 1.6} ${150 + (i % 3) * 3}l${3 + i * 0.4} ${10 + (i % 2) * 4}`,
         ),
       ),
-      one("body", circle(200, 132, 13)),
-      both("gold", circle(206, 130, 3)),
+      one("body", oval(200, 128, 17, 16)),
+      ...eyes(208.5, 126, 7),
       both("line", "M205 121C212 92 232 72 258 66"),
       ...range(9, (i, t) =>
         both(
@@ -477,9 +531,7 @@
           `M${n(236 + Math.cos((i / 16) * TAU) * 21)} ${n(148 + Math.sin((i / 16) * TAU) * 21)}L${n(236 + Math.cos((i / 16) * TAU) * 27)} ${n(148 + Math.sin((i / 16) * TAU) * 27)}`,
         ),
       ),
-      both("gold", circle(236, 148, 17)),
-      both("dark", circle(233, 146, 9)),
-      both("gold", circle(236, 142, 2.5)),
+      ...eyes(236, 148, 20),
       one("gold", "M200 158C208 166 208 180 200 192C192 180 192 166 200 158Z"),
       both("line", "M206 112C222 104 246 104 266 116"),
       one("gold", moon(196, 116, 9)),
@@ -534,10 +586,8 @@
           `M200 60Q${216 + i * 24} ${84 + i * 6} ${222 + i * 24} ${190 - i * 3}`,
         ),
       ),
-      both("dark", circle(231, 128, 19)),
-      both("line", circle(231, 128, 19)),
-      both("gold", circle(231, 128, 11)),
-      both("dark", circle(228, 126, 5.5)),
+      ...eyes(232, 130, 19),
+      pen("#ffb48a", both("gold", oval(258, 150, 11, 6.5))),
       ...range(3, (i) => both("gold", circle(258 + i * 21, 168 - i * 6, 2.6))),
       one("line", "M189 154Q200 165 211 154"),
       one("gold", spark(200, 88, 12)),
@@ -564,9 +614,7 @@
           `M${164 + i * 8} ${252 - i * 2}Q${184 + i * 9} ${292 - i * 5} ${238 + i * 7} ${315 - i * 3}`,
         ),
       ),
-      one("dark", circle(136, 212, 10)),
-      one("gold", circle(136, 212, 6)),
-      one("dark", circle(134, 211, 3)),
+      ...eye(134, 210, 11),
       one("line", "M120 200Q136 192 150 202"),
       one(
         "line",
@@ -600,10 +648,8 @@
           "M52 214C40 236 48 268 84 290C120 312 250 318 372 316C356 296 326 280 300 270C230 262 150 266 122 240C108 224 110 204 98 196C82 188 62 196 52 214Z",
         ),
         one("line", "M66 200C58 174 48 158 36 148M88 194C90 168 90 152 84 134"),
-        one("gold", circle(33, 144, 8)),
-        one("gold", circle(83, 128, 8)),
-        one("dark", circle(31, 143, 3)),
-        one("dark", circle(82, 127, 3)),
+        ...eye(33, 142, 10, 0.66, "#fff1cf"),
+        ...eye(83, 126, 10, 0.66, "#fff1cf"),
         one("line", "M58 238Q68 248 80 242"),
         ...range(12, (i) =>
           one("fine", `M${112 + i * 20} ${296 + Math.min(i, 5)}q5 7 11 1`),
@@ -629,113 +675,214 @@
         one("gold", spark(290, 8, 7)),
       ];
     },
-    cat: () => [
-      one(
-        "body",
-        ribbon(
-          bez([238, 326], [330, 350], [388, 270], [330, 214]),
-          (t) => 13 - t * 4,
+    cat: () => {
+      const tail = bez([236, 330], [330, 366], [392, 286], [336, 232]);
+      const wide = (t) => 14 * Math.sqrt(Math.max(0, 1 - t ** 9)) + 0.4;
+      return [
+        [
+          wear(FUR.night, one("body", ribbon(tail, wide))),
+          wear(
+            FUR.cream,
+            one(
+              "body",
+              ribbon(
+                (t) => tail(0.8 + t * 0.2),
+                (t) => wide(0.8 + t * 0.2),
+                24,
+              ),
+            ),
+          ),
+        ],
+        [
+          wear(
+            FUR.night,
+            one(
+              "body",
+              sym(200, 174, [
+                [230, 176, 248, 206, 258, 250],
+                [272, 296, 276, 334, 262, 350],
+                [246, 358, 220, 357, 200, 357],
+              ]),
+            ),
+          ),
+          wear(FUR.night, both("body", oval(250, 322, 27, 34))),
+          pen("#0a1626", one("line", "M200 280V344")),
+          pen("#0a1626", both("line", "M243 288C237 306 238 326 239 338")),
+          wear(
+            FUR.cream,
+            both(
+              "body",
+              "M201 346C201 330 212 326 222 326C234 326 243 333 243 346C243 360 201 360 201 346Z",
+            ),
+          ),
+          ...range(2, (i) =>
+            pen("#7d5a3c", both("fine", `M${215 + i * 12} 345v9`)),
+          ),
+          wear(
+            FUR.cream,
+            one(
+              "body",
+              sym(200, 184, [
+                [226, 184, 240, 194, 240, 206],
+                [238, 222, 232, 230, 226, 246],
+                [222, 242, 219, 244, 215, 260],
+                [210, 256, 206, 262, 200, 276],
+              ]),
+            ),
+          ),
+          ...range(3, (i) =>
+            pen(
+              "#9b7d58",
+              both("fine", `M${206 + i * 9} ${222 - i * 5}q1 11 -3 20`),
+            ),
+          ),
+        ],
+        [
+          wear(
+            FUR.night,
+            one(
+              "body",
+              sym(200, 80, [
+                [220, 80, 234, 82, 245, 88],
+                [252, 66, 266, 44, 279, 33],
+                [289, 58, 294, 84, 290, 110],
+                [306, 146, 288, 178, 256, 188],
+                [238, 194, 218, 195, 200, 195],
+              ]),
+            ),
+          ),
+          wear(
+            FUR.rose,
+            both(
+              "body",
+              "M257 88C261 74 268 60 275 52C281 70 282 86 279 102C272 95 265 91 257 88Z",
+            ),
+          ),
+          ...[0, 1, 2].map((i) =>
+            pen(
+              "#0d1b2e",
+              one(
+                "line",
+                `M${186 + i * 14} 82q${1 - i} 9 ${(1 - i) * 2} ${i === 1 ? 20 : 14}`,
+              ),
+            ),
+          ),
+          ...range(2, (i) =>
+            pen(
+              "#0d1b2e",
+              both("line", `M${289 - i * 3} ${140 + i * 15}q-12 -1 -20 4`),
+            ),
+          ),
+          ...eyes(236, 132, 20, 0.44, "#f2c14e"),
+          wear(
+            FUR.cream,
+            mass([
+              oval(188, 168, 17, 14),
+              oval(212, 168, 17, 14),
+              oval(200, 179, 12, 11),
+            ]),
+          ),
+          pen(
+            "#c8553d",
+            one(
+              "gold",
+              "M190 152Q200 148 210 152Q208 162 200 165Q192 162 190 152Z",
+            ),
+          ),
+          pen(
+            INK,
+            one("line", "M200 165v6M186 170Q193 179 200 171Q207 179 214 170"),
+          ),
+          ...range(3, (i) =>
+            both(
+              "fine",
+              `M${230 + i * 2} ${166 + i * 5}Q272 ${154 + i * 11} 318 ${150 + i * 18}`,
+            ),
+          ),
+          wear(
+            FUR.rust,
+            one("body", "M160 186Q200 208 240 186L244 196Q200 220 156 196Z"),
+          ),
+          one("gold", circle(200, 212, 8)),
+          one("dark", circle(200, 214, 2)),
+        ],
+      ];
+    },
+
+    swan: () => {
+      const fan = (count, from, to, long, wide) =>
+        range(count, (i, t) =>
+          feather(
+            196 + i * 1.5,
+            268 - i * 2,
+            from + (to - from) * t,
+            long * (1 - Math.abs(t - 0.45) * 0.2),
+            wide,
+          ),
+        );
+      const wing = [
+        ...fan(8, 0.02, -1.12, 186, 15).map((d) =>
+          wear(FUR.snow, one("body", d)),
         ),
-      ),
-      one("gold", circle(328, 210, 4)),
-      ...range(6, (i) => {
-        const [x, y] = bez(
-          [238, 326],
-          [330, 350],
-          [388, 270],
-          [330, 214],
-        )(0.35 + i * 0.1);
-        return one("fine", `M${n(x - 9)} ${n(y - 5)}L${n(x + 8)} ${n(y + 6)}`);
-      }),
-      one(
-        "body",
-        sym(200, 176, [
-          [236, 176, 252, 208, 262, 250],
-          [280, 300, 268, 346, 236, 350],
-          [220, 352, 210, 352, 200, 352],
-        ]),
-      ),
-      one(
-        "body",
-        sym(200, 92, [
-          [216, 92, 228, 92, 238, 82],
-          [250, 66, 262, 52, 272, 40],
-          [280, 70, 280, 100, 276, 126],
-          [280, 172, 240, 196, 200, 196],
-        ]),
-      ),
-      both("fine", "M246 84C256 72 262 64 267 56C271 74 271 88 270 100"),
-      both("dark", "M214 134Q234 112 256 130Q236 150 214 134Z"),
-      both("gold", "M217 134Q234 117 252 130Q236 146 217 134Z"),
-      both("dark", "M235 121q6 10 0 20q-6-10 0-20z"),
-      one("gold", "M192 152h16l-8 9z"),
-      both("line", "M200 161q4 12 16 9"),
-      ...range(3, (i) =>
-        both(
-          "fine",
-          `M228 ${156 + i * 6}Q266 ${146 + i * 10} 312 ${142 + i * 17}`,
+        ...fan(7, 0.02, -1.1, 134, 15).map((d) =>
+          wear(FUR.snow, one("body", d)),
         ),
-      ),
-      one("gold", moon(196, 112, 10)),
-      both("line", "M226 350C214 330 216 300 224 280"),
-      ...range(2, (i) => both("line", `M${212 + i * 10} 350q-2-7 0-11`)),
-      one("gold", circle(200, 212, 7)),
-      one("line", "M160 196Q200 218 240 196"),
-      ...range(5, (i) =>
-        both("fine", `M${262 - i * 0.5} ${262 + i * 14}q-14 0 -20 8`),
-      ),
-      ...range(9, (i) =>
-        one(
-          "gold",
-          circle(182 + ((i * 17) % 38), 236 + i * 9, 1.4 + (i % 3) * 0.7),
+        ...fan(7, 0.02, -1.08, 92, 15).map((d) =>
+          wear(["#8aa3a6", "#d3dccf", "#fbf3df", "#fffdf4"], one("body", d)),
         ),
-      ),
-    ],
-    swan: () => [
-      one(
-        "line",
-        "M40 330q20-12 40 0t40 0t40 0t40 0t40 0t40 0t40 0M90 352q20-12 40 0t40 0t40 0t40 0",
-      ),
-      mass([
-        "M112 226C84 292 146 332 232 328C302 324 352 286 376 208C342 234 322 230 300 224C250 196 180 192 126 226Z",
-        ribbon(
-          bez([158, 276], [34, 226], [206, 142], [118, 76]),
-          (t) => 30 * (1 - t) ** 1.5 + 11.5,
+      ];
+      return [
+        [
+          one(
+            "line",
+            "M40 330q20-12 40 0t40 0t40 0t40 0t40 0t40 0t40 0M90 352q20-12 40 0t40 0t40 0t40 0",
+          ),
+        ],
+        // the far wing, a little behind
+        fan(6, -0.62, -1.42, 158, 15).map((d) =>
+          wear(["#4f6d7a", "#8aa6a8", "#cdd6c8", "#f3f1e0"], one("body", d)),
         ),
-        "M138 82C134 58 110 46 90 58C78 66 72 82 58 98C74 104 90 100 106 98C122 100 138 96 138 82Z",
-      ]),
-      one(
-        "dark",
-        "M92 66C80 74 72 86 58 98C72 103 84 101 96 97C92 88 90 78 92 66Z",
-      ),
-      one("gold", "M88 76C78 82 70 90 58 98C70 102 82 100 92 97Z"),
-      one("gold", circle(106, 72, 4)),
-      ...range(6, (i) =>
-        one(
-          "body",
-          `M${164 + i * 4} ${280 - i * 6}C${206 + i * 10} ${246 - i * 17} ${276 + i * 9} ${226 - i * 17} ${372 - i * 6} ${190 - i * 20}C${352 - i * 6} ${236 - i * 18} ${280} ${300 - i * 9} ${164 + i * 4} ${280 - i * 6}Z`,
-        ),
-      ),
-      ...range(6, (i) =>
-        one(
-          "fine",
-          `M${190 + i * 8} ${274 - i * 9}Q${280 + i * 4} ${252 - i * 16} ${346 - i * 6} ${208 - i * 19}`,
-        ),
-      ),
-      one(
-        "gold",
-        "M94 52L90 30L102 42L110 24L116 42L130 34L124 54Q108 46 94 52Z",
-      ),
-      ...range(5, (i) =>
-        one("gold", circle(150 + i * 26, 304 + Math.sin(i) * 4, 2.4)),
-      ),
-    ],
+        [
+          wear(
+            FUR.snow,
+            mass([
+              "M112 236C92 296 146 334 226 332C296 330 346 300 372 252C340 262 316 258 292 250C240 226 170 206 126 232Z",
+              ribbon(
+                bez([166, 268], [40, 238], [196, 138], [122, 78]),
+                (t) => 27 * (1 - t) ** 1.4 + 10.5,
+              ),
+              oval(114, 74, 24, 19),
+            ]),
+          ),
+          wear(
+            FUR.rust,
+            one("body", "M99 68C82 70 66 82 54 97C70 101 88 97 103 86Z"),
+          ),
+          pen("#4a1512", one("fine", "M58 95Q78 92 96 83")),
+          one(
+            "dark",
+            "M116 66C106 62 100 63 96 68L102 88C107 84 112 78 116 66Z",
+          ),
+          one("dark", "M98 66C90 64 86 68 88 74L98 76Z"),
+          ...eye(114, 70, 6.4),
+        ],
+        wing,
+        [
+          one(
+            "gold",
+            "M100 52L95 28L109 39L117 20L124 39L139 31L131 55Q115 46 100 52Z",
+          ),
+          pen("#b13a24", one("gold", circle(117, 44, 3))),
+        ],
+      ];
+    },
+
     koi: () => {
-      const spine = bez([150, 40], [244, 120], [96, 226], [226, 322]);
+      const spine = bez([186, 30], [186, 150], [122, 226], [226, 322]);
       const w = (t) =>
-        47 *
-          Math.min(1, t / 0.2) ** 0.5 *
-          (1 - 0.88 * Math.max(0, (t - 0.2) / 0.8) ** 1.25) +
+        46 *
+          Math.sin((Math.min(1, t / 0.24) * Math.PI) / 2) ** 0.62 *
+          (1 - 0.86 * Math.max(0, (t - 0.2) / 0.8) ** 1.25) +
         0.5;
       const at = (t, side) => {
         const [x, y] = spine(t),
@@ -744,10 +891,46 @@
           s = w(t) * side;
         return [x - Math.sin(g) * s, y + Math.cos(g) * s, g];
       };
+      // Silk fins, swept back, with a rounded lobe between each ray
+      const fin = (t, side, long, count) => {
+        const [x, y, g] = at(t, side * 0.72),
+          ray = (u, r) => {
+            const a = g + side * (1.45 - u * 1.2);
+            return [x + Math.cos(a) * r, y + Math.sin(a) * r];
+          },
+          reach = (u) => long * (1 - 0.42 * u ** 1.4);
+        const front = ray(-0.12, long * 0.5);
+        let d = `M${n(x)} ${n(y)}Q${front.map(n).join(" ")} ${ray(0, reach(0)).map(n).join(" ")}`;
+        for (let i = 1; i <= count; i++)
+          d += `Q${ray((i - 0.5) / count, reach((i - 0.5) / count) * 1.1)
+            .map(n)
+            .join(" ")} ${ray(i / count, reach(i / count))
+            .map(n)
+            .join(" ")}`;
+        const [bx, by] = at(t + 0.07, side * 0.6);
+        d += `Q${ray(1.06, long * 0.3)
+          .map(n)
+          .join(" ")} ${n(bx)} ${n(by)}Z`;
+        return [
+          wear(FUR.cream, one("body", d), [
+            {
+              d: circle(x, y, long * 0.4),
+              inks: FUR.rust,
+            },
+          ]),
+          ...range(count * 2 - 1, (i) => {
+            const u = (i + 1) / (count * 2);
+            return pen(
+              "#a8663a",
+              one("fine", poly([ray(u, long * 0.24), ray(u, reach(u) * 0.95)])),
+            );
+          }),
+        ];
+      };
       const scales = [];
-      for (let r = 0; r < 14; r++)
+      for (let r = 0; r < 15; r++)
         for (let k = -2; k <= 2; k++) {
-          const t = 0.3 + r * 0.046,
+          const t = 0.31 + r * 0.044,
             side = (k + (r % 2) * 0.5) / 2.7;
           if (Math.abs(side) > 0.8) continue;
           const [x, y, g] = at(t, side),
@@ -755,242 +938,371 @@
             sx = Math.sin(g),
             cx = Math.cos(g);
           scales.push(
-            one(
-              "fine",
-              `M${n(x - sx * q)} ${n(y + cx * q)}Q${n(x + cx * q * 2)} ${n(y + sx * q * 2)} ${n(x + sx * q)} ${n(y - cx * q)}`,
-            ),
-          );
-          if ((r * 3 + k * 5) % 7 === 0)
-            scales.push(one("gold", circle(x, y, q * 0.8)));
-        }
-      const gill = range(12, (i, t) => {
-        const p = at(0.24 + 0.05 * Math.sin(t * Math.PI), -0.98 + t * 1.96);
-        return [p[0], p[1]];
-      });
-      const eyes = [-0.72, 0.72].map((s) => at(0.11, s));
-      const lips = [-1, 1].map((s) => at(0.03, s));
-      return [
-        ...[
-          [0.3, 1, 116, 0.95],
-          [0.3, -1, 116, 0.95],
-          [0.62, 1, 66, 0.7],
-          [0.62, -1, 66, 0.7],
-        ].flatMap(([t, side, long, open]) => {
-          const [x, y, g] = at(t, side * 0.6);
-          const q = (r, a) =>
-            `${n(x + Math.cos(g + side * a) * r)} ${n(y + Math.sin(g + side * a) * r)}`;
-          return [
-            one(
-              "body",
-              `M${n(x)} ${n(y)}C${q(long * 0.5, open + 0.72)} ${q(long * 0.9, open + 0.62)} ${q(long, open + 0.3)}Q${q(long * 0.93, open + 0.12)} ${q(long * 0.96, open - 0.04)}Q${q(long * 0.8, open - 0.16)} ${q(long * 0.76, open - 0.36)}Q${q(long * 0.4, open - 0.5)} ${q(long * 0.24, 0)}Z`,
-            ),
-            ...range(5, (i) =>
+            pen(
+              "#8c5230",
               one(
                 "fine",
-                `M${q(long * 0.3, open + 0.36 - i * 0.12)}L${q(long * (0.86 - i * 0.035), open + 0.36 - i * 0.15)}`,
+                `M${n(x - sx * q)} ${n(y + cx * q)}Q${n(x + cx * q * 2)} ${n(y + sx * q * 2)} ${n(x + sx * q)} ${n(y - cx * q)}`,
               ),
             ),
-          ];
-        }),
-        mass([
-          ribbon(spine, w, 90),
-          "M208 296C246 300 286 292 338 262C330 292 318 306 296 322C312 332 326 350 328 390C288 384 246 366 214 334Z",
-        ]),
-        ...range(7, (i, t) =>
-          one(
-            "fine",
-            `M228 316Q${n(264 + t * 4)} ${n(302 + t * 28)} ${n(320 - Math.sin(t * 3.1) * 22)} ${n(280 + t * 96)}`,
+          );
+        }
+      const gill = range(12, (i, t) =>
+        at(0.25 + 0.05 * Math.sin(t * Math.PI), -0.94 + t * 1.88).slice(0, 2),
+      );
+      const lips = [-1, 1].map((s) => at(0.02, s * 0.8));
+      const blot = (t, side, q) => {
+        const [x, y] = at(t, side);
+        return {
+          d: poly(
+            range(22, (i) => {
+              const a = (i / 22) * TAU,
+                r =
+                  q *
+                  (1 +
+                    0.16 * Math.sin(a * 3 + t * 20) +
+                    0.08 * Math.sin(a * 5));
+              return [x + Math.cos(a) * r, y + Math.sin(a) * r];
+            }),
+            true,
           ),
-        ),
-        ...scales,
-        one("line", poly(gill)),
-        ...eyes.flatMap(([x, y]) => [
-          one("dark", circle(x, y, 7.5)),
-          one("gold", circle(x, y, 5.5)),
-          one("dark", circle(x, y, 2.4)),
-        ]),
-        one(
-          "line",
-          `M${n(lips[0][0])} ${n(lips[0][1])}q-4 -22 -26 -24M${n(lips[1][0])} ${n(lips[1][1])}q-22 0 -28 20`,
-        ),
-        one("gold", spark(166, 72, 12)),
-        ...[
+          inks: FUR.rust,
+        };
+      };
+      return [
+        [
+          ...fin(0.66, 1, 62, 3),
+          ...fin(0.66, -1, 62, 3),
+          ...fin(0.31, 1, 122, 5),
+          ...fin(0.31, -1, 122, 5),
+          wear(
+            FUR.cream,
+            mass([
+              ribbon(spine, w, 90),
+              "M206 296C236 304 262 296 286 270C304 252 330 246 350 250C340 266 336 282 318 298C306 310 296 318 284 322C300 332 316 350 322 366C326 380 324 392 318 400C296 392 280 376 262 366C240 352 222 344 208 330Z",
+            ]),
+            [
+              blot(0.11, 0, 34),
+              blot(0.42, -0.5, 34),
+              blot(0.6, 0.75, 26),
+              blot(0.84, -0.1, 20),
+              { d: circle(350, 250, 34), inks: FUR.rust },
+              { d: circle(326, 398, 34), inks: FUR.rust },
+            ],
+          ),
+          ...range(7, (i, t) =>
+            pen(
+              "#a8663a",
+              one(
+                "fine",
+                `M236 318Q${n(268 + t * 2)} ${n(300 + t * 34)} ${n(332 - Math.sin(t * 3.1) * 34)} ${n(264 + t * 116)}`,
+              ),
+            ),
+          ),
+          ...scales,
+          ...range(6, (i) => {
+            const [x, y] = spine(0.36 + i * 0.05),
+              [u, v] = spine(0.42 + i * 0.05);
+            return pen(
+              "#7d2a1c",
+              one(
+                "line",
+                `M${n(x)} ${n(y)}Q${n(x + 7)} ${n((y + v) / 2)} ${n(u)} ${n(v)}`,
+              ),
+            );
+          }),
+          pen("#7d2a1c", one("line", poly(gill))),
+          ...[-0.74, 0.74].flatMap((s) => {
+            const [x, y] = at(0.1, s);
+            return eye(x, y, 9.5);
+          }),
+          one(
+            "line",
+            `M${n(lips[0][0])} ${n(lips[0][1])}q22 -4 28 -26M${n(lips[1][0])} ${n(lips[1][1])}q-22 -4 -28 -26`,
+          ),
+        ],
+        [
           [60, 300, 12],
           [340, 40, 14],
-          [58, 80, 8],
+          [48, 70, 8],
           [120, 346, 7],
-          [348, 190, 6],
+          [352, 176, 6],
         ].map((p) => one("line", circle(...p))),
       ];
     },
+
     stag: () => {
-      const branch = [
+      const horn = (list, thick) =>
+        mass(
+          list.map((p, i) =>
+            ribbon(
+              bez(...p),
+              (t) => (i ? thick * 0.66 : thick) * (1 - t) ** 0.7 + 1.5,
+              24,
+            ),
+          ),
+        );
+      const near = [
         [
-          [214, 128],
-          [226, 84],
-          [300, 104],
-          [316, 26],
+          [136, 96],
+          [116, 58],
+          [176, 60],
+          [212, 14],
         ],
         [
-          [240, 97],
-          [242, 72],
-          [226, 50],
-          [236, 24],
+          [137, 74],
+          [128, 58],
+          [112, 48],
+          [116, 26],
         ],
         [
-          [268, 88],
-          [286, 74],
-          [276, 52],
-          [282, 34],
+          [158, 62],
+          [160, 44],
+          [148, 34],
+          [154, 12],
         ],
         [
-          [292, 72],
-          [318, 84],
-          [348, 70],
-          [360, 46],
-        ],
-        [
-          [250, 92],
-          [290, 120],
-          [332, 114],
-          [352, 96],
+          [184, 48],
+          [206, 56],
+          [228, 50],
+          [246, 32],
         ],
       ];
+      const far = [
+        [
+          [122, 96],
+          [96, 70],
+          [74, 56],
+          [64, 14],
+        ],
+        [
+          [98, 76],
+          [80, 78],
+          [58, 70],
+          [44, 50],
+        ],
+        [
+          [80, 56],
+          [88, 42],
+          [86, 28],
+          [94, 12],
+        ],
+      ];
+      const tips = [...near, ...far].map((p) => p[3]);
       return [
-        mass(
-          branch.map((p, i) =>
-            ribbon(bez(...p), (t) => (i ? 6 : 10) * (1 - t) ** 0.8 + 1.4, 24),
+        [
+          wear(
+            FUR.dusk,
+            one(
+              "body",
+              "M182 276C180 310 188 336 186 356L184 386H199L203 356C206 328 214 306 222 288Z",
+            ),
           ),
-          true,
-        ),
-        ...branch.map((p) => both("gold", spark(p[3][0], p[3][1] - 5, 8))),
-        both(
-          "body",
-          "M240 156C268 132 304 130 330 146C314 178 278 190 246 182Z",
-        ),
-        both("fine", "M250 168Q286 150 318 150M254 174Q284 170 306 162"),
-        one(
-          "body",
-          sym(200, 236, [
-            [246, 250, 256, 290, 288, 318],
-            [276, 320, 272, 322, 266, 322],
-            [280, 340, 274, 346, 268, 356],
-            [258, 350, 254, 350, 248, 348],
-            [252, 366, 242, 374, 236, 384],
-            [226, 374, 220, 374, 214, 370],
-            [210, 382, 206, 388, 200, 396],
-          ]),
-        ),
-        ...range(9, (i, t) =>
-          both(
-            "fine",
-            `M${204 + i * 6} ${316 - i + (i % 3) * 7}q2 14 ${1 + t * 4} 26`,
+          wear(
+            FUR.dusk,
+            one(
+              "body",
+              "M242 268C244 300 258 316 260 334C262 350 256 366 254 386H269C272 364 280 346 278 326C280 302 290 288 292 262Z",
+            ),
           ),
-        ),
-        one(
-          "body",
-          sym(200, 116, [
-            [232, 116, 252, 138, 252, 172],
-            [250, 216, 234, 252, 228, 282],
-            [224, 304, 212, 312, 200, 312],
-          ]),
-        ),
-        both("dark", "M218 190Q234 174 246 188Q236 204 218 190Z"),
-        both("gold", circle(233, 189, 5.5)),
-        both("line", "M214 176Q234 162 248 176"),
-        one(
-          "dark",
-          sym(200, 280, [
-            [216, 280, 224, 286, 218, 296],
-            [212, 306, 206, 306, 200, 306],
-          ]),
-        ),
-        both("gold", circle(210, 291, 3)),
-        one("gold", moon(196, 154, 14)),
-        both("fine", "M206 200Q214 240 210 272"),
-        ...range(4, (i) => one("gold", circle(200, 196 + i * 18, 3 - i * 0.5))),
+        ],
+        [
+          wear(
+            FUR.cream,
+            one(
+              "body",
+              "M306 216C322 200 342 206 344 224C344 240 332 250 316 248Z",
+            ),
+          ),
+        ],
+        [
+          wear(
+            FUR.fawn,
+            mass([
+              "M120 206C150 190 206 208 250 200C290 194 318 210 324 242C328 268 312 288 290 292C250 300 206 300 176 294C140 286 118 252 120 206Z",
+              "M108 132C120 112 150 112 158 134C164 170 186 194 214 206L176 292C132 282 110 238 116 196C118 172 116 152 108 132Z",
+              "M136 262C138 300 146 326 143 352L139 386H157L162 352C168 322 184 304 192 276Z",
+              "M268 246C258 284 284 306 291 326C296 344 290 364 288 386H306C308 362 316 342 312 320C314 296 328 278 324 240Z",
+            ]),
+            [
+              {
+                d: "M100 150C122 168 128 200 138 232C150 268 176 286 196 304H90Z",
+                inks: FUR.cream,
+              },
+              {
+                d: "M196 306C230 276 262 276 282 300L270 310H196Z",
+                inks: FUR.cream,
+              },
+              ...[
+                [232, 218, 7],
+                [256, 214, 6],
+                [280, 220, 7],
+                [244, 236, 6],
+                [268, 236, 7],
+                [292, 240, 5],
+                [220, 238, 5],
+              ].map((p) => ({ d: circle(...p), inks: FUR.cream })),
+              {
+                d: "M130 370H170V390H130ZM280 370H314V390H280Z",
+                inks: FUR.dusk,
+              },
+            ],
+          ),
+          ...range(5, (i) =>
+            pen(
+              "#8b7358",
+              one("fine", `M${128 + i * 5} ${196 + i * 17}q9 6 10 17`),
+            ),
+          ),
+        ],
+        [
+          wear(FUR.dusk, horn(far, 6.5)),
+          wear(FUR.horn, horn(near, 7.5)),
+          ...tips.map(([x, y]) => one("gold", spark(x, y - 4, 8))),
+          wear(
+            FUR.fawn,
+            one("body", "M116 102C104 88 90 82 78 84C84 100 96 110 112 112Z"),
+          ),
+          wear(
+            FUR.fawn,
+            one(
+              "body",
+              "M158 126C158 104 140 92 122 97C104 102 90 122 68 134C55 141 53 156 65 160C84 166 112 164 130 158C148 152 158 142 158 126Z",
+            ),
+            [
+              {
+                d: "M40 130L84 126C92 142 104 152 128 158L120 176H40Z",
+                inks: FUR.cream,
+              },
+            ],
+          ),
+          one(
+            "dark",
+            "M66 135C56 139 52 148 58 153C66 154 74 148 76 138Q72 132 66 135Z",
+          ),
+          pen("#4a2216", one("line", "M66 158Q82 157 92 150")),
+          ...eye(119, 122, 9),
+          pen("#4a2216", one("line", "M106 112Q118 104 130 110")),
+          one("gold", moon(139, 108, 7)),
+        ],
+        [
+          wear(
+            FUR.fawn,
+            one(
+              "body",
+              "M146 106C158 88 180 82 198 86C192 106 174 120 152 120Z",
+            ),
+            [
+              {
+                d: "M160 108C168 98 180 92 190 92C184 104 174 112 160 112Z",
+                inks: FUR.rose,
+              },
+            ],
+          ),
+        ],
       ];
     },
+
     beetle: () => [
-      ...[
+      [
         [
-          [250, 158],
-          [302, 142],
-          [308, 112],
-          [346, 84],
-        ],
-        [
-          [258, 214],
+          [256, 218],
           [316, 206],
           [330, 226],
           [370, 212],
         ],
         [
-          [250, 268],
+          [250, 272],
           [306, 280],
           [310, 318],
           [346, 350],
         ],
-      ].map((p) =>
-        both(
-          "body",
-          ribbon(bez(...p), (t) => 7.5 * (1 - t * 0.75), 24),
+      ].flatMap((p) => [
+        wear(
+          FUR.bark,
+          both(
+            "body",
+            ribbon(bez(...p), (t) => 8 * (1 - t * 0.72), 24),
+          ),
         ),
-      ),
-      ...[
-        [346, 84, 8, -14],
-        [370, 212, 13, 5],
-        [346, 350, 4, 14],
-      ].map(([x, y, a, b]) =>
-        both("line", `M${x} ${y}l${a} ${b}m${-a} ${-b}l12 2`),
-      ),
-      one(
-        "body",
-        sym(200, 82, [
-          [222, 82, 238, 94, 238, 116],
-          [238, 128, 220, 134, 200, 134],
-        ]),
-      ),
-      one("body", "M184 88Q200 62 200 44Q200 62 216 88Z"),
-      one("gold", moon(196, 26, 20)),
-      both("gold", circle(224, 106, 5)),
-      both("line", "M230 92Q250 70 276 74"),
-      both("gold", circle(278, 74, 4)),
-      one(
-        "body",
-        sym(200, 124, [
-          [246, 122, 270, 140, 266, 172],
-          [240, 184, 220, 184, 200, 184],
-        ]),
-      ),
-      both("gold", spark(232, 154, 9)),
-      one("gold", circle(200, 154, 5)),
-      one(
-        "body",
-        sym(200, 180, [
-          [238, 178, 274, 182, 274, 232],
-          [276, 304, 240, 350, 200, 362],
-        ]),
-      ),
-      one("line", "M200 182V360"),
-      ...range(4, (i) =>
-        both(
-          "fine",
-          `M${212 + i * 15} 188Q${222 + i * 17} ${264} ${208 + i * 12} ${344 - i * 20}`,
+        pen(
+          "#a5632f",
+          both("line", `M${p[3][0]} ${p[3][1]}l11 6m-11 -6l12 -5`),
         ),
-      ),
-      both("dark", circle(238, 236, 19)),
-      both("line", circle(238, 236, 19)),
-      ...range(8, (i) =>
-        both(
-          "fine",
-          `M${n(238 + Math.cos((i / 8) * TAU) * 22)} ${n(236 + Math.sin((i / 8) * TAU) * 22)}L${n(238 + Math.cos((i / 8) * TAU) * 29)} ${n(236 + Math.sin((i / 8) * TAU) * 29)}`,
+      ]),
+      [
+        wear(
+          ["#b06e24", "#eeb04a", "#ffdc8a", "#fff4cf"],
+          one("body", circle(200, 48, 40)),
+          [
+            {
+              d: "M150 0H196C170 22 168 70 194 92H150Z",
+              inks: ["#8f5520", "#d6933a", "#f0bd60", "#ffe2a0"],
+            },
+          ],
         ),
-      ),
-      both("gold", circle(238, 236, 11)),
-      both("gold", circle(226, 288, 6)),
-      both("gold", circle(218, 316, 4)),
+        pen("#6b3713", both("line", "M209 45q8 7 16 0")),
+        pen("#6b3713", one("line", "M192 62q8 6 16 0")),
+        pen("#c8553d", both("gold", oval(226, 57, 5, 3.4))),
+      ],
+      [
+        wear(
+          FUR.bark,
+          both(
+            "body",
+            ribbon(
+              bez([250, 160], [330, 148], [312, 78], [236, 66]),
+              (t) => 8 * (1 - t * 0.6),
+              30,
+            ),
+          ),
+        ),
+      ],
+      [
+        wear(
+          FUR.bark,
+          one(
+            "body",
+            sym(200, 88, [
+              [226, 88, 244, 100, 244, 122],
+              [244, 138, 222, 142, 200, 142],
+            ]),
+          ),
+        ),
+        ...eyes(222, 114, 10),
+        pen("#ffd9a0", one("line", "M193 123q7 6 14 0")),
+        wear(
+          FUR.rust,
+          one(
+            "body",
+            sym(200, 134, [
+              [246, 130, 272, 148, 270, 178],
+              [240, 190, 220, 190, 200, 190],
+            ]),
+          ),
+        ),
+        one("gold", spark(200, 162, 11)),
+        both("gold", spark(236, 164, 7)),
+        wear(
+          FUR.rust,
+          one(
+            "body",
+            sym(200, 184, [
+              [240, 182, 278, 188, 280, 240],
+              [282, 308, 242, 354, 200, 364],
+            ]),
+          ),
+        ),
+        pen(INK, one("line", "M200 186V362")),
+        both("dark", oval(236, 226, 17, 19)),
+        both("dark", oval(248, 280, 13, 15)),
+        both("dark", oval(219, 316, 10, 13)),
+        both("dark", "M200 186H222Q220 204 200 210Z"),
+        both("gold", spark(236, 226, 9)),
+        both("gold", spark(248, 280, 6)),
+      ],
     ],
+
     octopus: () => {
       const arm = (x0, y0, x1, y1, r, turn, a0) => (t) => {
         if (t < 0.55) {
@@ -1020,7 +1332,15 @@
         arm(232, 208, 330, 316, 32, 1, -0.4),
         arm(222, 214, 252, 342, 30, 1, 0),
       ];
+      const back = arm(236, 204, 366, 250, 21, 1, -0.5);
       return [
+        wear(
+          ["#4a1518", "#8c3222", "#c25a34", "#eea066"],
+          both(
+            "body",
+            ribbon(back, (t) => 11 * (1 - t) ** 0.75 + 1.5, 80),
+          ),
+        ),
         ...arms.flatMap((f) => [
           both(
             "body",
@@ -1039,12 +1359,9 @@
             [234, 224, 214, 222, 200, 222],
           ]),
         ),
-        both("dark", circle(232, 160, 16)),
-        both("line", circle(232, 160, 16)),
-        both("gold", circle(232, 160, 10)),
-        both("dark", "M222 158h20v4h-20z"),
-        one("line", "M190 190Q200 198 210 190"),
-        both("gold", circle(250, 186, 3)),
+        pen("#ffc99a", both("gold", oval(243, 187, 9, 5.5))),
+        ...eyes(234, 160, 20, 0.72),
+        one("line", "M188 190Q200 202 212 190"),
         both("fine", "M212 52Q258 62 262 112M206 70Q240 78 246 118"),
         one("gold", moon(195, 96, 19)),
         both("gold", spark(240, 98, 8)),
@@ -1058,11 +1375,12 @@
         206 + Math.sin(a) * r,
       ];
       const from = -1.12,
-        turn = 5.62,
+        turn = 5.52,
         w = (t) => 3 + 20 * (1 - t) ** 0.62;
       const body = (t) => ring(from + turn * t),
         head = (t) => ring(from + 0.12 - t * 0.62);
-      const eye = ring(from - 0.2, 134);
+      const at = ring(from - 0.2, 136),
+        look = eye;
       return [
         ...range(24, (i) => {
           const a = (i / 24) * TAU,
@@ -1086,7 +1404,7 @@
           ribbon(body, w, 140),
           ribbon(
             head,
-            (t) => 31 * Math.sin((0.2 + t * 0.74) * Math.PI) ** 0.8 + 1,
+            (t) => 33 * Math.sin((0.2 + t * 0.74) * Math.PI) ** 0.8 + 1,
             50,
           ),
         ]),
@@ -1104,14 +1422,19 @@
             `M${n(p[0])} ${n(p[1])}Q${n(m[0])} ${n(m[1])} ${n(q[0])} ${n(q[1])}`,
           );
         }),
-        one("dark", circle(eye[0], eye[1], 9)),
-        one("gold", circle(eye[0], eye[1], 7)),
-        one("dark", `M${n(eye[0] - 1.4)} ${n(eye[1] - 6.5)}h2.8v13h-2.8z`),
-        one(
-          "line",
-          poly(range(10, (i, t) => ring(from - 0.5 + t * 0.32, 117 + t * 2))),
+        ...look(at[0], at[1], 10),
+        pen(
+          INK,
+          one(
+            "line",
+            poly(
+              range(14, (i, t) =>
+                ring(from - 0.52 + t * 0.4, 119 - Math.sin(t * 3) * 5),
+              ),
+            ),
+          ),
         ),
-        one("gold", moon(218, 74, 6)),
+        pen(INK, one("gold", circle(...ring(from - 0.5, 133), 2))),
         ...[
           [62, 66, 12],
           [340, 60, 14],
@@ -1124,18 +1447,18 @@
 
   // The part of each plate a name's stars should not cross: centre and radius.
   const faces = {
-    moth: [200, 130, 26],
+    moth: [200, 128, 30],
     owl: [200, 150, 74],
-    jellyfish: [200, 136, 56],
+    jellyfish: [200, 138, 62],
     whale: [130, 214, 40],
     snail: [82, 234, 44],
-    cat: [200, 138, 64],
-    swan: [100, 78, 44],
-    koi: [172, 78, 42],
-    stag: [200, 214, 72],
-    beetle: [200, 106, 36],
-    octopus: [200, 168, 60],
-    serpent: [230, 84, 44],
+    cat: [200, 142, 72],
+    swan: [104, 76, 46],
+    koi: [186, 64, 56],
+    stag: [108, 130, 52],
+    beetle: [200, 90, 62],
+    octopus: [200, 170, 66],
+    serpent: [230, 84, 46],
   };
   // name, colours (field, glow), and a short myth
   const list = [
@@ -1317,13 +1640,27 @@
   }
 
   const cache = {};
-  const shapes = (id) =>
-    (cache[id] ??= draw[id]().map((s) => ({
+  // Some drawings come as lists of moving parts: note where each one ends.
+  function shapes(id) {
+    if (cache[id]) return cache[id];
+    const drawn = draw[id](),
+      ends = Array.isArray(drawn[0])
+        ? drawn.map((_, i) => drawn.slice(0, i + 1).flat().length - 1)
+        : null;
+    cache[id] = drawn.flat().map((s) => ({
       ...s,
       path: new Path2D(s.d),
       pieces: s.parts?.map((d) => new Path2D(d)),
       box: s.kind === "body" || s.kind === "mass" ? bounds(s.d) : null,
-    })));
+    }));
+    cache[id].ends = ends;
+    return cache[id];
+  }
+  const partsOf = (id) => {
+    const { ends } = shapes(id),
+      { parts } = root.Creatures.cast[id];
+    return ends ? parts.map((p, i) => ({ ...p, to: ends[i] })) : parts;
+  };
   // Rasterise small and read back the box a path covers, near enough for lighting it.
   let scan = null;
   function bounds(d) {
@@ -1399,7 +1736,7 @@
     c.translate(x - size / 2, y - size / 2);
     stamp(
       c,
-      `${id}|${ink.line}|${ink.gold}|${ink.fill}|${ink.dark}`,
+      `${id}|${ink.line}|${ink.gold}|${ink.fill}|${ink.dark}|${Boolean(ink.coat)}`,
       size,
       size,
       alpha,
@@ -1407,10 +1744,20 @@
     );
     c.restore();
   }
-  function engrave(c, id, size, ink, alpha) {
+  const full = (skin) => [
+    tint(skin[0], "#05101c", 0.45),
+    skin[0],
+    skin[1],
+    tint(skin[1], skin[2], 0.5),
+    skin[2],
+    skin[3],
+  ];
+  // from, to and only pick some of the shapes; only is one side of a mirrored pair.
+  function engrave(c, id, size, ink, alpha, from = 0, to = 1e3, only = -1) {
     const { form } = root.Engrave,
       k = size / 400,
-      relief = solid(ink.fill) && solid(ink.line);
+      coat = ink.coat && root.Creatures.cast?.[id],
+      relief = coat || (solid(ink.fill) && solid(ink.line));
     const inks = relief && [
       tint(ink.fill, "#05101c", 0.62),
       tint(ink.fill, "#05101c", 0.3),
@@ -1419,26 +1766,38 @@
       tint(ink.fill, ink.line, 0.62),
       ink.line,
     ];
-    const heavy = 3.4,
-      light = 1.3;
+    const heavy = coat ? 5 : 3.4,
+      light = coat ? 1.6 : 1.3;
     c.save();
     c.globalAlpha *= alpha;
     c.scale(k, k);
     c.lineJoin = c.lineCap = "round";
-    let count = 0;
-    for (const s of shapes(id))
+    let count = 0,
+      bodies = -1,
+      index = -1;
+    for (const s of shapes(id)) {
+      index++;
+      if (s.box) bodies++;
+      if (index < from || index > to) {
+        if (s.box) count += s.both ? 2 : 1;
+        continue;
+      }
+      const ownPen = coat && (s.pen || coat.pen?.[index]);
       for (const side of s.both ? [0, 1] : [0]) {
+        if (only >= 0 && side !== only) continue;
         c.save();
         if (side) {
           c.translate(400, 0);
           c.scale(-1, 1);
         }
         if (s.kind === "gold" || s.kind === "dark") {
-          c.fillStyle = ink[s.kind];
+          c.fillStyle = ownPen || ink[s.kind];
           c.fill(s.path);
         } else if (s.box) {
+          const skin =
+            coat && full(s.skin || coat.skins[bodies] || coat.skins.at(-1));
           const parts = s.pieces || [s.path];
-          c.strokeStyle = ink.line;
+          c.strokeStyle = coat ? coat.edge || ink.dark : ink.line;
           c.lineWidth = heavy;
           for (const p of parts) c.stroke(p);
           for (const p of parts)
@@ -1446,14 +1805,14 @@
               form(c, p, {
                 box: s.box,
                 mask: parts,
-                inks,
-                base: 0.24,
+                inks: skin || inks,
+                base: skin ? 0.4 : 0.24,
                 light: [side ? -0.5 : 0.5, -0.72, 0.42],
                 gap: Math.max(2.6, 1.7 / k),
                 len: 13,
                 wide: Math.max(1.25, 0.8 / k),
                 gain: 1.02,
-                rim: ink.line,
+                rim: skin ? skin[5] : ink.line,
                 seed: ++count * 13 + 3,
                 round: 0.2,
               });
@@ -1462,15 +1821,153 @@
               c.fillStyle = ink.fill;
               c.fill(p);
             }
+          for (const mark of (coat && (s.marks || coat.marks?.[bodies])) ||
+            []) {
+            c.save();
+            const all = new Path2D();
+            for (const p of parts) all.addPath(p);
+            c.clip(all);
+            form(c, mark.d, {
+              box: s.box,
+              mask: parts,
+              inks: full(mark.inks),
+              base: 0.4,
+              light: [side ? -0.5 : 0.5, -0.72, 0.42],
+              gap: Math.max(2.6, 1.7 / k),
+              len: 13,
+              wide: Math.max(1.25, 0.8 / k),
+              gain: 1.02,
+              rim: mark.inks[3],
+              seed: count * 17 + 5,
+              round: 0.2,
+            });
+            c.restore();
+          }
         } else {
-          c.strokeStyle = ink.line;
-          c.lineWidth = s.kind === "fine" ? light : heavy * 0.8;
+          const wing =
+            coat?.pale && index >= coat.pale[0] && index <= coat.pale[1];
+          c.strokeStyle =
+            ownPen ||
+            (!wing && coat && (s.kind === "fine" ? coat.fine : coat.line)) ||
+            ink.line;
+          if (coat?.thick?.includes(index)) {
+            const own = c.strokeStyle;
+            c.strokeStyle = ink.dark;
+            c.lineWidth = 12;
+            c.stroke(s.path);
+            c.strokeStyle = own;
+            c.lineWidth = 7.5;
+            c.stroke(s.path);
+            c.restore();
+            continue;
+          }
+          c.lineWidth = s.kind === "fine" ? light : 2.8;
           if (s.kind === "fine") c.globalAlpha *= 0.8;
           c.stroke(s.path);
         }
         c.restore();
       }
+    }
     c.restore();
+  }
+
+  /* ---------- the same creatures, alive ---------- */
+  // Each moving part is engraved once, then only shifted about.
+  const plates = new Map();
+  function plate(id, i, side, px, ink) {
+    const parts = partsOf(id),
+      key = `${id} ${i} ${side} ${px} ${ink.fill}`;
+    let p = plates.get(key);
+    if (p) plates.delete(key);
+    else {
+      p = document.createElement("canvas");
+      p.width = p.height = px;
+      const c = p.getContext("2d");
+      engrave(
+        c,
+        id,
+        px,
+        ink,
+        1,
+        i ? parts[i - 1].to + 1 : 0,
+        parts[i].to,
+        side,
+      );
+    }
+    plates.set(key, p);
+    if (plates.size > 40) plates.delete(plates.keys().next().value);
+    return p;
+  }
+  function perform(c, id, x, y, size, ink, t) {
+    const { all = [] } = root.Creatures.cast[id],
+      parts = partsOf(id),
+      m = c.getTransform(),
+      px = Math.min(1400, Math.ceil(size * Math.hypot(m.a, m.b)));
+    c.save();
+    c.translate(x - size / 2, y - size / 2);
+    c.scale(size / 400, size / 400);
+    for (const move of all) move(c, t);
+    parts.forEach((part, i) => {
+      for (const side of part.mirror ? [0, 1] : [-1]) {
+        const picture = plate(id, i, side, px, ink);
+        c.save();
+        if (side === 1) {
+          c.translate(400, 0);
+          c.scale(-1, 1);
+        }
+        for (const move of part.move || []) move(c, t);
+        if (side === 1) {
+          c.translate(400, 0);
+          c.scale(-1, 1);
+        }
+        if (part.warp && t > 0) {
+          const rows = 200,
+            s = px / rows,
+            u = 400 / rows;
+          for (let k = 0; k < rows; k++)
+            c.drawImage(
+              picture,
+              0,
+              k * s,
+              px,
+              Math.min(s + 1, px - k * s),
+              part.warp((k + 0.5) * u, t),
+              k * u,
+              400,
+              Math.min(s + 1, px - k * s) * (400 / px),
+            );
+        } else c.drawImage(picture, 0, 0, 400, 400);
+        blink(c, id, part, t);
+        c.restore();
+      }
+    });
+    c.restore();
+  }
+  function blink(c, id, part, t) {
+    if (!part.lid || t <= 0) return;
+    const p = (t % part.every) - (part.every - 0.34);
+    if (p < 0) return;
+    const shut = Math.min(1, Math.sin((p / 0.34) * Math.PI) * 1.5);
+    const eyes =
+      part.lids ||
+      part.eyes.map((i) => {
+        const [x, y, r] = shapes(id)
+          [i].d.match(/-?[\d.]+/g)
+          .map(Number);
+        return [x - r, y, r + 1.5];
+      });
+    for (const [x, y, rx, ry = rx] of eyes) {
+      c.save();
+      if (part.warp) c.translate(part.warp(y, t), 0);
+      c.beginPath();
+      c.ellipse(x, y, rx, ry, 0, 0, 7);
+      c.clip();
+      c.fillStyle = part.lid[0];
+      c.fillRect(x - rx, y - ry, rx * 2, ry * 1.9 * shut);
+      c.fillStyle = part.lid[1];
+      c.fillRect(x - rx, y - ry + ry * 1.9 * shut - 2, rx * 2, 3.4);
+      c.restore();
+    }
   }
 
   /* ---------- the places they live, for the window of a card ---------- */
@@ -2093,14 +2590,8 @@
       },
       beetle() {
         // Uphill, every evening
-        air(226, H * 0.13, 180, 0.84, 0.12);
-        disc(232, H * 0.12, 42, ink.line);
-        for (const [x, y, q] of [
-          [218, 0.1, 7],
-          [248, 0.13, 5],
-          [232, 0.17, 4],
-        ])
-          line(circle(x, H * y, q), 1, mid);
+        air(150, H * 0.17, 170, 0.84, 0.12);
+        stars(9, H * 0.3);
         const slope = (x) => H * 0.62 - (x - 40) * 0.62 + 6 * Math.sin(x / 34);
         land(slope, 0.6, 3);
         land((x) => H * 0.86 - 26 * Math.sin((x + 30) / 80), 0.5, 5);
@@ -2243,7 +2734,17 @@
     scene[id]?.();
   }
 
-  const api = { list, omens, creatureFor, paint, world, shapes, spark, moon };
+  const api = {
+    list,
+    omens,
+    creatureFor,
+    paint,
+    perform,
+    world,
+    shapes,
+    spark,
+    moon,
+  };
   root.Creatures = api;
   if (typeof module !== "undefined") module.exports = api;
 })(globalThis);

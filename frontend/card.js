@@ -146,6 +146,7 @@
     gold: GOLD,
     fill: creature.field,
     dark: NIGHT,
+    coat: true,
   });
 
   // Painted layers are kept, so an animated card only redraws its stars.
@@ -176,6 +177,7 @@
       ink = 1,
       progress = 1,
       note = -1,
+      time = 0,
     } = {},
   ) {
     const h = w / RATIO,
@@ -193,9 +195,12 @@
       h,
     );
     if (ink > 0) {
-      const beast = layer("beast", creature, w, scale, (k) =>
-        paint(k, creature.id, cx, cy, w * 0.92, inkOf(creature), 1),
-      );
+      const alive = time > 0 && root.Creatures.cast;
+      const beast =
+        !alive &&
+        layer("beast", creature, w, scale, (k) =>
+          paint(k, creature.id, cx, cy, w * 0.92, inkOf(creature), 1),
+        );
       c.save();
       if (ink < 1) {
         // It is uncovered from the heart outwards.
@@ -204,7 +209,17 @@
         c.clip();
       }
       c.globalAlpha = name ? 1 - 0.14 * Math.min(1, progress * 2) : 1;
-      c.drawImage(beast, 0, 0, w, h);
+      if (alive)
+        root.Creatures.perform(
+          c,
+          creature.id,
+          cx,
+          cy,
+          w * 0.92,
+          inkOf(creature),
+          time,
+        );
+      else c.drawImage(beast, 0, 0, w, h);
       c.restore();
     }
     if (name) stars(c, name, creature, w, progress, note);
@@ -278,21 +293,22 @@
       w * 0.74,
       w * 0.075 * size,
     );
-    const [fx, fy, fr] = creature.face || [200, 200, 0],
-      unit = (w * 0.92) / 400;
-    return {
-      data,
-      size,
-      points: placed.map(([x, y]) => {
-        const ox = cx + (fx - 200) * unit,
-          oy = cy + (fy - 200) * unit,
-          d = Math.hypot(x - ox, y - oy) || 1,
-          far = fr * unit;
-        return d < far && n < 30
-          ? [ox + ((x - ox) / d) * far, oy + ((y - oy) / d) * far]
-          : [x, y];
-      }),
-    };
+    return { data, size, points: clear(placed, creature, cx, cy, w * 0.92) };
+  }
+  // Moves stars off a creature's face, when there are few enough to have room.
+  function clear(placed, creature, cx, cy, side) {
+    const [fx, fy, fr] = creature.face,
+      unit = side / 400,
+      ox = cx + (fx - 200) * unit,
+      oy = cy + (fy - 200) * unit,
+      far = fr * unit;
+    if (placed.length >= 30) return placed;
+    return placed.map(([x, y]) => {
+      const d = Math.hypot(x - ox, y - oy) || 1;
+      return d < far
+        ? [ox + ((x - ox) / d) * far, oy + ((y - oy) / d) * far]
+        : [x, y];
+    });
   }
   function stars(c, name, creature, w, progress, note) {
     const { data, size, points: at } = points(name, w, creature);
@@ -454,5 +470,5 @@
     c.restore();
   }
 
-  root.Card = { draw, back, points, inkOf, RATIO, fit, display, body };
+  root.Card = { draw, back, points, clear, inkOf, RATIO, fit, display, body };
 })(globalThis);

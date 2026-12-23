@@ -3,7 +3,7 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  const { creatureFor, paint, list, spark } = Creatures;
+  const { creatureFor, paint, perform, list, spark } = Creatures;
   const clean = (name) => name.slice(0, 60).trim();
   const ratio = () => Math.min(devicePixelRatio || 1, 2);
   const TAU = Math.PI * 2;
@@ -57,31 +57,13 @@
   }
 
   // The name being typed, as stars over its creature
-  const ghosts = new Map();
-  function ghost(id, side) {
-    const key = `${id} ${side}`;
-    if (!ghosts.has(key)) {
-      const k = ratio(),
-        canvas = Object.assign(document.createElement("canvas"), {
-          width: side * k,
-          height: side * k,
-        }),
-        c = canvas.getContext("2d");
-      c.scale(k, k);
-      paint(
-        c,
-        id,
-        side / 2,
-        side / 2,
-        side,
-        { fill: "#134a5c", line: "#f3dfae", gold: "#ffd58a", dark: "#071c2c" },
-        1,
-      );
-      if (ghosts.size > 3) ghosts.delete(ghosts.keys().next().value);
-      ghosts.set(key, canvas);
-    }
-    return ghosts.get(key);
-  }
+  const NIGHT = {
+    fill: "#134a5c",
+    line: "#f3dfae",
+    gold: "#ffd58a",
+    dark: "#071c2c",
+    coat: true,
+  };
   function drawName(c, name, age, fade) {
     if (!name || !box.w) return;
     const cx = box.x + box.w / 2,
@@ -90,20 +72,27 @@
       creature = creatureFor(name),
       grown = 0.94 + 0.06 * Math.min(1, age / 500);
     c.save();
-    c.globalAlpha = 0.94 * fade;
+    c.globalAlpha = fade;
     c.translate(cx, cy);
     c.scale(grown, grown);
-    c.drawImage(ghost(creature.id, side), -side / 2, -side / 2, side, side);
+    if (reduced.matches) paint(c, creature.id, 0, 0, side, NIGHT, 1);
+    else perform(c, creature.id, 0, 0, side, NIGHT, age / 1000);
     c.restore();
     const data = generateConstellation(name),
       small = Math.min(1, Math.sqrt(9 / data.stars.length)),
-      points = Poster.fitStars(
-        data.stars,
+      points = Card.clear(
+        Poster.fitStars(
+          data.stars,
+          cx,
+          cy,
+          side * 0.8,
+          side * 0.74,
+          side * 0.08 * small,
+        ),
+        creature,
         cx,
         cy,
-        side * 0.8,
-        side * 0.74,
-        side * 0.08 * small,
+        side,
       );
     c.save();
     c.globalAlpha = fade;
@@ -168,7 +157,8 @@
         ),
       );
     const age = still ? 1e4 : time - shown.at;
-    if (before && age < 260) drawName(c, before, 1e4, 1 - age / 260);
+    if (before && age < 260)
+      drawName(c, before.name, time - before.at, 1 - age / 260);
     drawName(c, shown.name, age, Math.min(1, age / 260));
     if (falling) {
       const p = (time - falling.at) / 1500;
@@ -218,7 +208,7 @@
 
   function showName(name) {
     if (name === shown.name) return;
-    before = shown.name;
+    before = shown;
     shown = { name, at: performance.now() };
     $("stage-name").textContent =
       input.value.trim() || !name
@@ -448,6 +438,7 @@
         face(e.target.querySelector(".front"), 300, { creature });
         small.width = small.height = 240;
         paint(c, creature.id, 120, 120, 236, Card.inkOf(creature), 1);
+        e.target.ready = true;
       }),
     { rootMargin: "400px" },
   );
@@ -472,11 +463,53 @@
       const near = [...$("deck").children].reduce((a, b) =>
         away(b) < away(a) ? b : a,
       );
+      if (matchMedia("(pointer: coarse)").matches) rouse(near);
       $("deck-count").textContent =
         `${list[[...$("deck").children].indexOf(near)].numeral} of XII`;
     },
     { passive: true },
   );
+
+  // Whoever is pointed at, picked, or in the middle on a phone wakes up.
+  let lively = null,
+    woken = 0,
+    stirring = null;
+  function stir(now) {
+    stirring = null;
+    if (!lively || reading.open) return;
+    const creature = list[[...$("deck").children].indexOf(lively)],
+      time = (now - woken) / 1000;
+    if (lively.ready && now - (lively.last || 0) > 30) {
+      lively.last = now;
+      if (
+        lively.querySelector("button").getAttribute("aria-expanded") === "true"
+      ) {
+        const c = lively.querySelector(".reverse canvas").getContext("2d");
+        c.clearRect(0, 0, 240, 240);
+        perform(c, creature.id, 120, 120, 236, Card.inkOf(creature), time);
+      } else face(lively.querySelector(".front"), 300, { creature, time });
+    }
+    stirring = requestAnimationFrame(stir);
+  }
+  function rouse(li) {
+    if (reduced.matches || li === lively) return;
+    if (lively?.ready)
+      face(lively.querySelector(".front"), 300, {
+        creature: list[[...$("deck").children].indexOf(lively)],
+      });
+    lively = li;
+    woken = performance.now();
+    if (li && stirring === null) stirring = requestAnimationFrame(stir);
+  }
+  for (const li of $("deck").children) {
+    li.addEventListener("pointerenter", () => rouse(li));
+    li.addEventListener("focusin", () => rouse(li));
+  }
+  new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) rouse(null);
+    else if (matchMedia("(pointer: coarse)").matches)
+      rouse($("deck").firstElementChild);
+  }).observe($("deck"));
 
   /* ---------- the reading ---------- */
   const reading = $("reading"),
@@ -489,14 +522,18 @@
     recording = false;
 
   const CARD = 420;
+  const pose = [];
+  let born = 0;
   function paintFront(i, progress = 1, note = -1, ink = 1) {
     const name = i ? second : first;
+    pose[i] = [progress, note, ink];
     if (name)
       face(cards[i].querySelector(".front"), CARD, {
         name,
         progress,
         note,
         ink,
+        time: reduced.matches ? 0 : (performance.now() - born) / 1000,
       });
   }
   function paintReadingSky() {
@@ -605,7 +642,8 @@
       });
     }
   }
-  let before2 = 0;
+  let before2 = 0,
+    posed = 0;
   function tick(now) {
     loop = null;
     if (!reading.open) return;
@@ -614,6 +652,14 @@
     before2 = now;
     c.clearRect(0, 0, cw, ch);
     if (acts && !recording) play(now);
+    // Once revealed, the creatures go on breathing, at 30 pictures a second.
+    if (!recording && now - posed > 30) {
+      posed = now;
+      [0, 1].forEach((i) => {
+        if (pose[i]?.[2] && (!acts?.turning.includes(i) || acts.done[i]))
+          paintFront(i, ...pose[i]);
+      });
+    }
     if (second && acts) {
       const p = smooth((now - acts.stars - 1500) / 900);
       if (p > 0) {
@@ -704,6 +750,7 @@
         ink: past,
         stars: past,
         counted: true,
+        done: [true, true],
       });
     }
     if (match) $("match-score").textContent = `${match.score}%`;
@@ -768,6 +815,7 @@
     void reading.offsetWidth;
     if (still) return;
     reading.classList.add("told");
+    if (!joining) born = performance.now() - 1;
     if (joining) {
       const to = cards[0].getBoundingClientRect();
       moving.push(
@@ -1008,6 +1056,7 @@
           name,
           ink: ease((time - 1100) / 700),
           progress: (time - 1700) / 1900,
+          time: Number.isFinite(time) ? time / 1000 : 0,
         });
       c.restore();
     });
@@ -1324,23 +1373,22 @@
   dialWatch.observe(dial);
 
   /* ---------- the owl who was finally asked ---------- */
-  new IntersectionObserver(
-    ([e], watch) => {
-      if (!e.isIntersecting) return;
-      watch.disconnect();
-      const c = $("owl").getContext("2d");
-      paint(
-        c,
-        "owl",
-        380,
-        380,
-        760,
-        { fill: "#1d5b55", line: "#f3dfae", gold: "#ffc14e", dark: "#071420" },
-        1,
-      );
-    },
-    { rootMargin: "600px" },
-  ).observe($("owl"));
+  let watching = false;
+  const owl = $("owl").getContext("2d"),
+    owlInk = { ...NIGHT, fill: "#1d5b55", gold: "#ffc14e" };
+  function perch(now) {
+    owl.clearRect(0, 0, 760, 760);
+    if (reduced.matches) return paint(owl, "owl", 380, 380, 760, owlInk, 1);
+    perform(owl, "owl", 380, 380, 760, owlInk, now / 1000);
+    if (watching && !reading.open) setTimeout(requestAnimationFrame, 30, perch);
+    else watching = false;
+  }
+  new IntersectionObserver(([e]) => {
+    if (e.isIntersecting && !watching) {
+      watching = true;
+      requestAnimationFrame(perch);
+    } else watching = e.isIntersecting;
+  }).observe($("owl"));
 
   /* ---------- the way down ---------- */
   for (const [id, art] of Object.entries(Scene.edges || {})) {
