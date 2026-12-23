@@ -1,0 +1,978 @@
+/* The site as a book: parchment, painted borders, chapters, and a cover. Load last. */
+
+/* ---------- ink on parchment ---------- */
+.page,
+.telling,
+body:not(.home) {
+  color-scheme: light;
+  --text: #2b1712;
+  --bright: #98301a;
+  --muted: #4a2e20;
+  --gold: #98301a;
+  --leaf: #1d4a6c;
+  --line: #b08a52;
+  --blue: #ecd49a;
+  --deep: #2b1712;
+  color: var(--text);
+}
+.page,
+body:not(.home) {
+  background: #efdcae url("images/parchment.webp") center top / 900px;
+}
+:is(button, .button).primary {
+  color: #fff6da;
+}
+:is(.page, .telling, body:not(.home)) :focus-visible {
+  outline-color: #1d4a6c;
+}
+body:not(.home) {
+  box-shadow:
+    inset 60px 0 60px -50px #6b3d1a66,
+    inset -60px 0 60px -50px #6b3d1a66;
+}
+
+/* A page, with its painted border */
+.page {
+  --edge: 104px;
+  position: relative;
+  padding: clamp(74px, 6.4vw, 100px) clamp(64px, 6.4vw, 108px);
+}
+.page::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: var(--edge) solid transparent;
+  border-image: url("images/border.webp") 300 round;
+  pointer-events: none;
+}
+/* Shadow where the page goes down into the binding */
+.page::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.verso {
+  box-shadow:
+    inset -70px 0 60px -46px #4a2410a6,
+    inset 26px 0 26px -20px #6b3d1a59;
+}
+.recto {
+  box-shadow:
+    inset 70px 0 60px -46px #4a2410a6,
+    inset -26px 0 26px -20px #6b3d1a59;
+}
+.spread {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: min(100svh, 980px);
+  border-top: 3px solid #2b1712;
+  background: #2b1712;
+}
+.spread > .page {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+}
+.spread > .verso {
+  justify-items: center;
+}
+.chapter {
+  margin: 0 0 0.35em;
+  color: var(--gold);
+  font: italic 400 1.45rem/1.2 var(--ui);
+}
+.page :is(h2, h3) {
+  outline: none;
+  font-size: clamp(2.3rem, 3.9vw, 3.6rem);
+  margin-bottom: 0.38em;
+}
+.folio {
+  position: absolute;
+  bottom: 40px;
+  left: 50%;
+  translate: -50% 0;
+  color: var(--muted);
+  font: 400 1.1rem/1.3 var(--ui);
+}
+
+/* The first letter, on gold and vines */
+:is(.entry, .document > .lead)::first-letter {
+  float: left;
+  margin: 0.07em 0.16em 0 0;
+  padding: 0.1em 0.2em 0.13em;
+  color: #fff0c4;
+  background: url("images/initial-red.webp") center / 100% 100%;
+  font: 400 3.5em/0.9 var(--display);
+  text-shadow: 0.02em 0.035em 0 #1b0d0a;
+}
+.entry.blue::first-letter {
+  background-image: url("images/initial-blue.webp");
+}
+.entry.green::first-letter {
+  background-image: url("images/initial-green.webp");
+}
+.tail {
+  display: block;
+  width: min(320px, 80%);
+  aspect-ratio: 640 / 150;
+  margin: 26px auto 0;
+  background: url("images/tailpiece.webp") center / contain no-repeat;
+}
+
+/* ---------- the hill, as the first picture in the book ---------- */
+/* The Moon stays clear of the fold. */
+@media (min-width: 861px) {
+  .home #moon {
+    left: 39.4%;
+    width: clamp(88px, 10vw, 156px);
+  }
+}
+.binding {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  border: 14px solid #ecd7a6;
+  outline: 2px solid #2b1712;
+  outline-offset: -17px;
+  box-shadow:
+    inset 0 0 0 3px #2b1712,
+    inset 0 0 0 6px #e6ac3f,
+    inset 0 0 0 8px #2b1712;
+}
+.binding::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(50% - 90px);
+  background: linear-gradient(
+    90deg,
+    #0000,
+    #0003 30%,
+    #0007 49%,
+    #000a 50%,
+    #ffe9b81f 51.5%,
+    #0002 64%,
+    #0000
+  );
+}
+.home .site-header {
+  padding-top: 14px;
+}
+
+/* ---------- ribbons ---------- */
+.site-header {
+  padding-top: 0;
+  align-items: start;
+}
+.site-header .brand {
+  padding-top: 24px;
+}
+.site-header nav {
+  gap: 10px;
+}
+.site-header nav a {
+  --silk: #a83324;
+  padding: 26px 15px 25px;
+  color: #fff0d0;
+  background: linear-gradient(
+    90deg,
+    #0003,
+    #fff2 22%,
+    #0000 50%,
+    #fff1 78%,
+    #0004
+  );
+  background-color: var(--silk);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 13px), 0 100%);
+  transition:
+    padding 0.3s cubic-bezier(0.2, 1.6, 0.4, 1),
+    color 0.2s;
+}
+.site-header nav a:nth-child(2) {
+  --silk: #1d4a6c;
+}
+.site-header nav a:nth-child(3) {
+  --silk: #2c6246;
+}
+.site-header nav a:is(:hover, :focus-visible) {
+  padding-block: 34px 29px;
+  color: #fff;
+  outline: none;
+}
+.site-header nav a:focus-visible {
+  text-decoration: underline 2px;
+}
+
+/* ---------- the bestiary ---------- */
+.bestiary {
+  display: block;
+  overflow: clip;
+}
+#codex {
+  display: grid;
+  touch-action: pan-y;
+}
+.sheet {
+  grid-area: 1 / 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: min(100svh, 980px);
+  visibility: hidden;
+}
+.sheet.on,
+.sheet.under {
+  visibility: visible;
+}
+.sheet .page {
+  display: grid;
+  align-content: center;
+}
+.leaf {
+  z-index: 2;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.verso.leaf {
+  transform-origin: 100% 50%;
+}
+.recto.leaf {
+  transform-origin: 0 50%;
+}
+.lifted .leaf {
+  z-index: 3;
+}
+.sheet .page::after {
+  z-index: 1;
+  opacity: 0;
+  background: linear-gradient(90deg, #2b1208b3, #2b120833 60%, #2b120880);
+}
+.contents {
+  list-style: none;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+.contents button {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  min-height: 0;
+  padding: 5px 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text);
+  font: 400 clamp(1.35rem, 1.7vw, 1.65rem) / 1.3 var(--display);
+}
+.contents button:hover {
+  color: var(--gold);
+  background: none;
+  box-shadow: none;
+  transform: translateX(6px);
+}
+.contents i {
+  flex: 1;
+  border-bottom: 3px dotted #2b171280;
+}
+.contents span:last-child {
+  font-family: var(--ui);
+}
+/* The picture is on its own paper, stuck in. */
+.plate {
+  position: relative;
+  width: min(420px, 100%, (min(100svh, 980px) - 285px) * 0.6);
+  margin: 0 auto;
+  rotate: -1.4deg;
+}
+.plate canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 0.6;
+  border-radius: 5.5% / 3.3%;
+  outline: 9px solid #fbf0cd;
+  outline-offset: -1px;
+  box-shadow: 3px 6px 0 9px #4a241055;
+}
+.page .entry {
+  margin-bottom: 0.9em;
+  color: var(--text);
+  font-size: clamp(1.4rem, 1.9vw, 2.15rem);
+  line-height: 1.32;
+}
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 5px 16px;
+  margin: 0;
+  clear: both;
+}
+.facts {
+  font-size: clamp(1.25rem, 1.5vw, 1.7rem);
+}
+.facts dt {
+  color: var(--gold);
+  font-style: italic;
+}
+.facts dd {
+  margin: 0;
+}
+.chart {
+  position: absolute;
+  right: 13%;
+  bottom: 128px;
+  width: 134px;
+  opacity: 0.85;
+  rotate: 6deg;
+}
+/* Somebody has written in this book. */
+.scrawl {
+  width: calc(100% - 150px);
+  margin: 26px 0 0;
+  color: #1d4a6c;
+  font: italic 400 clamp(1.3rem, 1.6vw, 1.75rem) / 1.25 var(--ui);
+  rotate: -2.5deg;
+}
+#tabs {
+  position: absolute;
+  z-index: 4;
+  right: 0;
+  top: 50%;
+  translate: 0 -50%;
+  display: grid;
+  gap: 5px;
+}
+#tabs button {
+  width: 44px;
+  min-height: 38px;
+  padding: 4px 2px 4px 6px;
+  border: 1.5px solid #2b1712;
+  border-right: 0;
+  border-radius: 5px 0 0 5px;
+  background: var(--field);
+  box-shadow: none;
+  color: #ffe9b8;
+  font-size: 1.02rem;
+  translate: 12px 0;
+  transition: translate 0.25s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+#tabs button:is(:hover, :focus-visible, [aria-current]) {
+  translate: 0;
+  transform: none;
+  box-shadow: none;
+}
+#tabs [aria-current] {
+  color: #2b1712;
+  background: #ffd978;
+}
+.corner {
+  position: absolute;
+  z-index: 4;
+  bottom: 74px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #98301a;
+  font: 400 1.35rem/1.2 var(--display);
+}
+.corner:is(:hover, :active) {
+  background: none;
+  box-shadow: none;
+  transform: none;
+  color: #2b1712;
+}
+.corner:focus-visible {
+  outline-color: #1d4a6c;
+}
+.corner svg {
+  width: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: translate 0.25s;
+}
+#page-back {
+  left: clamp(64px, 6.4vw, 108px);
+}
+#page-on {
+  right: clamp(64px, 6.4vw, 108px);
+}
+#page-back:hover svg {
+  translate: -6px 0;
+}
+#page-on:hover svg {
+  translate: 6px 0;
+}
+
+/* ---------- chapters two and three ---------- */
+.dial-band,
+.ask-band {
+  padding: 0;
+}
+.dial-band .dial-wrap {
+  width: min(100%, 560px);
+}
+.dial-band .verso {
+  padding-inline: clamp(48px, 5vw, 84px);
+}
+#owl {
+  width: min(100%, 440px);
+}
+.ask-band:has(details[open]) #owl {
+  transform: rotate(-7deg);
+}
+.ask-band .recto {
+  align-content: start;
+  padding-top: clamp(100px, 9vw, 140px);
+}
+details {
+  width: 100%;
+}
+summary {
+  font-size: 1.4rem;
+}
+
+/* The argument in the margins: it is met, it is fought, and it is lost. */
+.figure {
+  position: absolute;
+  bottom: 27px;
+  height: 112px;
+  background: center bottom / contain no-repeat;
+}
+.snail-meets,
+.snail-follows {
+  aspect-ratio: 300 / 220;
+  height: 92px;
+  background-image: url("images/margin-snail.webp");
+}
+.knight-meets {
+  aspect-ratio: 440 / 280;
+  background-image: url("images/margin-knight.webp");
+}
+.knight-flees {
+  aspect-ratio: 300 / 280;
+  background-image: url("images/margin-flight.webp");
+}
+/* The snail walks to the left, so the mouse comes from there... */
+.knight-meets,
+.snail-follows {
+  scale: -1 1;
+}
+.snail-meets {
+  right: 22%;
+  scale: -1 1;
+}
+.knight-meets {
+  left: 20%;
+}
+.knight-flees {
+  left: 12%;
+  scale: -1 1;
+}
+.snail-follows {
+  scale: 1 1;
+  left: 24%;
+}
+@supports (animation-timeline: view()) {
+  .figure {
+    animation: advance linear both;
+    animation-timeline: view();
+    animation-range: cover 0% cover 100%;
+  }
+  .snail-meets {
+    --from: -60px;
+    --to: 46px;
+  }
+  .knight-meets {
+    --from: 90px;
+    --to: -40px;
+  }
+  .knight-flees {
+    --from: 190px;
+    --to: -70px;
+  }
+  .snail-follows {
+    --from: 60px;
+    --to: -40px;
+  }
+  @keyframes advance {
+    from {
+      translate: var(--from) 0;
+    }
+    to {
+      translate: var(--to) 0;
+    }
+  }
+}
+
+footer,
+footer.page {
+  background-color: transparent;
+}
+footer.page {
+  background-color: #efdcae;
+  border-top: 3px solid #2b1712;
+  padding-block: 96px 88px;
+}
+footer nav a {
+  color: var(--text);
+}
+
+/* ---------- the reading: a page that opens out from behind the card ---------- */
+.reading {
+  padding: 64px 0 22px;
+  gap: 0;
+}
+.reading:not(.pair) {
+  grid-template-columns: max-content minmax(300px, 540px);
+}
+.reading.pair {
+  grid-template-columns: max-content minmax(300px, 500px);
+  gap: 34px;
+}
+.telling {
+  padding: 26px 40px 22px 50px;
+  background: #efdcae url("images/parchment.webp") center / 900px;
+  border-radius: 2px 7px 7px 2px;
+  box-shadow:
+    inset 60px 0 46px -40px #4a2410a6,
+    inset -22px 0 22px -18px #6b3d1a59,
+    3px 0 0 #d9c08a,
+    4px 0 0 #7a5530,
+    7px 1px 0 #e3cc98,
+    8px 1px 0 #7a5530,
+    11px 2px 0 #d9c08a,
+    12px 2px 0 #7a5530,
+    18px 14px 0 #07142088;
+}
+.reading:not(.pair) #cards {
+  z-index: 1;
+  margin-right: -14px;
+}
+.told .telling {
+  animation: unfold 0.95s cubic-bezier(0.3, 0.1, 0.2, 1) both;
+  transform-origin: 0 50%;
+}
+@keyframes unfold {
+  from {
+    transform: perspective(1800px) rotateY(-96deg);
+    filter: brightness(0.45);
+  }
+}
+.told .telling > * {
+  animation-delay: calc(0.4s + var(--n, 0) * 0.08s);
+}
+.skip .telling > * {
+  animation-delay: 0s;
+}
+.told.skip .telling {
+  animation-duration: 0.3s;
+}
+.telling h2 {
+  font-size: clamp(2rem, 3.2vw, 2.9rem);
+}
+#myth {
+  font-size: clamp(1.35rem, 1.75vw, 1.6rem);
+  line-height: 1.26;
+  margin-bottom: 0.7em;
+}
+#match-score {
+  font-size: clamp(4.6rem, 8vw, 6.6rem);
+}
+#omens {
+  margin-bottom: 14px;
+}
+#omens dt {
+  font-style: italic;
+}
+#tune {
+  min-height: 62px;
+  margin-bottom: 14px;
+  background: #e4c88c;
+  box-shadow: none;
+}
+#tune:hover {
+  background: #ecd49a;
+  box-shadow: none;
+}
+.knob {
+  width: 46px;
+  height: 46px;
+}
+.knob svg {
+  fill: #fff0c4;
+}
+.telling .actions {
+  margin-top: 12px;
+}
+.telling .asides {
+  margin-top: 2px;
+}
+#status:empty {
+  min-height: 0;
+  margin: 0;
+}
+
+/* ---------- every other page ---------- */
+body:not(.home) .site-header {
+  margin-bottom: 26px;
+}
+.scene {
+  width: min(1240px, 100% - max(10vw, 32px));
+  margin: 0 auto;
+  height: min(31.5vw, 420px);
+  background: linear-gradient(#0b2a40, #14485a 60%, #071723);
+  border: 3px solid #2b1712;
+  outline: 3px solid #e6ac3f;
+  box-shadow: 0 0 0 5px #2b1712;
+  view-transition-name: none;
+}
+.stage {
+  mask-image: none;
+}
+.scene .stage {
+  height: 100%;
+}
+.document {
+  padding-top: 44px;
+}
+.document > .lead {
+  color: var(--text);
+}
+.document tbody tr:nth-child(odd) {
+  background: #d9b97a4d;
+}
+.document .poster-image {
+  box-shadow: 9px 11px 0 #4a241055;
+}
+.press {
+  background: #e4c88c;
+}
+#sky-status.wrong {
+  color: #a3230f;
+}
+.studio-page {
+  padding-top: 0;
+}
+
+/* A page of the site turns like a page of the book. */
+::view-transition-old(root) {
+  z-index: 1;
+  mix-blend-mode: normal;
+  transform-origin: 0 50%;
+  animation: turn-away 0.62s cubic-bezier(0.5, 0.05, 0.6, 1) both;
+}
+::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation: come-to-light 0.62s ease-out both;
+}
+@keyframes turn-away {
+  to {
+    transform: perspective(2200px) rotateY(-94deg);
+    filter: brightness(0.6);
+  }
+}
+@keyframes come-to-light {
+  from {
+    filter: brightness(0.55);
+  }
+}
+
+/* ---------- the cover ---------- */
+#cover {
+  display: none;
+}
+:is(.covered, .opening) #cover {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  cursor: pointer;
+  background: radial-gradient(#173a4c, #0b2033 55%, #050d16);
+  /* If the script never comes, the book opens by itself. */
+  animation: give-up 0.6s 11s forwards;
+}
+@keyframes give-up {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+.covered {
+  overflow: hidden;
+}
+/* The show on the hill waits until it can be seen. */
+.covered .hero :is(.land, .land *, #moon, #moon *) {
+  animation-play-state: paused !important;
+}
+.tome {
+  position: relative;
+  height: min(86svh, 118vw);
+  aspect-ratio: 1040 / 1440;
+}
+.flyleaf,
+.board,
+.board i {
+  position: absolute;
+  inset: 0;
+}
+.flyleaf {
+  inset: 1.4% 1.6% 1.4% 0;
+  display: grid;
+  align-content: center;
+  text-align: center;
+  background: #efdcae url("images/parchment.webp") center / 900px;
+  border-radius: 0 6px 6px 0;
+  box-shadow:
+    inset 60px 0 60px -40px #4a2410cc,
+    3px 2px 0 #d9c08a,
+    5px 3px 0 #7a5530,
+    8px 5px 0 #e3cc98,
+    10px 6px 0 #7a5530,
+    0 30px 60px #000a;
+}
+.flyleaf p {
+  margin: 0;
+  color: #2b1712;
+  font: 400 calc(min(86svh, 118vw) * 0.046) / 1.35 var(--display);
+}
+.flyleaf .yours {
+  margin-top: 0.8em;
+  color: #98301a;
+}
+.board {
+  transform-origin: 0 50%;
+  transform-style: preserve-3d;
+}
+.tome {
+  perspective: 2400px;
+}
+.board i {
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  border-radius: 3px 9px 9px 3px;
+}
+.outside {
+  background: #5d1a1d url("images/book-cover.webp") center / 100% 100%;
+  box-shadow: 0 0 0 2px #1d060a;
+}
+.inside {
+  transform: rotateY(180deg);
+  background:
+    linear-gradient(270deg, #0008, #0000 20%),
+    radial-gradient(circle at 50% 0, #2f7a74 34%, #0b2a40 35% 44%, #0000 45%) 0
+      0 / 46px 46px,
+    radial-gradient(circle at 50% 0, #cf8a34 34%, #0b2a40 35% 44%, #1d4a6c 45%)
+      23px 23px / 46px 46px;
+  outline: 16px solid #5d1a1d;
+  outline-offset: -16px;
+}
+
+/* ---------- smaller screens ---------- */
+@media (max-width: 1180px) {
+  .reading,
+  .reading:not(.pair),
+  .reading.pair {
+    grid-template-columns: minmax(0, 620px);
+    gap: 26px;
+  }
+  .reading:not(.pair) #cards {
+    margin: 0;
+  }
+  .telling {
+    padding: 34px 34px 28px;
+    border-radius: 6px;
+    box-shadow:
+      inset 0 40px 40px -34px #4a2410a6,
+      0 3px 0 #d9c08a,
+      0 4px 0 #7a5530,
+      1px 7px 0 #e3cc98,
+      1px 8px 0 #7a5530;
+  }
+  .told .telling {
+    transform-origin: 50% 0;
+    animation-name: unfold-down;
+  }
+  @keyframes unfold-down {
+    from {
+      transform: perspective(1500px) rotateX(-92deg);
+      filter: brightness(0.45);
+    }
+  }
+}
+@media (max-width: 1100px), (max-height: 760px) {
+  .chart {
+    display: none;
+  }
+  .scrawl {
+    width: 100%;
+  }
+}
+@media (max-width: 860px) {
+  .page {
+    --edge: 66px;
+    padding: 62px 38px;
+    background-size: 600px;
+  }
+  .page::before {
+    inset: 2px;
+  }
+  .folio {
+    bottom: 24px;
+  }
+  .spread,
+  .sheet {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .spread > .page:first-child {
+    padding-bottom: 96px;
+  }
+  .sheet {
+    align-content: start;
+    background: #efdcae url("images/parchment.webp") center top / 600px;
+    transform-origin: 0 50%;
+  }
+  .sheet.over {
+    z-index: 3;
+  }
+  .sheet .page {
+    align-content: start;
+    background: none;
+    box-shadow: none;
+  }
+  /* A creature is one page here, so one border goes round all of it. */
+  .sheet .page::before,
+  .sheet .verso .folio {
+    display: none;
+  }
+  .sheet::before {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    border: 66px solid transparent;
+    border-image: url("images/border.webp") 300 round;
+    pointer-events: none;
+  }
+  .sheet {
+    position: relative;
+  }
+  .sheet .verso {
+    padding-bottom: 14px;
+  }
+  .sheet .recto {
+    padding-top: 14px;
+    padding-bottom: 122px;
+  }
+  .plate {
+    width: min(216px, 66%);
+  }
+  .plate canvas {
+    outline-width: 6px;
+    box-shadow: 2px 4px 0 6px #4a241055;
+  }
+  .page .entry {
+    font-size: 1.3rem;
+  }
+  .page :is(h2, h3) {
+    font-size: 2.2rem;
+  }
+  .facts {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .facts dd {
+    margin-bottom: 8px;
+  }
+  #tabs {
+    display: none;
+  }
+  .corner {
+    bottom: 48px;
+    font-size: 1.15rem;
+  }
+  #page-back {
+    left: 38px;
+  }
+  #page-on {
+    right: 38px;
+  }
+  .figure {
+    height: 54px;
+    bottom: 16px;
+  }
+  .snail-meets,
+  .snail-follows {
+    height: 48px;
+  }
+  .dial-band .verso {
+    padding: 60px 26px 90px;
+  }
+  .ask-band .recto {
+    padding-top: 62px;
+  }
+  .page.recto {
+    padding-bottom: 100px;
+  }
+  #owl {
+    max-width: 230px;
+  }
+  summary {
+    font-size: 1.3rem;
+  }
+  .binding {
+    border-width: 7px;
+    outline-offset: -10px;
+    box-shadow:
+      inset 0 0 0 2px #2b1712,
+      inset 0 0 0 4px #e6ac3f,
+      inset 0 0 0 5px #2b1712;
+  }
+  .binding::before {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .site-header .brand {
+    font-size: 1rem;
+    padding-top: 21px;
+  }
+  .site-header nav {
+    gap: 4px;
+  }
+  .site-header nav a {
+    padding: 20px 7px 22px;
+    font-size: 0.95rem;
+    white-space: nowrap;
+  }
+  .home .site-header {
+    padding-top: 7px;
+  }
+  .scene {
+    height: 56vw;
+  }
+  .figure {
+    height: 62px;
+  }
+  .telling {
+    padding: 28px 22px 24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

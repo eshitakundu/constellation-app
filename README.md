@@ -14,6 +14,7 @@ Every name has its own constellation, one of twelve creatures, a small myth, and
 
 ## What is here
 
+- **The book:** a leather cover opens on the hill. Turn the pages of the bestiary to meet all twelve creatures. Watch the margins.
 - **The hill:** a night scene with tonight's real Moon phase. Click the sky, the Moon, the fox, or the snail. Turn the star dial to wind the night on.
 - **The cards:** the same name always gives the same card. Save it as a picture or a 7 second video, share it, or invite someone to add theirs.
 - **The tune:** each letter of a name is a note on a music box. Two names play a duet.
@@ -43,11 +44,11 @@ There is nothing to install or build. [DEPLOYMENT.md](DEPLOYMENT.md) covers Clou
 
 ```text
 frontend/
-  index.html, home.js   The hill, the deck, and the card reading
+  index.html, home.js   The hill, and the card reading
   scene.js, scene.css   The engraved hill and its moving sky
   creatures.js          Twelve creatures, their myths, their constellations, and who gets which
   cast.js               How each creature is coloured, and which parts of it move
-  burrow.js             The hill in cross-section, and the snail on its way through
+  book.js, book.css     The cover, the bestiary, parchment, and painted borders
   card.js               Draws a card, front and back
   constellation.js      Letters to stars
   compatibility.js      Scores and lines for two names
