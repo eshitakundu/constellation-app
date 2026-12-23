@@ -263,7 +263,9 @@
   /* The poster changes in one of two ways. A new design or colour fades in while
      the frame swings on its nail. A new night turns the sky until it gets there. */
   let shown = null,
-    turning = 0;
+    turning = 0,
+    fading = null,
+    swing = null;
   const paint = (values) =>
     drawPoster(preview.getContext("2d"), preview.width, preview.height, values);
   function show(values) {
@@ -274,17 +276,38 @@
     shown = { look, at: night?.at, place: night?.place };
     if (!before || still.matches) return paint(values);
     if (before.look !== look) {
-      ghost.width = preview.width;
-      ghost.height = preview.height;
-      ghost.getContext("2d").drawImage(preview, 0, 0);
-      ghost.animate([{ opacity: 1 }, { opacity: 0 }], {
-        duration: 480,
+      // Whatever is on the wall now, even halfway through a change, fades out.
+      const held = document.createElement("canvas"),
+        c = held.getContext("2d"),
+        part = Number(getComputedStyle(ghost).opacity);
+      held.width = preview.width;
+      held.height = preview.height;
+      c.drawImage(preview, 0, 0);
+      if (fading?.playState === "running") {
+        c.globalAlpha = part;
+        c.drawImage(ghost, 0, 0, held.width, held.height);
+      }
+      ghost.width = held.width;
+      ghost.height = held.height;
+      ghost.getContext("2d").drawImage(held, 0, 0);
+      fading?.cancel();
+      fading = ghost.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: 420,
         easing: "ease-in-out",
-        fill: "forwards",
       });
-      $("hang").animate(
-        [0, 1.5, -1, 0.5, 0].map((a) => ({ transform: `rotate(${a}deg)` })),
-        { duration: 1300, easing: "ease-in-out" },
+      // The frame is knocked at the same moment, and swings from where it is.
+      const from = getComputedStyle($("hang")).transform;
+      swing?.cancel();
+      swing = $("hang").animate(
+        [
+          { transform: from === "none" ? "rotate(0deg)" : from, offset: 0 },
+          { transform: "rotate(1.6deg)", offset: 0.14 },
+          { transform: "rotate(-1deg)", offset: 0.38 },
+          { transform: "rotate(0.5deg)", offset: 0.64 },
+          { transform: "rotate(-0.2deg)", offset: 0.84 },
+          { transform: "rotate(0deg)", offset: 1 },
+        ].map((k) => ({ ...k, easing: "ease-in-out" })),
+        { duration: 1100 },
       );
       return paint(values);
     }

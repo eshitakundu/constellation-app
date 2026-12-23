@@ -225,7 +225,8 @@
       root.Creatures.constellate(c, name, cx, cy, w * 0.92, {
         progress,
         note,
-        labels: true,
+        // Too small to read is only clutter.
+        labels: w / (root.devicePixelRatio || 1) > 250,
         font: body,
         id: creature.id,
       });

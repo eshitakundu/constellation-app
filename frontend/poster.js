@@ -871,7 +871,7 @@
       const y0 = start(),
         base = y0 + artHeight,
         rise = Math.min(wide * 0.3, artHeight * 0.36),
-        cy = y0 + artHeight * 0.55;
+        cy = y0 + artHeight * (first && second ? 0.53 : 0.55);
       const arch = (grow) => {
         const l = cx - wide / 2 - grow,
           r = cx + wide / 2 + grow;
@@ -933,8 +933,8 @@
       const people = [first, second].filter(Boolean),
         pair = people.length === 2,
         side = Math.min(
-          wide * (pair ? 0.6 : 0.94),
-          artHeight * (pair ? 0.62 : 0.9),
+          wide * (pair ? 0.54 : 0.94),
+          artHeight * (pair ? 0.55 : 0.9),
         ),
         dx = Math.min(wide * 0.225, side * 0.42),
         dy = Math.min(artHeight * 0.16, side * 0.28);

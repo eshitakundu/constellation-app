@@ -20,7 +20,7 @@
     falling = null,
     bursts = [],
     planted = [],
-    shown = { name: "", at: 0 },
+    shown = { name: "", at: 0, inked: 0, alpha: 0 },
     before = null,
     heroVisible = true,
     frame = null;
@@ -64,7 +64,8 @@
     dark: "#071c2c",
     coat: true,
   };
-  function drawName(c, name, age, fade) {
+  function drawName(c, { name, at, inked }, time, fade) {
+    const age = time - at;
     if (!name || !box.w) return;
     const cx = box.x + box.w / 2,
       cy = box.y + box.h / 2,
@@ -82,7 +83,9 @@
     c.globalAlpha = fade;
     // The thread runs through the animal as soon as it is named.
     Creatures.constellate(c, name, cx, cy, side, {
-      progress: reduced.matches ? 1 : Math.min(1, age / 900),
+      progress: reduced.matches
+        ? 1
+        : Math.max(0, Math.min(1, (time - inked) / 900)),
     });
     c.restore();
   }
@@ -95,7 +98,15 @@
       stale = false;
       const a = stage.getBoundingClientRect(),
         b = sky.getBoundingClientRect();
-      box = { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height };
+
+      // The hill leans in while a card is read, and that must not be measured.
+      const zoom = b.width / sky.offsetWidth || 1;
+      box = {
+        x: (a.left - b.left) / zoom,
+        y: (a.top - b.top) / zoom,
+        w: a.width / zoom,
+        h: a.height / zoom,
+      };
     }
     const still = reduced.matches,
       t = still ? 0 : time;
@@ -107,17 +118,13 @@
           spark(p.x * cw, p.y * ch, 7 + Math.sin(t / 700 + p.x * 40) * 2),
         ),
       );
-    const age = still ? 1e4 : time - shown.at;
-    // One leaves before the next arrives.
-    if (before && age < 240)
-      drawName(c, before.name, time - before.at, 1 - age / 240);
-    if (age >= 240 || !before)
-      drawName(
-        c,
-        shown.name,
-        before ? age - 240 : age,
-        Math.min(1, (before ? age - 240 : age) / 260),
-      );
+    // One leaves, from however solid it had become, before the next arrives.
+    if (before && !still && time < before.out + 160)
+      drawName(c, before, time, before.alpha * (1 - (time - before.out) / 160));
+    else before = null;
+    const p = still ? 1 : Math.max(0, Math.min(1, (time - shown.at) / 260));
+    shown.alpha = 1 - (1 - p) ** 2;
+    if (p) drawName(c, shown, time, shown.alpha);
     if (falling) {
       const p = (time - falling.at) / 1500;
       if (p > 1) falling = null;
@@ -164,27 +171,34 @@
     if (frame === null && heroVisible) frame = requestAnimationFrame(draw);
   };
 
-  let naming = 0;
+  let naming = 0,
+    typing = 0;
   function showName(name) {
-    if (name === shown.name) {
-      // The very name on show has been typed.
-      if (name && input.value.trim())
-        $("stage-name").textContent = `${name}, the ${creatureFor(name).name}`;
-      return;
-    }
-    before = shown;
-    shown = { name, at: performance.now() };
-    const who = name && `${name}, the ${creatureFor(name).name}`;
-    // The caption changes with the creature, not before it.
+    clearTimeout(typing);
     clearTimeout(naming);
+    const now = performance.now(),
+      creature = creatureFor(name);
+    let wait = 0;
+    if (name !== shown.name) {
+      const same = creatureFor(shown.name)?.id === creature.id;
+      if (same)
+        // The animal stays where it is. Only its stars are drawn again.
+        shown = { ...shown, name, inked: now };
+      else {
+        if (shown.alpha > 0.02 && !reduced.matches)
+          before = { ...shown, out: now };
+        wait = before ? Math.max(0, before.out + 160 - now) : 0;
+        shown = { name, at: now + wait, inked: now + wait, alpha: 0 };
+      }
+    }
+    // The caption changes with the creature, not before it.
+    const who = `${name}, the ${creature.name}`;
     naming = setTimeout(
       () =>
-        ($("stage-name").textContent = !name
-          ? ""
-          : input.value.trim()
-            ? who
-            : `This one is ${who}`),
-      before.name && !reduced.matches ? 240 : 0,
+        ($("stage-name").textContent = input.value.trim()
+          ? who
+          : `This one is ${who}`),
+      wait,
     );
     wake();
   }
@@ -203,20 +217,37 @@
   }, 5200);
   input.addEventListener("input", () => {
     $("entry-status").textContent = "";
-    showName(clean(input.value) || guests[guest % guests.length]);
+    const name = clean(input.value);
+    // The creature waits for a pause, so that a quick typist does not set off a stampede.
+    if (name) {
+      clearTimeout(naming);
+      $("stage-name").textContent = name;
+    }
+    clearTimeout(typing);
+    typing = setTimeout(
+      () => showName(name || guests[guest % guests.length]),
+      180,
+    );
   });
 
   /* ---------- small surprises ---------- */
   let hush = 0;
   // Said beside whoever is speaking, and kept on the page.
   function whisper(text, x = w / 2, y = h * 0.9) {
-    $("whisper").textContent = text;
-    const wide = $("whisper").offsetWidth / 2 + 14;
-    $("whisper").style.left = `${Math.max(wide, Math.min(w - wide, x))}px`;
-    $("whisper").style.top = `${Math.max(70, Math.min(h - 80, y - 66))}px`;
-    $("whisper").classList.add("on");
+    const note = $("whisper"),
+      say = () => {
+        note.textContent = text;
+        const wide = note.offsetWidth / 2 + 14;
+        note.style.left = `${Math.max(wide, Math.min(w - wide, x))}px`;
+        note.style.top = `${Math.max(70, Math.min(h - 80, y - 66))}px`;
+        note.classList.add("on");
+        hush = setTimeout(() => note.classList.remove("on"), 5200);
+      };
     clearTimeout(hush);
-    hush = setTimeout(() => $("whisper").classList.remove("on"), 5200);
+    // One note goes before the next is put up somewhere else.
+    if (!note.classList.contains("on") || reduced.matches) return say();
+    note.classList.remove("on");
+    hush = setTimeout(say, 140);
   }
   (function fall() {
     setTimeout(
@@ -429,6 +460,10 @@
       for (const other of $("deck").querySelectorAll("button")) {
         const mine = open && other === button,
           name = list[[...$("deck").children].indexOf(other.parentNode)];
+        if (!mine && other.getAttribute("aria-expanded") === "true") {
+          other.classList.add("closing");
+          setTimeout(() => other.classList.remove("closing"), 700);
+        }
         other.setAttribute("aria-expanded", String(mine));
         other.setAttribute(
           "aria-label",
@@ -684,7 +719,7 @@
       });
     }
     if (second && acts) {
-      const p = smooth((now - acts.stars - 500) / 900);
+      const p = smooth((now - acts.stars - acts.tie + 950) / 900);
       if (p > 0) {
         const [ax, ay] = starOnPage(0, true),
           [bx, by] = starOnPage(1, false),
@@ -788,14 +823,37 @@
       }
     }
     // The thread is tied, then the number lands.
-    if (match && !acts.counted && now > acts.stars + 1500) {
+    if (now > acts.stars + (match ? acts.tie : 0)) unveil(true);
+    if (match && !acts.counted && now > acts.stars + acts.tie + 50) {
       acts.counted = true;
       burst(0, 22);
       burst(1, 22);
     }
   }
-  let moving = [];
+  // Nothing beside the card can be seen, clicked or reached until it is told.
+  const telling = document.querySelector(".telling");
+  function unveil(told) {
+    if (!telling.inert) return;
+    telling.inert = false;
+    reading.classList.toggle("told", told);
+    if ([document.body, reading].includes(document.activeElement))
+      $("reading-title").focus({ preventScroll: true });
+    if (!told || !match) return;
+    const { score } = match,
+      from = performance.now();
+    (function count(now) {
+      if (telling.inert || match?.score !== score) return;
+      const p = skipped ? 1 : Math.min(1, Math.max(0, (now - from) / 700));
+      $("match-score").textContent =
+        `${Math.round(score * (1 - (1 - p) ** 3))}%`;
+      if (p < 1) requestAnimationFrame(count);
+    })(from);
+  }
+  let moving = [],
+    skipped = false;
   function finish() {
+    skipped = true;
+    unveil(true);
     moving.forEach((a) => a.finish());
     moving = [];
     reading.classList.add("skip");
@@ -817,15 +875,54 @@
     one = clean(one);
     two = clean(two);
     if (!one) return;
+    clearTimeout(leaving);
+    leaving = 0;
+    reading.classList.remove("leaving");
+    const mine = ++token,
+      still = reduced.matches;
     // Someone joining a card that is already up: only their card is dealt.
     const joining = reading.open && one === first && Boolean(two),
-      from = cards[0].getBoundingClientRect(),
       typed = (
         reading.open ? $("partner-input") : input
       ).getBoundingClientRect();
+    if (joining && !still) {
+      if (acts) finish();
+      stopTune();
+      // The page is cleared first, and whoever was second takes their card away.
+      const out = [
+        telling.animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: 180,
+          easing: "ease-in",
+          fill: "forwards",
+        }),
+      ];
+      if (second)
+        out.push(
+          cards[1].animate(
+            [
+              { transform: "none" },
+              {
+                transform: `translateY(${innerHeight * 0.95}px) rotate(12deg)`,
+              },
+            ],
+            {
+              duration: 300,
+              easing: "cubic-bezier(.5,0,.9,.4)",
+              fill: "forwards",
+            },
+          ),
+        );
+      await Promise.allSettled(out.map((a) => a.finished));
+      telling.inert = true;
+      out.forEach((a) => a.cancel());
+      if (mine !== token || !reading.open) return;
+    }
+    const from = cards[0].getBoundingClientRect(),
+      wide = cards[0].offsetWidth,
+      leant = getComputedStyle(cards[0]).rotate;
     [first, second] = [one, two];
     match = second ? getCompatibility(first, second) : null;
-    const mine = ++token;
+    skipped = false;
     stopTune();
     moving.forEach((a) => a.cancel());
     moving = [];
@@ -854,15 +951,15 @@
           );
     });
     document.body.classList.add("result-open");
-    reading.classList.remove("told", "skip", "leaving");
+    reading.classList.remove("told", "skip");
+    telling.inert = !still;
     if (!reading.open) reading.showModal();
     reading.scrollTop = 0;
-    $("reading-title").focus({ preventScroll: true });
+    (still ? $("reading-title") : reading).focus({ preventScroll: true });
     paintReadingSky();
-    await fonts;
+    await Promise.race([fonts, new Promise((go) => setTimeout(go, 900))]);
     if (mine !== token) return;
-    const still = reduced.matches,
-      turning = second ? (joining ? [1] : [0, 1]) : [0];
+    const turning = second ? (joining ? [1] : [0, 1]) : [0];
     cards.forEach((card, i) => {
       face(card.querySelector(".reverse"), CARD);
       paintFront(
@@ -874,7 +971,6 @@
     });
     void reading.offsetWidth;
     if (still) return;
-    reading.classList.add("told");
     if (!joining) born = performance.now() - 1;
     if (joining) {
       const to = cards[0].getBoundingClientRect();
@@ -882,32 +978,32 @@
         cards[0].animate(
           [
             {
-              transform: `translate(${from.left + from.width / 2 - to.left - to.width / 2}px, ${from.top + from.height / 2 - to.top - to.height / 2}px) scale(${from.width / to.width})`,
+              transform: `translate(${from.left + from.width / 2 - to.left - to.width / 2}px, ${from.top + from.height / 2 - to.top - to.height / 2}px) scale(${wide / cards[0].offsetWidth})`,
+              rotate: leant === "none" ? "0deg" : leant,
             },
-            { transform: "none" },
+            { transform: "none", rotate: getComputedStyle(cards[0]).rotate },
           ],
           { duration: 800, easing: "cubic-bezier(.3,0,.1,1)" },
         ),
       );
     }
     // Time for the letters to arrive before anything turns
-    const hold = 760,
+    const hold = joining ? 420 : 760,
+      spin = joining ? 1500 : 2180,
       start = performance.now() + hold,
       longest = Math.max(first.length, second.length);
     acts = {
       turning,
-      edge: start + 1420,
-      ink: start + 1750,
-      stars: start + 2350,
+      edge: start + spin * 0.65,
+      ink: start + spin * 0.8,
+      stars: start + spin + 170,
       length: Math.min(2800, 900 + longest * 170),
+      // When the thread is tied and the number lands
+      tie: joining ? 900 : 1450,
       flashed: [],
       done: [],
       counted: false,
     };
-    reading.style.setProperty(
-      "--from",
-      `${(acts.stars - performance.now()) / 1000 + (match ? 1.45 : 0)}s`,
-    );
     for (const i of turning) {
       const letters = Array.from([first, second][i])
         .filter((l) => l.trim())
@@ -945,8 +1041,7 @@
         );
     }
     for (const i of turning) {
-      const delay = i * (joining ? 0 : 220);
-      if (joining) for (const k of ["edge", "ink", "stars"]) acts[k] -= 220;
+      const delay = i * 220;
       // Dealt from below, a breath, then a slow turn
       moving.push(
         cards[i].animate(
@@ -978,7 +1073,7 @@
             },
             { transform: "rotateY(0) scale(1)", offset: 1 },
           ],
-          { duration: 2180, delay: delay + hold, fill: "backwards" },
+          { duration: spin, delay: delay + hold, fill: "backwards" },
         ),
       );
     }
@@ -988,13 +1083,17 @@
   $("cards").addEventListener("click", () => {
     if (acts && performance.now() < acts.stars + acts.length) finish();
   });
+  let leaving = 0;
   function leave() {
     if (reduced.matches) return reading.close();
+    if (leaving) return;
     reading.classList.add("leaving");
-    setTimeout(() => reading.close(), 260);
+    leaving = setTimeout(() => reading.close(), 250);
   }
   reading.addEventListener("close", () => {
     token++;
+    clearTimeout(leaving);
+    leaving = 0;
     acts = null;
     reading.classList.remove("leaving");
     stopTune();
@@ -1005,10 +1104,10 @@
     wake();
     input.focus({ preventScroll: true });
   });
-  reading.addEventListener(
-    "cancel",
-    (event) => recording && event.preventDefault(),
-  );
+  reading.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    if (!recording) leave();
+  });
   $("back").addEventListener("click", leave);
   $("constellation-form").addEventListener("submit", (event) => {
     event.preventDefault();
@@ -1064,7 +1163,12 @@
   }
   function stopTune() {
     playing++;
-    audio?.close();
+    if (audio) {
+      // Let go of the note gently, so that it does not click.
+      const old = audio;
+      old.level?.gain.setTargetAtTime(0, old.currentTime, 0.025);
+      setTimeout(() => old.close(), 160);
+    }
     audio = null;
     $("tune").classList.remove("on");
     nameTune();
@@ -1088,12 +1192,14 @@
     const out = audio.createGain(),
       echo = audio.createDelay(1),
       wet = audio.createGain();
+    audio.level = audio.createGain();
+    audio.level.connect(audio.destination);
     out.gain.value = 0.22;
     echo.delayTime.value = 0.33;
     wet.gain.value = 0.32;
-    out.connect(audio.destination);
+    out.connect(audio.level);
     out.connect(echo).connect(wet).connect(echo);
-    wet.connect(audio.destination);
+    wet.connect(audio.level);
     const begin = audio.currentTime + 0.08,
       notes = melody();
     for (const n of notes) {
@@ -1426,18 +1532,23 @@
           };
         let grip = null,
           spin = 0,
+          last = 0,
           gliding = 0;
-        const glide = () => {
-          spin *= 0.94;
-          slider.value = clamp(Number(slider.value) + spin);
+        // Hours a millisecond, dying away, and never more than an hour and a half
+        const glide = (now) => {
+          const dt = Math.min(50, Math.max(0, now - last));
+          last = now;
+          slider.value = clamp(Number(slider.value) + spin * dt);
+          spin *= Math.exp(-dt / 260);
           turn();
-          gliding = Math.abs(spin) > 0.004 ? requestAnimationFrame(glide) : 0;
+          gliding = Math.abs(spin) > 0.00012 ? requestAnimationFrame(glide) : 0;
         };
         dial.addEventListener("pointerdown", (event) => {
           cancelAnimationFrame(gliding);
           gliding = spin = 0;
           opening = false;
           grip = angleOf(event);
+          last = performance.now();
           dial.setPointerCapture(event.pointerId);
         });
         dial.addEventListener("pointermove", (event) => {
@@ -1448,7 +1559,9 @@
           if (moved < -Math.PI) moved += TAU;
           grip = now;
           const hours = (way * moved * 24) / TAU;
-          spin = spin * 0.5 + hours * 0.5;
+          const time = performance.now();
+          spin = spin * 0.5 + (hours / Math.max(8, time - last)) * 0.5;
+          last = time;
           slider.value = clamp(Number(slider.value) + hours);
           ask();
         });
@@ -1456,7 +1569,12 @@
           dial.addEventListener(type, () => {
             if (grip === null) return;
             grip = null;
-            if (!reduced.matches) glide();
+            // Held still and then let go, it stays where it was put.
+            const now = performance.now();
+            if (reduced.matches || now - last > 80) return;
+            spin = Math.max(-0.0058, Math.min(0.0058, spin));
+            last = now;
+            glide(now);
           }),
         );
         // The first time it is seen, the night winds on to now.
