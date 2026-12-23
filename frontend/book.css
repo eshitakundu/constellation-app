@@ -113,7 +113,8 @@ body:not(.home) {
 .entry.green::first-letter {
   background-image: url("images/initial-green.webp");
 }
-.tail {
+
+.tailpiece {
   display: block;
   width: min(320px, 80%);
   aspect-ratio: 640 / 150;
@@ -228,6 +229,7 @@ body:not(.home) {
 .sheet .page {
   display: grid;
   align-content: center;
+  padding-bottom: max(126px, 6.5rem);
 }
 .leaf {
   z-index: 2;
@@ -345,16 +347,17 @@ body:not(.home) {
   gap: 5px;
 }
 #tabs button {
-  width: 44px;
+  /* The last 12px are tucked under the edge of the page. */
+  width: 56px;
   min-height: 38px;
-  padding: 4px 2px 4px 6px;
+  padding: 4px 15px 4px 3px;
   border: 1.5px solid #2b1712;
   border-right: 0;
   border-radius: 5px 0 0 5px;
   background: var(--field);
   box-shadow: none;
   color: #ffe9b8;
-  font-size: 1.02rem;
+  font-size: 1rem;
   translate: 12px 0;
   transition: translate 0.25s cubic-bezier(0.2, 1.5, 0.4, 1);
 }
@@ -367,7 +370,30 @@ body:not(.home) {
   color: #2b1712;
   background: #ffd978;
 }
+#tabs .index {
+  display: none;
+}
+/* A ribbon, for a creature that somebody here belongs to */
+#tabs .signed::before {
+  content: "";
+  position: absolute;
+  right: 100%;
+  top: 25%;
+  width: 20px;
+  height: 50%;
+  background: #b8432a;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 40% 50%);
+}
+.scrawl.visitor {
+  margin-top: 10px;
+  rotate: 1.2deg;
+  overflow-wrap: anywhere;
+}
+.turning .corner {
+  opacity: 0;
+}
 .corner {
+  transition: opacity 0.16s;
   position: absolute;
   z-index: 4;
   bottom: 74px;
@@ -597,12 +623,9 @@ footer nav a {
 #tune {
   min-height: 62px;
   margin-bottom: 14px;
-  background: #e4c88c;
-  box-shadow: none;
-}
-#tune:hover {
-  background: #ecd49a;
-  box-shadow: none;
+  padding-left: 10px;
+  border-image: var(--plate-tan) 20 fill / 20px;
+  background: none;
 }
 .knob {
   width: 46px;
@@ -811,7 +834,7 @@ body:not(.home) .site-header {
     }
   }
 }
-@media (max-width: 1100px), (max-height: 760px) {
+@media (max-width: 1100px), (max-height: 819px) {
   .chart {
     display: none;
   }
@@ -873,7 +896,7 @@ body:not(.home) .site-header {
   }
   .sheet .recto {
     padding-top: 14px;
-    padding-bottom: 122px;
+    padding-bottom: 132px;
   }
   .plate {
     width: min(216px, 66%);
@@ -895,8 +918,41 @@ body:not(.home) .site-header {
   .facts dd {
     margin-bottom: 8px;
   }
+  .bestiary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
   #tabs {
-    display: none;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    order: -1;
+    translate: none;
+    display: flex;
+    gap: 4px;
+    padding: 0 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    background: #2b1712;
+  }
+  #tabs button {
+    flex: 0 0 46px;
+    min-height: 44px;
+    padding: 4px;
+    border: 0;
+    border-radius: 0 0 5px 5px;
+    translate: 0 -6px;
+  }
+  #tabs .index {
+    display: block;
+    flex-basis: 96px;
+    background: #7a4a1c;
+  }
+  #tabs .signed::before {
+    inset: auto 14px -4px;
+    width: auto;
+    height: 12px;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 50%, 0 100%);
   }
   .corner {
     bottom: 48px;
@@ -922,7 +978,7 @@ body:not(.home) .site-header {
   .ask-band .recto {
     padding-top: 62px;
   }
-  .page.recto {
+  .spread > .page.recto {
     padding-bottom: 100px;
   }
   #owl {
@@ -974,5 +1030,532 @@ body:not(.home) .site-header {
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation: none !important;
+  }
+}
+
+/* ---------- a bedtime story ---------- */
+.picture {
+  display: block;
+  width: min(100%, 560px);
+  aspect-ratio: 1;
+  margin: 0 auto;
+}
+#bedtime-form {
+  display: grid;
+  gap: 6px;
+  width: min(100%, 440px);
+  clear: both;
+}
+#bedtime-form label {
+  margin-top: 6px;
+}
+#bedtime-form button {
+  justify-self: start;
+  margin-top: 14px;
+}
+#bedtime-said {
+  min-height: 1.5em;
+  margin: 4px 0 0;
+}
+#bedtime {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 16px;
+}
+#bedtime + #tune {
+  margin-top: 12px;
+}
+#bedtime svg {
+  width: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+#tale {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden auto;
+  background: radial-gradient(#12384c, #06121f 75%);
+  /* A leaf standing up is taller than the book. */
+  scrollbar-width: none;
+}
+#tale[open] {
+  display: grid;
+  place-items: center;
+}
+#tale::backdrop {
+  background: #06121f;
+}
+#tale-book {
+  position: relative;
+  display: grid;
+  width: min(1320px, 100vw - 72px, (100dvh - 104px) * 1.72);
+  margin-top: 26px;
+  border-radius: 8px;
+  background: #2b1712;
+  box-shadow:
+    0 0 0 9px #7c241c,
+    0 0 0 11px #2b1712,
+    0 26px 60px 12px #02060ccc;
+}
+#tale .sheet {
+  min-height: min(760px, 100dvh - 104px);
+}
+#tale .page {
+  padding: 62px clamp(44px, 4.6vw, 76px) 84px;
+}
+#tale .verso {
+  padding-block: 40px;
+}
+#tale .page:not(:has(.picture))::before,
+#tale .page::before {
+  --edge: 74px;
+}
+#tale .picture {
+  width: min(100%, 100dvh - 214px);
+}
+#tale .entry {
+  outline: none;
+  margin: 0;
+  font-size: clamp(1.45rem, 2.15vw, 2.05rem);
+  line-height: 1.42;
+  overflow-wrap: anywhere;
+}
+/* Only the first page has a painted letter. */
+#tale .sheet:not(:nth-of-type(2)) .entry::first-letter {
+  all: unset;
+}
+#tale .folio {
+  bottom: 44px;
+}
+#tale-front,
+#tale-end .verso {
+  text-align: center;
+}
+#tale-title {
+  font-size: clamp(2.4rem, 4.6vw, 4.2rem);
+  line-height: 1.08;
+  text-wrap: balance;
+}
+#tale-who {
+  font: italic 400 1.5rem/1.35 var(--ui);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+#tale-end .verso {
+  justify-items: center;
+}
+#tale-end img {
+  width: min(100%, 380px);
+  height: auto;
+}
+#tale-end .recto {
+  padding-block: 50px 40px;
+}
+#tale-end h3 {
+  font-size: 2.1rem;
+}
+#tale-end p {
+  margin: 0;
+}
+#tale-end details {
+  margin-top: 10px;
+}
+#tale-end ol {
+  margin: 0;
+  padding-left: 1.2em;
+}
+#tale-recast {
+  margin-top: 14px;
+}
+#tale .plain {
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+#tale .plain {
+  color: var(--gold);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#tale-bar {
+  position: absolute;
+  z-index: 5;
+  inset: 4px 16px auto;
+  display: flex;
+  justify-content: space-between;
+}
+#tale-bar button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: #ffe9b8;
+}
+#tale-bar button {
+  padding: 0 12px;
+  border-radius: 4px;
+  background: #06121f;
+}
+#tale-bar button:hover {
+  color: #ffd978;
+  transform: none;
+}
+#tale-lullaby svg {
+  width: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+#tale-lullaby[aria-pressed="true"] svg {
+  animation: rock 1.86s ease-in-out infinite alternate;
+}
+@keyframes rock {
+  from {
+    rotate: -14deg;
+  }
+  to {
+    rotate: 14deg;
+  }
+}
+#tale-hint {
+  color: var(--muted);
+}
+/* The words come in as they are written. */
+#tale .on .entry span {
+  animation: write 0.4s calc(0.45s + var(--k) * 22ms) ease-out backwards;
+}
+@keyframes write {
+  from {
+    opacity: 0;
+  }
+}
+#tale-end .folding {
+  list-style: none;
+  padding: 0;
+}
+.folding li {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 14px;
+  align-items: center;
+  padding: 5px 0;
+  line-height: 1.3;
+}
+.folding svg {
+  width: 96px;
+  fill: none;
+  stroke: #2b1712;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.folding .sheet-line {
+  fill: #fff6e0;
+}
+.folding .shade {
+  stroke: none;
+  fill: #e6cd9a;
+}
+.folding .hatch {
+  stroke: #a9825a;
+  stroke-width: 1.1;
+}
+.folding svg {
+  filter: drop-shadow(1.5px 2.5px 0 #c9a76a);
+}
+.folding li:nth-child(4) {
+  grid-template-columns: 132px 1fr;
+}
+.folding li:nth-child(4) svg {
+  width: 132px;
+}
+.folding .fold {
+  stroke-width: 1.4;
+  stroke-dasharray: 1 4;
+}
+.folding .cut {
+  stroke: #c0341d;
+  stroke-width: 3;
+}
+.folding .lid {
+  fill: #7c241c;
+}
+.folding .gilt {
+  stroke: #e6ac3f;
+}
+#tale .corner {
+  bottom: 34px;
+}
+#tale-back {
+  left: clamp(44px, 4.6vw, 76px);
+}
+#tale-on {
+  right: clamp(44px, 4.6vw, 76px);
+}
+#tale[open] #tale-book {
+  animation: bring 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+#tale.shutting {
+  opacity: 0;
+  transition: opacity 0.24s ease-in;
+}
+@keyframes bring {
+  from {
+    opacity: 0;
+    transform: translateY(60px) scale(0.86) rotate(-2deg);
+  }
+}
+@media (max-width: 860px) {
+  #tale[open] {
+    place-items: start center;
+  }
+  #tale-book {
+    width: calc(100vw - 20px);
+    margin: 50px 0 62px;
+    box-shadow:
+      0 0 0 5px #7c241c,
+      0 0 0 6px #2b1712;
+  }
+  #tale .sheet {
+    min-height: calc(100dvh - 114px);
+    border-radius: 6px;
+  }
+  #tale .verso {
+    padding: 34px 26px 8px;
+  }
+  #tale .recto {
+    padding: 8px 30px 40px;
+  }
+  #tale .picture {
+    width: min(100%, 38dvh);
+  }
+  #tale .entry {
+    font-size: 1.26rem;
+    line-height: 1.34;
+  }
+  #tale .sheet:not(.on, .under) {
+    display: none;
+  }
+  #tale .sheet {
+    align-content: center;
+  }
+  /* The way on is always under a thumb. */
+  #tale::after {
+    content: "";
+    position: fixed;
+    inset: auto 0 0;
+    height: 58px;
+    background: #06121f;
+    border-top: 2px solid #7c241c;
+  }
+  #tale .corner {
+    position: fixed;
+    z-index: 5;
+    bottom: 0;
+    min-height: 58px;
+    color: #ffd978;
+    font-size: 1.35rem;
+  }
+  #tale .folio {
+    display: none;
+  }
+  #tale-back {
+    left: 24px;
+  }
+  #tale-on {
+    right: 24px;
+  }
+  #tale .actions {
+    grid-template-columns: 1fr;
+  }
+  #tale-end .recto {
+    padding-bottom: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #tale[open] #tale-book,
+  #tale .on .entry span,
+  #tale-lullaby svg {
+    animation: none !important;
+  }
+}
+@media (min-width: 600px) and (max-width: 860px) {
+  #tale .entry {
+    max-width: 30em;
+    margin-inline: auto;
+    font-size: 1.8rem;
+  }
+  #tale .picture {
+    width: min(100%, 48dvh);
+  }
+}
+
+/* A phone on its side: the picture and the words, next to each other */
+@media (max-width: 860px) and (orientation: landscape) and (max-height: 500px) {
+  #tale .sheet {
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+  }
+  #tale .verso {
+    padding: 16px 12px 16px 26px;
+  }
+  #tale .recto {
+    padding: 16px 28px 16px 12px;
+  }
+  #tale .picture {
+    width: min(100%, 100dvh - 150px);
+  }
+  #tale .entry {
+    font-size: 1.12rem;
+    line-height: 1.28;
+  }
+}
+
+@media (min-width: 1200px) {
+  .scene .stage {
+    top: 50%;
+    width: 100%;
+    height: auto;
+    translate: 0 -50%;
+  }
+}
+#tune:hover {
+  background: none;
+  filter: brightness(1.05);
+}
+/* The folding steps make a tall page: keep it clear of the bar. */
+#tale[open]:has(#tale-fold[open]) {
+  align-items: start;
+  padding-block: 60px 24px;
+}
+
+/* ---------- page numbers go to the outer corner where somebody walks ---------- */
+:is(.dial-band, .ask-band) .folio {
+  bottom: 46px;
+  left: 150px;
+  translate: none;
+}
+:is(.dial-band, .ask-band) .recto .folio {
+  left: auto;
+  right: 150px;
+}
+.ask-band .recto {
+  padding-bottom: 160px;
+}
+@media (max-width: 860px) {
+  :is(.dial-band, .ask-band) .folio {
+    left: 40px;
+  }
+  :is(.dial-band, .ask-band) .recto .folio {
+    right: 40px;
+  }
+}
+
+/* The name plate inside the cover */
+.owner {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  width: 62%;
+  padding: 1.4em 1em 1.5em;
+  background: #f3dfae;
+  color: #2b1712;
+  outline: 2px solid #2b1712;
+  outline-offset: -9px;
+  box-shadow: 0 0 0 3px #2b1712;
+  text-align: center;
+  font: italic 400 calc(min(86svh, 118vw) * 0.026) / 1.3 var(--ui);
+}
+.owner em {
+  display: block;
+  margin-top: 0.4em;
+  color: #1d4a6c;
+  font: 400 1.35em/1.2 var(--display);
+}
+
+/* ---------- the quieter pages are from the same book ---------- */
+body:has(.document) {
+  position: relative;
+}
+body:has(.document)::before {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 104px solid transparent;
+  border-image: url("images/border.webp") 300 round;
+  pointer-events: none;
+}
+.document::after {
+  content: "";
+  display: block;
+  width: min(320px, 80%);
+  aspect-ratio: 640 / 150;
+  margin: 48px auto 0;
+  background: url("images/tailpiece.webp") center / contain no-repeat;
+}
+.document > .entry {
+  font-size: 1.5rem;
+}
+@media (max-width: 860px) {
+  body:has(.document)::before {
+    inset: 2px;
+    border-width: 66px;
+  }
+}
+
+/* A short window: everything on the reading's page moves up a little. */
+@media (min-width: 1181px) and (max-height: 819px) {
+  .telling {
+    padding-block: 18px 12px;
+  }
+  .telling #omens {
+    margin-block: 6px;
+  }
+  #bedtime {
+    margin-top: 8px;
+  }
+  .telling .actions {
+    margin-top: 6px;
+  }
+  .telling .asides {
+    margin-top: 2px;
+  }
+}
+
+/* Room for the border round the quieter pages */
+@media (min-width: 861px) {
+  body:has(.document) {
+    padding-inline: 34px;
+  }
+  body:has(.document) .site-header .brand {
+    padding-top: 44px;
+  }
+}
+body:has(.document) footer {
+  padding-bottom: 96px;
+}
+@media (max-width: 860px) {
+  body:has(.document) .site-header .brand {
+    padding: 30px 0 0 14px;
+  }
+  body:has(.document) main {
+    padding-inline: 34px;
   }
 }

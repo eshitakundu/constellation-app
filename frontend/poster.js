@@ -535,14 +535,37 @@
         }
         c.globalAlpha = 1;
         if (options.planets !== false) {
-          for (const { point } of sky.planets) {
+          for (const { point, name } of sky.planets) {
             const [px, py] = at(point),
               r = u * 0.0046 * Math.sqrt(k);
             c.fillStyle = theme.disc;
             dot(px, py, r * 1.7);
             c.fillStyle = theme.bridge;
             dot(px, py, r);
-            ring(px, py, r * 1.9, r * 0.3, theme.bridge);
+            // Each planet as an almanac draws it: Saturn with a ring, Jupiter with belts, and the rest with a shaded side
+            c.save();
+            c.beginPath();
+            c.arc(px, py, r, 0, TAU);
+            c.clip();
+            c.fillStyle = theme.disc;
+            c.globalAlpha = 0.45;
+            if (name === "Jupiter")
+              for (const q of [-0.5, 0.05, 0.5])
+                c.fillRect(px - r, py + q * r, r * 2, r * 0.24);
+            else {
+              c.beginPath();
+              c.arc(px, py, r * 1.1, 0, TAU);
+              c.arc(px - r * 0.45, py - r * 0.4, r * 1.05, 0, TAU, true);
+              c.fill();
+            }
+            c.restore();
+            c.strokeStyle = theme.bridge;
+            c.lineWidth = r * 0.32;
+            c.beginPath();
+            if (name === "Saturn")
+              c.ellipse(px, py, r * 2.2, r * 0.7, -0.4, 0, TAU);
+            else c.arc(px, py, r * 1.9, 0, TAU);
+            c.stroke();
           }
           if (sky.moon) {
             const [mx, my] = at(sky.moon.point),
@@ -552,6 +575,13 @@
             c.rotate(sky.moon.angle);
             c.fillStyle = theme.disc;
             dot(0, 0, r * 1.25);
+            if (!options.small) {
+              const halo = c.createRadialGradient(0, 0, r, 0, 0, r * 2.8);
+              halo.addColorStop(0, "#fff0c44d");
+              halo.addColorStop(1, "#fff0c400");
+              c.fillStyle = halo;
+              dot(0, 0, r * 2.8);
+            }
             c.fillStyle = theme.glow;
             dot(0, 0, r);
             c.fillStyle = "#fff0c4";
@@ -570,8 +600,51 @@
               bulge > 0,
             );
             c.fill();
-            ring(0, 0, r, r * 0.09, "#fff0c4");
+            // Seas and craters, cut into the light, and never turned
+            if (!options.small) {
+              c.clip();
+              c.rotate(-sky.moon.angle);
+              c.fillStyle = "#b9763c";
+              c.globalAlpha = 0.34;
+              for (const [qx, qy, a, b, t] of [
+                [-0.34, -0.36, 0.34, 0.22, -0.5],
+                [0.2, -0.44, 0.2, 0.14, 0.3],
+                [0.36, -0.1, 0.2, 0.26, 0.2],
+                [-0.42, 0.16, 0.2, 0.3, 0.4],
+                [0.02, 0.05, 0.13, 0.09, 0],
+              ]) {
+                c.beginPath();
+                c.ellipse(qx * r, qy * r, a * r, b * r, t, 0, TAU);
+                c.fill();
+              }
+              c.strokeStyle = "#8f4f1f";
+              c.lineWidth = r * 0.035;
+              c.globalAlpha = 0.5;
+              for (const [qx, qy, a] of [
+                [-0.1, 0.62, 0.13],
+                [0.34, 0.44, 0.09],
+                [-0.62, -0.1, 0.07],
+                [0.62, -0.42, 0.08],
+                [0.08, -0.72, 0.07],
+              ]) {
+                c.beginPath();
+                c.arc(qx * r, qy * r, a * r, 0, TAU);
+                c.stroke();
+              }
+              // Hatching round the edge
+              c.beginPath();
+              for (let i = 0; i < 90; i++) {
+                const a = (i / 90) * TAU,
+                  q = 0.8 + ((i * 37) % 11) / 90;
+                c.moveTo(Math.cos(a) * r * q, Math.sin(a) * r * q);
+                c.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+              }
+              c.globalAlpha = 0.35;
+              c.stroke();
+              c.globalAlpha = 1;
+            }
             c.restore();
+            ring(mx, my, r, r * 0.09, "#fff0c4");
           }
         }
       });

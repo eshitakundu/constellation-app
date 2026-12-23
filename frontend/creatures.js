@@ -367,6 +367,7 @@
   };
   const INK = "#071420",
     GLINT = "#fff8e2";
+  const SEA = range(8, () => "q8 -15 23 -11q-8 3 -6 11q10 5 20 0").join("");
   const wear = (skin, shape, marks) => ({ ...shape, skin, marks });
   const pen = (color, shape) => ({ ...shape, pen: color });
   const oval = (x, y, a, b) =>
@@ -424,7 +425,9 @@
       ...range(4, (i) =>
         both(
           "fine",
-          `M212 ${246 + i * 4}Q${244 - i * 4} ${268 + i * 12} ${292 - i * 14} ${290 + i * 18}`,
+          i < 3
+            ? `M212 ${246 + i * 4}Q${244 - i * 4} ${268 + i * 12} ${292 - i * 14} ${290 + i * 18}`
+            : "M212 258Q238 296 262 334",
         ),
       ),
       both("dark", circle(306, 138, 25)),
@@ -606,12 +609,12 @@
       ),
       one(
         "body",
-        "M150 240C166 230 188 236 196 250C214 284 246 306 274 314C240 330 190 318 166 288C156 274 148 256 150 240Z",
+        "M150 240C166 230 188 236 196 250C210 276 236 290 262 297C232 309 188 304 166 284C155 272 148 256 150 240Z",
       ),
       ...range(4, (i) =>
         one(
           "fine",
-          `M${164 + i * 8} ${252 - i * 2}Q${184 + i * 9} ${292 - i * 5} ${238 + i * 7} ${315 - i * 3}`,
+          `M${164 + i * 8} ${252 - i * 2}Q${182 + i * 9} ${284 - i * 4} ${228 + i * 7} ${298 - i * 2}`,
         ),
       ),
       ...eye(134, 210, 11),
@@ -634,9 +637,32 @@
         ),
       ),
       one("fine", "M338 158Q352 140 350 112M348 160Q372 140 384 112"),
-      one(
-        "body",
-        `M34 284${range(8, () => "q8 -15 23 -11q-8 3 -6 11q10 5 20 0").join("")}C318 330 110 340 34 284Z`,
+      // The sea it brings along: a crest above, broken water below, and no hard rim there
+      {
+        ...one(
+          "body",
+          `M34 284${SEA}C322 298 306 307 284 301Q262 317 238 306Q210 323 184 309Q156 321 132 305Q104 314 82 299Q56 301 34 284Z`,
+        ),
+        edge: `M34 284${SEA}`,
+      },
+      pen(
+        "#5aa79b",
+        one(
+          "gold",
+          [
+            [6, 287, 24],
+            [22, 297, 34],
+            [334, 288, 26],
+            [312, 303, 36],
+            [120, 318, 44],
+            [206, 325, 50],
+          ]
+            .map(
+              ([x, y, l]) =>
+                `M${x} ${y}q${l / 2} 6 ${l} -1q${-l / 2} 11 ${-l} 1Z`,
+            )
+            .join(""),
+        ),
       ),
     ],
     snail: () => {
@@ -667,12 +693,27 @@
             `M${n(x)} ${n(y)}L${n(x + (a - x) * 0.62)} ${n(y + (b - y) * 0.62)}`,
           );
         }),
-        pen("#ffcf6a", one("dark", "M252 269V236A16 16 0 0 1 284 236V269Z")),
-        one("line", "M252 269V236A16 16 0 0 1 284 236V269Z"),
-        one("gold", circle(278, 246, 2.6)),
-        one("dark", circle(286, 176, 13)),
-        one("gold", circle(286, 176, 11)),
-        one("dark", "M285 164h2v24h-2zM274 175h24v2h-24z"),
+        // The front door, with a light on inside
+        one("dark", "M247 272V236A21 21 0 0 1 289 236V272Z"),
+        wear(
+          ["#4a2413", "#8a4f26", "#c98a48", "#f0c27c"],
+          one("body", "M252 271V236A16 16 0 0 1 284 236V271Z"),
+        ),
+        pen("#4a2413", one("line", "M260 246V269M268 246V269M276 246V269")),
+        pen("#2b1712", one("line", "M253 244H283")),
+        pen("#ffd56b", one("gold", "M257 239A11 11 0 0 1 279 239Z")),
+        pen("#2b1712", one("fine", "M268 228V239M260 231L268 239L276 231")),
+        one("dark", circle(279, 257, 2.8)),
+        wear(FUR.cream, one("body", "M243 271H293L297 279H239Z")),
+        one("dark", circle(286, 174, 15)),
+        pen("#f29a3c", one("gold", circle(286, 174, 12))),
+        pen("#ffd56b", one("gold", circle(284, 172, 8.5))),
+        pen("#fff0b8", one("gold", circle(283, 171, 4.5))),
+        one("dark", "M285 162h2v24h-2zM274 173h24v2h-24z"),
+        wear(
+          ["#4a2413", "#8a4f26", "#c98a48", "#f0c27c"],
+          one("body", "M270 188H302L299 194H273Z"),
+        ),
         one("body", "M268 97L272 62H292V112Q281 100 268 97Z"),
         one("line", "M282 54q-12-10 0-20t2-20"),
         one("gold", spark(290, 8, 7)),
@@ -836,9 +877,25 @@
       ];
       return [
         [
-          one(
-            "line",
-            "M40 330q20-12 40 0t40 0t40 0t40 0t40 0t40 0t40 0M90 352q20-12 40 0t40 0t40 0t40 0",
+          pen(
+            "#d5e8e0",
+            one(
+              "gold",
+              [
+                [84, 336, 78, 4],
+                [150, 343, 150, 5],
+                [286, 336, 96, 4],
+                [56, 352, 52, 3],
+                [122, 357, 84, 3.5],
+                [228, 356, 92, 4],
+                [340, 350, 34, 2.5],
+              ]
+                .map(
+                  ([x, y, l, h]) =>
+                    `M${x} ${y}C${x + l * 0.28} ${y - h * 1.8} ${x + l * 0.7} ${y - h * 1.6} ${x + l} ${y + 1}C${x + l * 0.7} ${y + h * 0.5} ${x + l * 0.3} ${y + h * 0.4} ${x} ${y}Z`,
+                )
+                .join(""),
+            ),
           ),
         ],
         // the far wing, a little behind
@@ -871,16 +928,42 @@
         ],
         wing,
         [
-          one(
-            "gold",
-            "M100 52L95 28L109 39L117 20L124 39L139 31L131 55Q115 46 100 52Z",
+          wear(
+            ["#8a4a18", "#e8a53c", "#ffd566", "#fff3c4"],
+            one(
+              "body",
+              "M99 58L93 32Q102 38 108 45Q113 36 117 26Q121 36 125 45Q132 39 142 35L132 61Q115 51 99 58Z",
+            ),
           ),
-          pen("#b13a24", one("gold", circle(117, 44, 3))),
+          pen("#8a4a18", one("line", "M100 53Q115 46 132 56")),
+          pen(
+            "#fff3c4",
+            one(
+              "gold",
+              circle(93, 31, 3.2) + circle(117, 25, 3.6) + circle(142, 34, 3.2),
+            ),
+          ),
+          pen("#b13a24", one("gold", circle(117, 47, 3.2))),
         ],
       ];
     },
 
     koi: () => {
+      // Colour runs along the scales, so a patch never has a round edge.
+      const splash = (x, y, r) =>
+        poly(
+          range(120, (i) => {
+            const a = (i / 120) * TAU,
+              q =
+                r *
+                (1 +
+                  0.13 * Math.sin(a * 2 + x) +
+                  0.07 * Math.sin(a * 5 + y) +
+                  0.05 * Math.abs(Math.sin(a * 8 + x)));
+            return [x + Math.cos(a) * q, y + Math.sin(a) * q];
+          }),
+          true,
+        );
       const spine = bez([186, 30], [186, 150], [122, 226], [226, 322]);
       const w = (t) =>
         46 *
@@ -917,7 +1000,7 @@
         return [
           wear(FUR.cream, one("body", d), [
             {
-              d: circle(x, y, long * 0.4),
+              d: splash(x, y, long * 0.42),
               inks: FUR.rust,
             },
           ]),
@@ -978,13 +1061,14 @@
         const [x, y] = at(t, side);
         return {
           d: poly(
-            range(22, (i) => {
-              const a = (i / 22) * TAU,
+            range(110, (i) => {
+              const a = (i / 110) * TAU,
                 r =
                   q *
                   (1 +
                     0.16 * Math.sin(a * 3 + t * 20) +
-                    0.08 * Math.sin(a * 5));
+                    0.08 * Math.sin(a * 5) +
+                    0.06 * Math.abs(Math.sin(a * 9)));
               return [x + Math.cos(a) * r, y + Math.sin(a) * r];
             }),
             true,
@@ -1003,8 +1087,8 @@
             blot(0.42, -0.5, 34),
             blot(0.6, 0.75, 26),
             blot(0.84, -0.1, 20),
-            { d: circle(312, 266, 36), inks: FUR.rust },
-            { d: circle(262, 398, 32), inks: FUR.rust },
+            { d: splash(312, 266, 36), inks: FUR.rust },
+            { d: splash(262, 398, 32), inks: FUR.rust },
           ]),
           ...range(15, (i, u) =>
             pen(
@@ -1047,7 +1131,18 @@
           [48, 70, 8],
           [120, 346, 7],
           [352, 176, 6],
-        ].map((p) => one("line", circle(...p))),
+        ].flatMap(([x, y, r]) => [
+          // A bubble: a thin skin, and light on two sides of it
+          one("fine", circle(x, y, r)),
+          pen(
+            GLINT,
+            one(
+              "line",
+              `M${n(x - r * 0.62)} ${n(y - r * 0.05)}Q${n(x - r * 0.56)} ${n(y - r * 0.56)} ${n(x - r * 0.02)} ${n(y - r * 0.63)}`,
+            ),
+          ),
+          pen(GLINT, one("gold", circle(x + r * 0.42, y + r * 0.44, r * 0.1))),
+        ]),
       ];
     },
 
@@ -1123,6 +1218,12 @@
             one(
               "body",
               "M242 268C244 300 258 316 260 334C262 350 256 366 254 386H269C272 364 280 346 278 326C280 302 290 288 292 262Z",
+            ),
+          ),
+          ...[191.5, 261.5].map((x) =>
+            wear(
+              ["#0d090b", "#241a1c", "#43302e", "#6d4e44"],
+              one("body", `M${x - 7} 375H${x + 8}L${x + 10} 386H${x - 9}Z`),
             ),
           ),
         ],
@@ -1249,9 +1350,12 @@
             ribbon(bez(...p), (t) => 8 * (1 - t * 0.72), 24),
           ),
         ),
-        pen(
-          "#a5632f",
-          both("line", `M${p[3][0]} ${p[3][1]}l11 6m-11 -6l12 -5`),
+        wear(
+          FUR.bark,
+          both(
+            "body",
+            `M${p[3][0] - 5} ${p[3][1] - 3}Q${p[3][0] + 6} ${p[3][1] - 4} ${p[3][0] + 14} ${p[3][1] - 9}Q${p[3][0] + 11} ${p[3][1] - 2} ${p[3][0] + 5} ${p[3][1]}Q${p[3][0] + 11} ${p[3][1] + 3} ${p[3][0] + 13} ${p[3][1] + 10}Q${p[3][0] + 4} ${p[3][1] + 5} ${p[3][0] - 5} ${p[3][1] + 3}Z`,
+          ),
         ),
       ]),
       [
@@ -2166,6 +2270,7 @@
       ...s,
       path: new Path2D(s.d),
       pieces: s.parts?.map((d) => new Path2D(d)),
+      rim: s.edge && new Path2D(s.edge),
       box: s.kind === "body" || s.kind === "mass" ? bounds(s.d) : null,
     }));
     cache[id].ends = ends;
@@ -2314,7 +2419,7 @@
           const parts = s.pieces || [s.path];
           c.strokeStyle = coat ? coat.edge || ink.dark : ink.line;
           c.lineWidth = heavy;
-          for (const p of parts) c.stroke(p);
+          for (const p of s.rim ? [s.rim] : parts) c.stroke(p);
           for (const p of parts)
             if (relief)
               form(c, p, {
@@ -2413,7 +2518,7 @@
     if (plates.size > 40) plates.delete(plates.keys().next().value);
     return p;
   }
-  function perform(c, id, x, y, size, ink, t) {
+  function perform(c, id, x, y, size, ink, t, asleep = false) {
     const { all = [] } = root.Creatures.cast[id],
       parts = partsOf(id),
       m = c.getTransform(),
@@ -2436,35 +2541,33 @@
           c.scale(-1, 1);
         }
         if (part.warp && t > 0) {
-          const rows = 200,
-            s = px / rows,
-            u = 400 / rows;
-          for (let k = 0; k < rows; k++)
-            c.drawImage(
-              picture,
-              0,
-              k * s,
-              px,
-              Math.min(s + 1, px - k * s),
-              part.warp((k + 0.5) * u, t),
-              k * u,
-              400,
-              Math.min(s + 1, px - k * s) * (400 / px),
-            );
+          // Each strip leans to meet the next one, so a rippling edge stays smooth.
+          const s = Math.max(1, Math.round(px / 200)),
+            u = 400 / px;
+          for (let y = 0; y < px; y += s) {
+            const h = Math.min(s + 1, px - y),
+              a = part.warp(y * u, t),
+              q = (part.warp((y + s) * u, t) - a) / (s * u);
+            c.save();
+            c.transform(1, 0, q, 1, a - q * y * u, 0);
+            c.drawImage(picture, 0, y, px, h, 0, y * u, 400, h * u);
+            c.restore();
+          }
         } else c.drawImage(picture, 0, 0, 400, 400);
-        blink(c, id, part, t);
+        blink(c, id, part, t, asleep);
         c.restore();
       }
     });
     c.restore();
   }
-  function blink(c, id, part, t) {
-    if (!part.lid || t <= 0) return;
+  function blink(c, id, part, t, asleep) {
+    const face = asleep && part.sleep ? part.sleep : part;
+    if (!face.lid || (t <= 0 && !asleep)) return;
     const p = (t % part.every) - (part.every - 0.34);
-    if (p < 0) return;
+    if (p < 0 && !asleep) return;
     const shut = Math.min(1, Math.sin((p / 0.34) * Math.PI) * 1.5);
     const eyes =
-      part.lids ||
+      face.lids ||
       part.eyes.map((i) => {
         const [x, y, r] = shapes(id)
           [i].d.match(/-?[\d.]+/g)
@@ -2474,28 +2577,86 @@
     for (const [x, y, rx, ry = rx] of eyes) {
       c.save();
       if (part.warp) c.translate(part.warp(y, t), 0);
+      if (asleep) {
+        sleep(c, x, y, rx + 0.8, ry + 0.8, face.lid);
+        c.restore();
+        continue;
+      }
       c.beginPath();
       c.ellipse(x, y, rx, ry, 0, 0, 7);
       c.clip();
-      c.fillStyle = part.lid[0];
+      c.fillStyle = face.lid[0];
       c.fillRect(x - rx, y - ry, rx * 2, ry * 1.9 * shut);
-      c.fillStyle = part.lid[1];
+      c.fillStyle = face.lid[1];
       c.fillRect(x - rx, y - ry + ry * 1.9 * shut - 2, rx * 2, 3.4);
       c.restore();
     }
+  }
+  // An eye that is shut for the night: a soft lid, a deep curve, and lashes
+  function sleep(c, x, y, rx, ry, [skin, ink]) {
+    c.save();
+    c.beginPath();
+    c.ellipse(x, y, rx, ry, 0, 0, 7);
+    c.fillStyle = skin;
+    c.fill();
+    c.clip();
+    c.lineCap = "round";
+    // Cuts that follow the roundness of the lid
+    c.strokeStyle = ink;
+    c.globalAlpha = 0.22;
+    c.lineWidth = Math.max(0.8, rx * 0.06);
+    c.beginPath();
+    for (let i = 1; i < 6; i++) {
+      const q = -0.95 + i * 0.24;
+      c.moveTo(x - rx, y + q * ry + ry * 0.2);
+      c.quadraticCurveTo(
+        x,
+        y + q * ry - ry * 0.34,
+        x + rx,
+        y + q * ry + ry * 0.2,
+      );
+    }
+    c.stroke();
+    c.restore();
+    c.strokeStyle = ink;
+    c.lineCap = "round";
+    c.lineWidth = Math.max(1.8, rx * 0.15);
+    const at = (u) => [
+      x + rx * (u * 2 - 1),
+      y + ry * (0.08 + 0.62 * 4 * u * (1 - u)),
+    ];
+    c.beginPath();
+    c.moveTo(...at(0));
+    for (let i = 1; i <= 16; i++) c.lineTo(...at(i / 16));
+    c.stroke();
+    c.lineWidth = Math.max(1.3, rx * 0.1);
+    c.beginPath();
+    for (const u of [0.2, 0.4, 0.6, 0.8]) {
+      const [px, py] = at(u);
+      c.moveTo(px, py);
+      c.lineTo(px + (u - 0.5) * rx * 0.7, py + ry * 0.38);
+    }
+    c.stroke();
   }
 
   /* ---------- the places they live, for the window of a card ---------- */
   // Paints 0,0 to w,h behind the creature. ink: { fill, line, gold, dark, glow? }
   function world(c, id, w, h, ink) {
     const glow = ink.glow || list.find((x) => x.id === id).glow;
-    stamp(c, `world|${id}|${ink.fill}|${ink.line}|${glow}`, w, h, 1, (p, a) => {
-      p.save();
-      p.globalAlpha *= a;
-      p.scale(w / 300, w / 300);
-      scenery(p, id, (h / w) * 300, { ...ink, glow });
-      p.restore();
-    });
+    stamp(
+      c,
+      `world|${id}|${ink.fill}|${ink.line}|${glow}|${ink.night || ""}`,
+      w,
+      h,
+      1,
+      (p, a) => {
+        p.save();
+        p.globalAlpha *= a;
+        p.scale(w / 300, w / 300);
+        scenery(p, id, (h / w) * 300, { ...ink, glow });
+        p.restore();
+      },
+    );
   }
   function scenery(c, id, H, ink) {
     const { form, ramp, cut, Bins, rng } = root.Engrave,
@@ -2567,6 +2728,8 @@
       done();
     };
     const disc = (x, y, q, kind = ink.gold) => {
+      // At night the only Moon is the one in the story.
+      if (ink.night) return;
       shape(circle(x, y, q), {
         inks: [
           tint(ink.gold, ink.fill, 0.5),
@@ -2672,6 +2835,12 @@
           2.4,
           ink.line,
         );
+        if (ink.night)
+          return line(
+            `M150 ${H * 0.87}C142 ${H * 0.82} 158 ${H * 0.79} 150 ${H * 0.74}C143 ${H * 0.7} 156 ${H * 0.67} 151 ${H * 0.63}`,
+            1.8,
+            pale,
+          );
         fill(
           `M150 ${H * 0.76}C164 ${H * 0.82} 162 ${H * 0.88} 150 ${H * 0.88}C138 ${H * 0.88} 137 ${H * 0.82} 150 ${H * 0.76}Z`,
           ink.gold,
@@ -2831,7 +3000,7 @@
       snail() {
         // The long road to the dawn
         air(196, H * 0.3, 190, 0.98, 0.2);
-        for (let i = 0; i < 34; i++) {
+        for (let i = 0; i < (ink.night ? 0 : 34); i++) {
           const a = Math.PI + (i / 33) * Math.PI;
           line(
             `M${n(196 + Math.cos(a) * 58)} ${n(H * 0.3 + Math.sin(a) * 58)}L${n(196 + Math.cos(a) * (i % 2 ? 96 : 240))} ${n(H * 0.3 + Math.sin(a) * (i % 2 ? 96 : 240))}`,

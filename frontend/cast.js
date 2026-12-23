@@ -81,7 +81,16 @@
             turn(203, 200, (t) => (1 - cos(t * 2.3)) * -0.025),
           ],
         },
-        { to: 52 },
+        {
+          to: 52,
+          sleep: {
+            lids: [
+              [210, 126, 8],
+              [190, 126, 8],
+            ],
+            lid: ["#e8b070", "#2b1712"],
+          },
+        },
         { to: 62, mirror: true, move: [turn(205, 121, wave(1.4, 0.06))] },
       ],
       all: [bob(2.3, 4)],
@@ -210,7 +219,7 @@
           ],
         },
         { to: 41, move: rock },
-        { to: 42, move: [slide(wave(1.1, 10), none)] },
+        { to: 43, move: [slide(wave(1.1, 10), none)] },
       ],
     },
     snail: {
@@ -234,10 +243,16 @@
             swell(372, 310, (t) => 1 + sin(t * 1.5) * 0.014, one),
             turn(78, 200, wave(1.1, 0.1)),
           ],
+          lids: [
+            [32, 138, 10],
+            [85, 126, 10],
+          ],
+          lid: ["#e9b362", "#6b3a1c"],
+          every: 5.6,
         },
         { to: 24 },
-        { to: 79, move: [turn(222, 296, wave(1.5, 0.022))] },
-        { to: 81, move: [turn(282, 60, wave(1.8, 0.16))] },
+        { to: 87, move: [turn(222, 296, wave(1.5, 0.022))] },
+        { to: 89, move: [turn(282, 60, wave(1.8, 0.16))] },
       ],
     },
     cat: {
@@ -282,7 +297,19 @@
       skins: [CREAM],
       line: "#ffe3b0",
       fine: "#a8703f",
-      parts: [{ warp: ripple(2.6, 66, 0, 17, 3) }, { move: [bob(1.1, -9)] }],
+      parts: [
+        {
+          warp: ripple(2.6, 66, 0, 17, 3),
+          sleep: {
+            lids: [
+              [209.6, 67.2, 11.4],
+              [159, 62.3, 11.4],
+            ],
+            lid: ["#d9572f", "#2b1712"],
+          },
+        },
+        { move: [bob(1.1, -9)] },
+      ],
     },
     stag: {
       skins: [CREAM],

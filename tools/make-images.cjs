@@ -92,7 +92,7 @@ const examples = {
     // Without the cover, which would be in the way
     await shot.addInitScript(() => sessionStorage.setItem("opened", "1"));
     await shot.goto(`http://localhost:8080${url}`);
-    await shot.waitForTimeout(8000);
+    await shot.waitForTimeout(6500);
     await shot.evaluate(() => document.activeElement?.blur());
     // The poster and what it is for, without half a form
     if (url === "/star-map.html")

@@ -44,10 +44,10 @@
       // up like a question mark
       form(
         c,
-        "M-56 -3C-88 9 -146 8 -164 -32C-178 -68 -158 -104 -122 -128C-128 -104 -112 -92 -108 -74C-104 -54 -112 -36 -88 -32C-74 -30 -62 -36 -50 -44Z",
+        "M-34 -6C-66 2 -146 8 -164 -32C-178 -68 -158 -104 -122 -128C-128 -104 -112 -92 -108 -74C-104 -54 -112 -36 -88 -32C-74 -30 -60 -36 -34 -46Z",
         {
           ...E,
-          box: [-180, -130, 134, 140],
+          box: [-180, -130, 150, 140],
           inks: FOX,
           gap: 2.6,
           len: 17,
@@ -67,10 +67,10 @@
       );
       form(
         c,
-        "M-56 -3C-88 9 -146 8 -164 -32C-178 -68 -158 -104 -122 -128C-128 -104 -112 -92 -108 -74C-104 -54 -112 -36 -88 -32C-74 -30 -62 -36 -50 -44Z",
+        "M-34 -6C-66 2 -146 8 -164 -32C-178 -68 -158 -104 -122 -128C-128 -104 -112 -92 -108 -74C-104 -54 -112 -36 -88 -32C-74 -30 -60 -36 -34 -46Z",
         {
           ...E,
-          box: [-180, -130, 134, 140],
+          box: [-180, -130, 150, 140],
           inks: CREAM,
           base: 0.35,
           gap: 2.4,
@@ -816,16 +816,30 @@
     dot(c, "M-69 -58a2 2 0 1 1-.1 0ZM-45 -64a2 2 0 1 1-.1 0Z", INK);
     line(c, "M-59 -20q5 6 12 2", 1.7);
     dot(c, "M-45 -28a4 2.600 0 1 1-.1 0Z", "#d2553f99");
-    form(c, "M30 -78h12v24h-12z", {
+    // A brick chimney with a clay pot
+    form(c, "M29 -56L31 -80H43L44 -54Z", {
       ...E,
-      box: [29, -80, 14, 26],
-      inks: STONE,
-      gap: 2,
-      len: 7,
-      wide: 1,
+      box: [28, -82, 17, 30],
+      inks: ["#2f1517", "#6b2f22", "#a4532f", "#d98a4a", "#f3c07a"],
+      gap: 1.8,
+      len: 6,
+      wide: 0.9,
       flow: () => 0,
     });
-    line(c, "M27 -79h18", 3.5, "#a9bf9f");
+    line(
+      c,
+      "M30.5 -74H43.5M30 -68H43.6M29.6 -62H44M36 -80v6M33 -74v6M40 -74v6M36.5 -68v6",
+      0.8,
+    );
+    form(c, "M28 -80Q36 -84 46 -80L45 -76Q36 -79 29 -76Z", {
+      ...E,
+      box: [27, -84, 20, 9],
+      inks: BRASS,
+      gap: 1.6,
+      len: 6,
+      wide: 0.8,
+      flow: () => 0,
+    });
     form(
       c,
       "M-24 -14C-40 -44 -14 -80 20 -76C52 -72 62 -34 40 -10C20 -4 -8 -4 -24 -14Z",
@@ -845,8 +859,32 @@
     );
     line(c, "M41 -13C56 -40 37 -65 12 -63", 1, "#ffd79a");
     window_(c, -8, -38, 5, 13);
-    dot(c, "M20 -7v-12a7 7 0 0 1 14 0v11z", INK);
-    dot(c, "M23 -7v-11a4 4 0 0 1 8 0v10z", "#f8bd58");
+    // Its front door: planks, a lit pane over them, a knob and a step
+    dot(c, "M18.5 -5v-14a8.5 8.5 0 0 1 17 0v13z", INK);
+    form(c, "M21 -6v-13a6 6 0 0 1 12 0v12z", {
+      ...E,
+      edge: 0,
+      box: [20, -26, 14, 21],
+      inks: ["#4a2413", "#8a4f26", "#c98a48", "#f0c27c"],
+      gap: 1.5,
+      len: 7,
+      wide: 0.8,
+      flow: () => 1.57,
+    });
+    line(c, "M25 -16V-7M29 -16V-7M21 -16.5H33", 0.9);
+    dot(c, "M22.5 -17.5a4.5 5 0 0 1 9 0z", "#ffd56b");
+    line(c, "M27 -22.5v5", 0.8);
+    dot(c, "M31.5 -11.5a1 1 0 1 1-.1 0Z", INK);
+    form(c, "M17 -6H37L39 -2.5H16Z", {
+      ...E,
+      edge: 1,
+      box: [15, -7, 25, 5],
+      inks: CREAM,
+      gap: 1.4,
+      len: 6,
+      wide: 0.7,
+      flow: () => 0,
+    });
   }
   function moon(c, R) {
     // Almanac moon: the disc; the face and the shadow are SVG in the page
@@ -881,6 +919,35 @@
     c.fill(b);
     c.globalAlpha = 1;
     line(c, "M100 0A100 100 0 1 1 -100 0A100 100 0 1 1 100 0Z", 2.2, "#0b2234");
+    c.restore();
+  }
+  // Her face, for places where she is only drawn. In the page it is SVG, and can wink.
+  function moonFace(c, R) {
+    c.save();
+    c.scale(R / 80, R / 80);
+    c.translate(-98, -104);
+    c.lineCap = "round";
+    c.strokeStyle = "#5b2b1c";
+    const pen = (d, wide) => {
+      c.lineWidth = wide;
+      c.stroke(P(d));
+    };
+    pen(
+      "M52 84C60 76 74 76 82 82M113 82C121 75 135 76 145 84M86 79C92 90 92 105 87 114C84 121 90 124 97 122C102 124 106 122 105 118",
+      1.7,
+    );
+    pen("M54 94C60 105 76 105 82 94M114 94C121 105 137 105 143 94", 2.6);
+    pen(
+      "M56 98l-5 5M62 102l-3 6M69 103v6M76 101l3 6M118 98l-4 5M125 102l-2 6M133 102l2 6M140 98l5 5",
+      1.5,
+    );
+    c.fillStyle = "#b8432a";
+    c.fill(
+      P(
+        "M82 136C89 133 94 132 98 134C102 132 106 133 113 136C106 140 102 139 98 139C94 139 89 140 82 136Z",
+      ),
+    );
+    pen("M79 135C89 139 105 140 116 135M89 144C95 147 102 147 106 143", 1.5);
     c.restore();
   }
   // The same windows with the lamps out, laid over the tower until somebody lights them.
@@ -1124,29 +1191,70 @@
     c.translate(x, y);
     c.scale(s, s);
     const w = 8 + r() * 4,
-      h = 9 + r() * 5;
-    form(c, `M${-w} 1V${-h}H${w}V1Z`, {
-      box: [-w, -h, 2 * w, h + 1],
-      inks: ["#5a6a5c", "#a9a77c", "#ead9a4", "#fff0c4"],
-      gap: 2,
-      len: 6,
-      wide: 0.8,
-      edge: 1,
+      h = 9 + r() * 5,
+      side = r() < 0.5 ? -1 : 1,
+      wall = {
+        inks: ["#5a6a5c", "#a9a77c", "#ead9a4", "#fff0c4"],
+        gap: 1.6,
+        len: 6,
+        wide: 0.7,
+        edge: 0.8,
+      },
+      tiles = { inks: FOX, gap: 1.4, len: 4, wide: 0.8, edge: 0.8 },
+      lit = (px, py, pw, ph) => {
+        c.fillStyle = INK;
+        c.fillRect(px - 0.7, py - 0.7, pw + 1.4, ph + 1.4);
+        c.fillStyle = "#ffc14e";
+        c.fillRect(px, py, pw, ph);
+        c.fillStyle = "#fff0c4";
+        c.fillRect(px, py + ph * 0.55, pw, ph * 0.45);
+        c.fillStyle = "#8f4f1f";
+        c.fillRect(px + pw / 2 - 0.25, py, 0.5, ph);
+        c.fillRect(px, py + ph / 2 - 0.25, pw, 0.5);
+      };
+    // A chimney behind, and a lean-to at one end
+    form(c, `M${side * w * 0.42 - 1.7} ${-h - 3}v-10h3.4v10z`, {
+      ...wall,
+      box: [side * w * 0.42 - 2, -h - 14, 4, 12],
+      inks: ["#3a2a28", "#7c4a34", "#b87a4e"],
       flow: () => 0,
-      tone: (x) => x * 0.03,
     });
-    form(c, `M${-w - 2} ${-h}L${-w * 0.3} ${-h - 11}L${w + 2} ${-h}Z`, {
-      box: [-w - 3, -h - 12, 2 * w + 6, 13],
-      inks: FOX,
-      gap: 1.8,
-      len: 6,
-      wide: 0.8,
-      edge: 1,
-      flow: () => 1.3,
+    const q = w + 5.5;
+    form(c, `M${side * w} 1V${-h * 0.72}L${side * q} ${-h * 0.42}V1Z`, {
+      ...wall,
+      box: [-q, -h, 2 * q, h + 1],
+      flow: () => 0,
+      base: 0.3,
     });
-    c.fillStyle = "#ffc14e";
-    c.fillRect(-w * 0.5, -h * 0.66, 3, 4);
-    c.fillRect(w * 0.25, -h * 0.66, 3, 4);
+    form(
+      c,
+      `M${side * (w - 0.5)} ${-h * 0.86}L${side * (q + 1.6)} ${-h * 0.4}v2L${side * (w - 0.5)} ${-h * 0.6}Z`,
+      { ...tiles, box: [-q - 2, -h, 2 * q + 4, h], flow: () => 1.3 },
+    );
+    form(c, `M${-w} 1V${-h}H${w}V1Z`, {
+      ...wall,
+      box: [-w, -h, 2 * w, h + 1],
+      flow: () => 0,
+      tone: (px, py) => px * 0.03 - (py < -h + 2.4 ? 0.5 : 0),
+    });
+    // The roof sags a little, and its eaves turn up.
+    form(
+      c,
+      `M${-w - 2.6} ${-h + 0.6}Q${-w * 0.7} ${-h - 4} ${-w * 0.5} ${-h - 10}Q0 ${-h - 11.6} ${w * 0.5} ${-h - 10.4}Q${w * 0.75} ${-h - 4} ${w + 2.6} ${-h + 0.6}Q0 ${-h - 1} ${-w - 2.6} ${-h + 0.6}Z`,
+      {
+        ...tiles,
+        box: [-w - 3, -h - 12, 2 * w + 6, 14],
+        flow: (px) => 1.57 - px * 0.05,
+        tone: (px, py) => 0.18 * Math.sin((py + h) * 2.3),
+      },
+    );
+    lit(-side * w * 0.5 - 1.7, -h * 0.68, 3.4, 3.8);
+    if (w > 9.5) lit(-0.4, -h * 0.68, 3, 3.8);
+    const d = side * w * 0.5;
+    c.fillStyle = INK;
+    c.fill(P(`M${d - 2.4} 1v-5a2.4 2.4 0 0 1 4.800 0v5z`));
+    c.fillStyle = "#a8472a";
+    c.fill(P(`M${d - 1.7} 1v-4.800a1.7 1.7 0 0 1 3.400 0v4.800z`));
     c.restore();
   }
   function grass(c, x0, x1, yf, s, seed, o = {}) {
@@ -1180,44 +1288,112 @@
   function flower(c, x, y, h, s, kind, seed) {
     const r = rng(seed),
       bend = (r() - 0.4) * h * 0.35,
-      L = new Path2D(`M${x} ${y}Q${x} ${y - h * 0.6} ${x + bend} ${y - h}`);
-    c.strokeStyle = "#2a6256";
-    c.lineWidth = 1.7 * s;
-    c.stroke(L);
+      stem = (t) => [x + bend * t * t, y - h * (1.2 * t * (1 - t) + t * t)];
+    // The stalk is thicker at the foot.
+    c.fillStyle = "#2a6256";
+    c.fill(
+      P(
+        `M${x - 1.4 * s} ${y}Q${x - s} ${y - h * 0.6} ${x + bend - 0.5 * s} ${y - h}h${s}Q${x + s} ${y - h * 0.6} ${x + 1.4 * s} ${y}Z`,
+      ),
+    );
+    const leaf = (t, k, long) => {
+      const [lx, ly] = stem(t),
+        a = -1.57 + k * 0.75,
+        ex = lx + Math.cos(a) * long,
+        ey = ly + Math.sin(a) * long,
+        mx = (lx + ex) / 2,
+        my = (ly + ey) / 2;
+      c.fillStyle = k > 0 ? "#3f8d74" : "#1f5a50";
+      c.fill(
+        P(
+          `M${lx} ${ly}Q${mx + k * long * 0.02} ${my + long * 0.26} ${ex} ${ey}Q${mx - k * long * 0.06} ${my - long * 0.12} ${lx} ${ly}Z`,
+        ),
+      );
+    };
+    if (kind !== 2) {
+      leaf(0.12, 1, h * 0.5);
+      leaf(0.24, -1, h * 0.42);
+    }
     c.save();
     c.translate(x + bend, y - h);
+    c.rotate(bend / h);
     c.scale(s, s);
-    const p = new Path2D(),
-      q = new Path2D();
     if (kind === 0) {
-      for (let i = 0; i < 26; i++)
-        cut(p, 0, 0, (i / 26) * 6.283, 9 + r() * 4, 0.6, 0);
+      // A dandelion clock: seeds on fine threads, some already gone
+      const threads = new Path2D(),
+        seeds = new Path2D();
+      for (let i = 0; i < 30; i++) {
+        const a = (i / 30) * 6.283 + r() * 0.1,
+          q = 7 + r() * 4,
+          px = Math.cos(a) * q,
+          py = Math.sin(a) * q;
+        if (r() < 0.12) continue;
+        cut(threads, px / 2, py / 2, a, q, 0.45, 0);
+        for (const b of [-0.8, 0, 0.8]) cut(seeds, px, py, a + b, 3.2, 0.55, 0);
+      }
+      c.fillStyle = "#9fc0a8";
+      c.fill(threads);
       c.fillStyle = "#fbebc6";
-      c.fill(p);
+      c.fill(seeds);
       c.fillStyle = "#cf8a34";
       c.beginPath();
       c.arc(0, 0, 2, 0, 7);
       c.fill();
     } else if (kind === 1) {
-      form(
-        c,
-        "M0 5C-14 4 -14 -8 -8 -12C-4 -8 -3 -8 0 -13C3 -8 4 -8 8 -12C14 -8 14 4 0 5Z",
-        {
-          box: [-14, -14, 28, 20],
+      const petal = (d, base) =>
+        form(c, d, {
+          box: [-13, -16, 26, 22],
           inks: FOX,
-          gap: 1.7,
+          gap: 1.4,
           len: 7,
-          wide: 0.9,
-          edge: 1,
-          flow: (x) => -1.57 + x * 0.08,
-        },
-      );
+          wide: 0.8,
+          edge: 0.9,
+          base,
+          flow: (px) => -1.57 + px * 0.09,
+        });
+      petal("M-3 4C-15 1 -13 -9 -9 -14C-4 -10 0 -5 1 4Z", 0.35);
+      petal("M3 4C15 1 13 -9 9 -14C4 -10 0 -5 -1 4Z", 0.35);
+      petal("M0 5C-9 3 -8 -8 0 -15C8 -8 9 3 0 5Z", 0.62);
+      dot(c, "M-4 4Q0 8 4 4Q0 6 -4 4Z", "#1f5a50");
     } else {
-      for (let i = 0; i < 9; i++)
+      // An ear of barley: each grain is cut on its own, with a long whisker
+      const hairs = new Path2D();
+      for (let i = 0; i < 7; i++)
         for (const k of [-1, 1])
-          cut(q, bend * 0.02 * i, i * 4.5 - 4, -1.57 + k * 0.7, 9, 1.7, k);
-      c.fillStyle = "#8cc3a0";
-      c.fill(q);
+          cut(
+            hairs,
+            k * (4 - i * 0.3),
+            7 - i * 4.4 - (k > 0 ? 2.2 : 0),
+            -1.57 + k * (0.34 - i * 0.02),
+            15 - i,
+            0.6,
+            k,
+          );
+      c.fillStyle = "#a89a5c";
+      c.fill(hairs);
+      for (let i = 0; i < 7; i++)
+        for (const k of [-1, 1]) {
+          const q = 1 - i * 0.07;
+          c.save();
+          c.translate(k * 2.3 * q, 9 - i * 4.4 - (k > 0 ? 2.2 : 0));
+          c.rotate(k * 0.42);
+          c.scale(q, q);
+          c.beginPath();
+          c.moveTo(0, 1);
+          c.bezierCurveTo(-3.4, -1, -2.6, -6, 0, -8);
+          c.bezierCurveTo(2.6, -6, 3.4, -1, 0, 1);
+          c.lineWidth = 1.1;
+          c.strokeStyle = INK;
+          c.stroke();
+          c.fillStyle = k > 0 ? "#c9a95c" : "#8d8248";
+          c.fill();
+          dot(
+            c,
+            "M.4 -6.5C1.9 -4.5 1.7 -1.5 .5 0C1 -2 1 -4.5 .4 -6.5Z",
+            k > 0 ? "#f3dfa0" : "#c0ad6a",
+          );
+          c.restore();
+        }
     }
     c.restore();
   }
@@ -1417,31 +1593,45 @@
     }
     b.flush(c);
   }
-  function mistCuts(canvas, w, h, seed, thick) {
+  // Mist in low banks: many short cuts that follow one slow wave, thick below and thin above
+  function mistCuts(canvas, w, h, seed, veil) {
     canvas.width = w;
     canvas.height = h;
     const c = canvas.getContext("2d"),
       r = rng(seed),
-      p = [new Path2D(), new Path2D()];
-    for (let i = 0; i < w * 0.05 * thick; i++) {
-      const y = h * (0.12 + (0.76 * (r() + r())) / 2),
-        l = 60 + r() ** 2 * w * 0.34,
-        x = r() * (w - l);
-      cut(
-        p[i % 2],
-        x,
-        y + Math.sin(x / 150) * h * 0.06,
-        0,
-        l,
-        0.8 + r() * 2.4 * thick,
-        (r() - 0.5) * 18,
-      );
+      q = h / 120,
+      banks = Math.round((veil ? 15 : 5) * Math.max(1, w / 1300));
+    for (let i = 0; i < banks; i++) {
+      const wide = Math.min(w * 0.6, (260 + r() * 240) * q),
+        tall = (veil ? 44 : 24 + r() * 14) * q,
+        x0 = ((i + 0.15 + r() * 0.7) / banks) * w - wide / 2,
+        y0 = h * (veil ? 0.2 + r() * 0.6 : 0.34 + r() * 0.36),
+        phase = r() * 7,
+        wave = (x) => Math.sin(x / (58 * q) + phase) * 6 * q,
+        cuts = veil ? 60 : 30;
+      c.fillStyle = i % 2 ? "#9cc4b4" : "#cfe0c2";
+      for (let n = 0; n < cuts; n++) {
+        const v = 1 - r() ** 1.7, // 0 the top of the bank, 1 its foot
+          half = (wide / 2) * (0.35 + 0.65 * v),
+          a = (r() + r() - 1) * half,
+          x = x0 + wide / 2 + a,
+          y = y0 + (v - 0.5) * tall + wave(x),
+          l = (26 + r() * 74) * q * (0.5 + v * 0.5),
+          edge = Math.min(1, (1.15 - Math.abs(a) / half) * 2.2),
+          p = new Path2D();
+        cut(
+          p,
+          x - l / 2,
+          y,
+          Math.atan((wave(x + 8) - wave(x - 8)) / 16),
+          l,
+          (0.6 + v * 1.5) * q * (veil ? 2.2 : 1),
+          (r() - 0.5) * 8 * q,
+        );
+        c.globalAlpha = edge * (veil ? 0.4 : 0.26);
+        c.fill(p);
+      }
     }
-    c.fillStyle = "#cfe0c2";
-    c.globalAlpha = 0.34;
-    c.fill(p[0]);
-    c.fillStyle = "#8cb7a8";
-    c.fill(p[1]);
   }
 
   /* ---------- painting the hill, a layer at a time ---------- */
@@ -1703,7 +1893,7 @@
     }
     for (const [x, y, drop, q, kind] of lights) {
       const e = el("div", "lantern", near),
-        box = [-13, -(drop / q) - 8, 26, drop / q + 40];
+        box = [-18, -(drop / q) - 12, 36, drop / q + 48];
       e.style.transformOrigin = `${x}px ${y}px`;
       e.style.setProperty("--i", ++n);
       const at = [x, y + drop + 7 * q, q, k];
@@ -1712,7 +1902,7 @@
         line(g, `M0 -8V${-drop / q - 7}`, 1.3, "#c9b98a");
         lantern(g, 0, 0, 1, kind);
       });
-      cutout(e, "dark", [-13, -4, 26, 34], ...at, (g) =>
+      cutout(e, "dark", [-18, -9, 36, 44], ...at, (g) =>
         lantern(g, 0, 0, 1, kind, true),
       );
     }
@@ -1833,7 +2023,7 @@
         px,
         py,
       );
-    part(F, "tail", [-184, -136, 142, 150], -52, -14);
+    part(F, "tail", [-184, -136, 158, 158], -46, -22);
     part(F, "body", [-92, -134, 154, 138], 0, 0);
     part(F, "scarf0", [-126, -142, 116, 60], -20, -114);
     part(F, "scarf1", [-126, -168, 116, 66], -20, -120);
@@ -1843,7 +2033,7 @@
     for (const e of [head, nod])
       e.style.transformOrigin = `${fx}px ${fy - 128 * fs}px`;
     part(nod, "head", [-52, -232, 130, 142], 0, -128);
-    part(nod, "ear", [-52, -240, 60, 90], -18, -160);
+    part(nod, "ear", [-76, -240, 88, 96], -18, -160);
     cutout(nod, "lid", [-4, -174, 46, 40], fx, fy, fs, k, (g) => {
       g.translate(2, -138);
       g.rotate(-0.46);
@@ -1875,27 +2065,30 @@ float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){return vn(p)*.62+vn(p*2.1+7.3)*.38;}
-// x: line field, y: 0..1 how much an eddy owns this point, z: dash coordinate
+// Along the line: before an eddy, inside it, and how far over it has gone
+float DA,DB,DW;
+// x: line field, y: 0..1 how much an eddy owns this point
 vec4 field(vec2 p){
   vec2 q=p/H;
   float a=fb(q*vec2(1.5,2.3)+vec2(T*.012,3.)),b=fb(q*vec2(2.6,3.4)+vec2(9.-T*.016,1.));
   float f=q.y+.36*(a-.5)+.13*(b-.5)-.13*sin(q.x*2.1+.6);
-  float dash=q.x*7.+a*3., own=0.;
+  float dash=q.x*7.+a*3., own=0.; DA=dash; DB=dash; DW=0.;
   for(int i=0;i<7;i++){
     vec3 v=i==0?M:E[i-1]; if(v.z<=0.)continue;
     vec2 d=p-v.xy; float r=length(d); 
-    float reach=v.z*(i==0?3.1:1.), wob=(a-.5)*reach*.62*smoothstep(0.,reach,r);
-    float w=1.-smoothstep(.22,1.,(r+wob)/reach);
-    f=mix(f,(r+wob)/H*1.05+float(i)*.37,w);
+    float reach=v.z*(i==0?3.1:1.), wob=(a-.5)*reach*.62*smoothstep(0.,reach,r);    float u=(r+wob)/reach, w=exp(-3.1*u*u*u);
+    f=mix(f,(r+wob)/H*1.05+v.y/H-.13*sin(v.x/H*2.1+.6)-.12,w);
     float an=vn(d/max(r,1.)*(1.6+r/H*9.)+T*(i==0?.05:.11)+float(i)*9.)*6.;
-    dash=mix(dash,an,step(.5,w)); own=max(own,w);
+    if(w>.35){DA=mix(DA,DB,step(.5,DW)); DB=an; DW=smoothstep(.35,.65,w);} own=max(own,w);
   }
   return vec4(f,own,dash,a);
 }
 float cut(float f,float freq,float w,float soft){float t=abs(fract(f*freq)-.5)*2.;return smoothstep(1.-w-soft,1.-w+soft,t);}
+float dashes(float id,float z){return vn(vec2(z*1.25+fract(id*37.7)*41.+T*.09,id*58.));}
+float bright(float id,float a,float b,float w){return w<=0.?dashes(id,a):w>=1.?dashes(id,b):mix(dashes(id,a),dashes(id,b),w);}
 void main(){
   vec2 p=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y)/D; vec2 q=p/H;
-  vec4 F=field(p);
+  vec4 F=field(p); float da=DA,db=DB,dw=DW;
   float e=.8; vec2 g=vec2(field(p+vec2(e,0)).x-F.x,field(p+vec2(0,e)).x-F.x)/e;
   float G=max(length(g),1e-5);
   float gap=6.4;                                   // css px between cuts
@@ -1915,11 +2108,15 @@ void main(){
   // a touched sky rings like water
   float ring=length(p-P.xy)-P.z*H*.42; t+=.5*exp(-ring*ring/(H*.6))*P.w;
   // strokes: each cut has its own length, colour, and gaps
-  float rnd=clamp(vn(vec2(F.x*71.,F.z*.35))*1.5-.25,0.,1.);
-  float br=vn(vec2(F.z*1.25+floor(F.x*58.)*7.3+T*.09,F.x*58.));
-  float wd=clamp(t*(.55+.9*br),.04,.86);
-  wd*=smoothstep(.13,.36,br);
-  float ink=max(cut(F.x,freq,wd*(1.-.5*u),soft),cut(F.x+.5/freq,freq,wd*.5*smoothstep(.15,1.,u),soft)*smoothstep(.1,.4,u));
+  // Everything about a stroke hangs on which stroke it is, so nothing changes halfway across one.
+  float id=floor(F.x*freq+.5)/freq, id2=(floor(F.x*freq)+.5)/freq;
+  float br=bright(id,da,db,dw), br2=bright(id2,da,db,dw);
+  float wd=clamp(t*(.55+.9*br),.04,.86)*smoothstep(.13,.36,br);
+  float wd2=clamp(t*(.55+.9*br2),.04,.86)*smoothstep(.13,.36,br2);
+  float c1=cut(F.x,freq,wd*(1.-.5*u),soft),c2=cut(F.x+.5/freq,freq,wd2*.5*smoothstep(.15,1.,u),soft)*smoothstep(.1,.4,u);
+  float ink=max(c1,c2);
+  if(c2>c1){id=id2; br=br2;}
+  float rnd=clamp(mix(vn(vec2(id*71.,da*.35)),vn(vec2(id*71.,db*.35)),dw)*1.5-.25,0.,1.);
   // two inks and the dark of the block
   vec3 block=mix(vec3(.027,.078,.137),vec3(.043,.165,.255),smoothstep(.0,.62,up));
   block=mix(block,vec3(.10,.30,.36),smoothstep(.45,.75,up));
@@ -2031,10 +2228,11 @@ void main(){
     const field = (x, y) => {
       const a = noise((x / H) * 1.5, (y / H) * 2.3 + 3 + t);
       let f = y / H + 0.42 * (a - 0.5) - 0.13 * Math.sin((x / H) * 2.1 + 0.6);
-      spots.forEach(([X, Y, R], i) => {
+      spots.forEach(([X, Y, R]) => {
         const d = Math.hypot(x - X, y - Y),
-          q = 1 - ease((d / R - 0.22) / 0.78);
-        f = f * (1 - q) + ((d / H) * 1.05 + i * 0.37) * q;
+          q = Math.exp(-3.1 * (d / R) ** 3);
+        const home = Y / H - 0.13 * Math.sin((X / H) * 2.1 + 0.6) - 0.12;
+        f = f * (1 - q) + ((d / H) * 1.05 + home) * q;
       });
       return f;
     };
@@ -2442,7 +2640,8 @@ void main(){
     ring = null,
     scope = null,
     slow = 0,
-    wait = 50,
+    wait = 0,
+    sharp = 1,
     job = 0,
     glanced = 0,
     wide = 0,
@@ -2502,13 +2701,15 @@ void main(){
   function paintSky(now) {
     const { W, H, look } = view,
       up = started ? ease((now - started) / RISE) : 0,
-      drop = calm ? 0 : (1 - up) * H * 0.62;
+      drop = calm ? 0 : (1 - up) * H * 0.62,
+      // She comes up by the fold, clear of the words, and then drifts over.
+      aside = calm || W < 861 ? 0 : Math.sqrt(1 - up) * W * 0.14;
     hero.querySelector("#moon").style.transform = drop
-      ? `translateY(${drop.toFixed(1)}px)`
+      ? `translate(${aside.toFixed(1)}px, ${drop.toFixed(1)}px)`
       : "";
     const o = {
       ...look,
-      moon: [look.moon[0], look.moon[1] + drop, look.moon[2]],
+      moon: [look.moon[0] + aside, look.moon[1] + drop, look.moon[2]],
     };
     if (ring) {
       const a = (now - ring.at) / 1500;
@@ -2516,7 +2717,13 @@ void main(){
       else o.pulse = [ring.x, ring.y, a, (1 - a) ** 1.5];
     }
     if (carve)
-      carve(W, H, Math.min(devicePixelRatio || 1, W > 760 ? 1.5 : 2), clock, o);
+      carve(
+        W,
+        H,
+        Math.min(devicePixelRatio || 1, W > 760 ? 1.5 : 2) * sharp,
+        clock,
+        o,
+      );
     else if (!paper.dataset.done) {
       paper.dataset.done = 1;
       const k = Math.min(devicePixelRatio || 1, 1.5);
@@ -2527,24 +2734,25 @@ void main(){
       handSky(c, W, H, 0, look);
     }
   }
-  // Cut at about 20 pictures a second, like a film shot on a table. If a device cannot keep up it slows, then rests.
+  // As smooth as the screen allows. If a device cannot keep up, the sky is cut a little coarser, then less often, then it rests.
+  const PACES = [0, 32, 48, 98];
   function tick(now) {
     frame = 0;
     if (!awake()) return;
     frame = requestAnimationFrame(tick);
     if (!started) return; // the painter needs the time more than the sky does
     const rising = started && now - started < RISE + 100;
-    if (now - last < (rising || ring ? 30 : wait) - 4) return;
+    if (now - last < (ring ? 0 : wait) - 4) return;
     const gap = now - last;
     if (last && gap < 1000) {
       clock += Math.min(gap, 120) / 1000;
       if (!rising) {
-        slow += gap > wait + 45 ? 1 : -0.5;
+        slow += gap > wait + 24 ? 1 : -0.4;
         slow = Math.max(0, slow);
         if (slow > 24) {
           slow = 0;
-          wait *= 2;
-          if (wait > 220) wait = Infinity;
+          if (sharp > 0.7) sharp -= 0.2;
+          else wait = PACES[PACES.indexOf(wait) + 1] ?? Infinity;
         }
       }
     }
@@ -2620,7 +2828,7 @@ void main(){
           Math.min(1900, Math.round(W * 1.3)),
           Math.round(120 * L.s),
           i + 3,
-          m.classList.contains("veil") ? 2.6 : 1,
+          m.classList.contains("veil"),
         ),
       );
     const flies = land.querySelector(".flies");
@@ -2770,6 +2978,22 @@ void main(){
     look(x, y);
     if (!calm && view) ring = { x, y, at: performance.now() };
   }
+  // Says whether it is time for another picture: every time the screen is, unless the device is slow.
+  function pacer() {
+    let wait = 0,
+      late = 0,
+      last = 0;
+    return (now) => {
+      const gap = now - last;
+      if (gap < wait - 4) return false;
+      if (last && gap < 500) {
+        late = Math.max(0, late + (gap > wait + 24 ? 1 : -0.4));
+        if (late > 18) [late, wait] = [0, wait ? 50 : 32];
+      }
+      last = now;
+      return true;
+    };
+  }
   const api = {
     mount,
     start() {
@@ -2786,6 +3010,7 @@ void main(){
     sky,
     edges,
     den,
+    pacer,
     kit: {
       rng,
       Bins,
@@ -2797,6 +3022,9 @@ void main(){
       wave,
       lantern,
       snail,
+      moon,
+      moonFace,
+      grass,
       vine: root_,
       fox,
     },

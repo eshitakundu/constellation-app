@@ -31,11 +31,153 @@
       c.stroke();
     };
     c.strokeStyle = c.fillStyle = GOLD;
-    line(0.03, 0.007, 0.035);
-    line(0.048, 0.0025, 0.022);
-    for (const x of [0.085, 0.915])
-      for (const y of [w * 0.085, h - w * 0.085])
+    line(0.03, 0.006, 0.035);
+    line(0.054, 0.0022, 0.018);
+    // Beads and lozenges between the two lines
+    const beads = new Path2D(),
+      gap = w * 0.021,
+      bead = (x, y, i) => {
+        const q = w * (i % 4 ? 0.0021 : 0.0055);
+        if (i % 4) {
+          beads.moveTo(x + q, y);
+          beads.arc(x, y, q, 0, 7);
+        } else
+          beads.addPath(
+            new Path2D(
+              `M${x} ${y - q}L${x + q} ${y}L${x} ${y + q}L${x - q} ${y}Z`,
+            ),
+          );
+      };
+    for (const [length, place] of [
+      [w, (d, far) => [d, far ? h - w * 0.042 : w * 0.042]],
+      [h, (d, far) => [far ? w * 0.958 : w * 0.042, d]],
+    ]) {
+      const n = Math.floor((length / 2 - w * 0.075) / gap);
+      for (let i = -n; i <= n; i++)
+        for (const far of [0, 1])
+          bead(...place(length / 2 + i * gap, far), Math.abs(i));
+    }
+    c.fill(beads);
+    for (const x of [0.092, 0.908])
+      for (const y of [w * 0.092, h - w * 0.092])
         c.fill(new Path2D(spark(w * x, y, w * 0.026)));
+  }
+  // A stem that grows thinner, on a card one unit wide
+  function curl(c, points, thick) {
+    const [a, b, d, e] = points,
+      at = (t) => {
+        const s = 1 - t;
+        return [0, 1].map(
+          (k) =>
+            s ** 3 * a[k] +
+            3 * s * s * t * b[k] +
+            3 * s * t * t * d[k] +
+            t ** 3 * e[k],
+        );
+      },
+      left = [],
+      right = [];
+    for (let i = 0; i <= 24; i++) {
+      const t = i / 24,
+        [x, y] = at(t),
+        [p, q] = at(t + 0.01),
+        g = Math.atan2(q - y, p - x),
+        f = thick * (1 - t * 0.8);
+      left.push([x - Math.sin(g) * f, y + Math.cos(g) * f]);
+      right.unshift([x + Math.sin(g) * f, y - Math.cos(g) * f]);
+    }
+    c.beginPath();
+    for (const p of [...left, ...right]) c.lineTo(...p);
+    c.fill();
+  }
+  function sprig(c, x, y, a, s) {
+    c.save();
+    c.translate(x, y);
+    c.rotate(a);
+    c.scale(s, s);
+    c.fill(
+      new Path2D(
+        "M0 0C.2 -.45 .7 -.42 1 0C.7 .1 .3 .18 0 0ZM.1 .06C.4 .3 .7 .3 .95 .1C.7 .5 .25 .5 .1 .06Z",
+      ),
+    );
+    c.restore();
+  }
+  // Scrolling stems over the arch, either side of its point
+  function scrolls(c, w) {
+    c.fillStyle = GOLD;
+    for (const s of [-1, 1]) {
+      c.save();
+      c.translate(w / 2, 0);
+      c.scale(s * w, w);
+      for (const [points, thick] of [
+        [
+          [
+            [0.375, 0.345],
+            [0.4, 0.25],
+            [0.32, 0.2],
+            [0.2, 0.205],
+          ],
+          0.0038,
+        ],
+        [
+          [
+            [0.2, 0.205],
+            [0.13, 0.208],
+            [0.12, 0.168],
+            [0.145, 0.166],
+          ],
+          0.0028,
+        ],
+        [
+          [
+            [0.33, 0.232],
+            [0.3, 0.17],
+            [0.235, 0.155],
+            [0.25, 0.186],
+          ],
+          0.0026,
+        ],
+        [
+          [
+            [0.375, 0.29],
+            [0.4, 0.2],
+            [0.35, 0.17],
+            [0.34, 0.2],
+          ],
+          0.0024,
+        ],
+        [
+          [
+            [0.25, 0.207],
+            [0.27, 0.25],
+            [0.22, 0.255],
+            [0.225, 0.238],
+          ],
+          0.002,
+        ],
+      ])
+        curl(c, points, thick);
+      for (const [x, y, a, q] of [
+        [0.36, 0.262, -2.7, 0.034],
+        [0.31, 0.218, 2.3, 0.032],
+        [0.285, 0.205, -2.2, 0.028],
+        [0.21, 0.204, -2.4, 0.026],
+        [0.18, 0.205, 2.5, 0.026],
+        [0.375, 0.32, -0.9, 0.026],
+      ])
+        sprig(c, x, y, a, q);
+      for (const [x, y] of [
+        [0.15, 0.171],
+        [0.247, 0.189],
+        [0.341, 0.203],
+        [0.226, 0.235],
+      ]) {
+        c.beginPath();
+        c.arc(x, y, 0.0052, 0, 7);
+        c.fill();
+      }
+      c.restore();
+    }
   }
 
   // The arched window everything looks out of
@@ -122,6 +264,7 @@
     c.strokeStyle = GOLD;
     c.lineWidth = w * 0.006;
     c.stroke(arch);
+    scrolls(c, w);
     c.fillStyle = GOLD;
     c.textAlign = "center";
     c.textBaseline = "alphabetic";

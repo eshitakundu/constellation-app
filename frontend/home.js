@@ -386,10 +386,15 @@
 
   /* ---------- drawing a card ---------- */
   const fonts = Promise.all(
-    ["40px 'Berkshire Swash'", "20px 'IM Fell'", "20px Cormorant"].map((f) =>
+    ["40px 'Berkshire Swash'", "20px 'IM Fell'"].map((f) =>
       document.fonts.load(f, "aKé"),
     ),
   ).catch(() => {});
+  // A third font has the letters those two lack. Few names need it.
+  const spare = (names) =>
+    /[^\x20-\x7e]/.test(names)
+      ? document.fonts.load("20px Cormorant", names).catch(() => {})
+      : null;
   function face(canvas, width, options) {
     const k = ratio();
     if (
@@ -566,8 +571,8 @@
       });
     }
   }
-  let before2 = 0,
-    posed = 0;
+  let before2 = 0;
+  const due = Scene.pacer();
   function tick(now) {
     loop = null;
     if (!reading.open) return;
@@ -575,10 +580,8 @@
       [c, cw, ch] = size($("sparks"));
     before2 = now;
     c.clearRect(0, 0, cw, ch);
-    if (acts && !recording) play(now);
-    // Once revealed, the creatures go on breathing, at 30 pictures a second.
-    if (!recording && now - posed > 30) {
-      posed = now;
+    if (acts && !recording) play(now); // Once revealed, the creatures go on breathing.
+    if (!recording && due(now)) {
       [0, 1].forEach((i) => {
         if (pose[i]?.[2] && (!acts?.turning.includes(i) || acts.done[i]))
           paintFront(i, ...pose[i]);
@@ -801,6 +804,9 @@
       .classList.toggle("pair", Boolean(second));
     const poster = new URLSearchParams({ text: first });
     if (second) poster.set("with", second);
+    $("bedtime-label").textContent = second
+      ? "Read the story of you two"
+      : "Read your bedtime story";
     $("make-poster").href = `star-map.html#${poster}`;
     $("status").textContent = "";
     $("share-fallback").hidden = true;
@@ -819,11 +825,18 @@
     document.body.classList.add("result-open");
     reading.classList.remove("told", "skip");
     telling.inert = !still;
-    if (!reading.open) reading.showModal();
+    if (!reading.open) {
+      // So that the Back button puts the card away, and not the whole site.
+      if (!location.hash) history.pushState({ card: 1 }, "");
+      reading.showModal();
+    }
     reading.scrollTop = 0;
     (still ? $("reading-title") : reading).focus({ preventScroll: true });
     paintReadingSky();
-    await Promise.race([fonts, new Promise((go) => setTimeout(go, 900))]);
+    await Promise.race([
+      Promise.all([fonts, spare(first + second)]),
+      new Promise((go) => setTimeout(go, 900)),
+    ]);
     if (mine !== token) return;
     const turning = second ? (joining ? [1] : [0, 1]) : [0];
     cards.forEach((card, i) => {
@@ -835,6 +848,7 @@
         still || !turning.includes(i) ? 1 : 0,
       );
     });
+    for (const name of [first, second]) if (name) Bestiary.sign(name);
     void reading.offsetWidth;
     if (still) return;
     if (!joining) born = performance.now() - 1;
@@ -956,6 +970,16 @@
     reading.classList.add("leaving");
     leaving = setTimeout(() => reading.close(), 250);
   }
+  const retreat = () => (history.state?.card ? history.back() : leave());
+  let visiting = false;
+  addEventListener("popstate", () => {
+    if ($("tale").open) Tale.shut();
+    else if (reading.open && !recording) leave();
+  });
+  $("to-page").addEventListener("click", () => {
+    visiting = true;
+    retreat();
+  });
   reading.addEventListener("close", () => {
     token++;
     clearTimeout(leaving);
@@ -964,17 +988,19 @@
     reading.classList.remove("leaving");
     stopTune();
     document.body.classList.remove("result-open");
-    history.replaceState(null, "", location.pathname);
+    if (location.hash) history.replaceState(null, "", location.pathname);
     invitation = "";
     greet();
     wake();
-    input.focus({ preventScroll: true });
+    if (visiting) Bestiary.visit(first);
+    else input.focus({ preventScroll: true });
+    visiting = false;
   });
   reading.addEventListener("cancel", (event) => {
     event.preventDefault();
-    if (!recording) leave();
+    if (!recording) retreat();
   });
-  $("back").addEventListener("click", leave);
+  $("back").addEventListener("click", retreat);
   $("constellation-form").addEventListener("submit", (event) => {
     event.preventDefault();
     const name = clean(input.value);
@@ -1298,6 +1324,9 @@
     }
   }
   function readLink() {
+    // Coming back from a story to the card underneath it
+    if (history.state?.card) return;
+    if (Tale.readLink()) return;
     const params = new URLSearchParams(location.hash.slice(1));
     invitation = clean(params.get("invite") || "");
     greet();
@@ -1305,7 +1334,22 @@
     if (text) show(text, params.get("with") || "");
     else if (reading.open) reading.close();
   }
-  addEventListener("hashchange", readLink);
+  addEventListener("hashchange", (event) => {
+    // Shutting a story that was opened from a card leaves the card as it was.
+    if (
+      /#tale=/.test(event.oldURL) &&
+      !/#tale=/.test(event.newURL) &&
+      reading.open
+    )
+      return;
+    readLink();
+  });
+  $("bedtime").addEventListener("click", () => {
+    if (acts) finish();
+    stopTune();
+    Tale.open(first, second);
+  });
+  globalThis.Reading = { show };
   addEventListener("resize", () => {
     stale = true;
     wake();
@@ -1480,11 +1524,14 @@
   let watching = false;
   const owl = $("owl").getContext("2d"),
     owlInk = { ...NIGHT, fill: "#1d5b55", gold: "#ffc14e" };
+  const owlDue = Scene.pacer();
   function perch(now) {
-    owl.clearRect(0, 0, 760, 760);
     if (reduced.matches) return paint(owl, "owl", 380, 380, 760, owlInk, 1);
-    perform(owl, "owl", 380, 380, 760, owlInk, now / 1000);
-    if (watching && !reading.open) setTimeout(requestAnimationFrame, 30, perch);
+    if (owlDue(now)) {
+      owl.clearRect(0, 0, 760, 760);
+      perform(owl, "owl", 380, 380, 760, owlInk, now / 1000);
+    }
+    if (watching && !reading.open) requestAnimationFrame(perch);
     else watching = false;
   }
   new IntersectionObserver(([e]) => {

@@ -27,8 +27,16 @@
           !sessionStorage.getItem("opened") &&
           !location.hash &&
           !matchMedia("(prefers-reduced-motion: reduce)").matches
-        )
+        ) {
           document.documentElement.classList.add("covered");
+          document.head.append(
+            Object.assign(document.createElement("link"), {
+              rel: "preload",
+              as: "image",
+              href: "/images/book-cover.webp",
+            }),
+          );
+        }
       } catch {}
     </script>
     <script src="constellation.js" defer></script>
@@ -39,6 +47,8 @@
     <script src="card.js" defer></script>
     <script src="scene.js" defer></script>
     <script src="book.js" defer></script>
+    <script src="tales.js" defer></script>
+    <script src="tale.js" defer></script>
     <script src="home.js" defer></script>
     <link rel="canonical" href="https://constellation.eshita.dev/" />
     <meta property="og:type" content="website" />
@@ -65,9 +75,15 @@
         <div class="flyleaf">
           <p>Once upon a night,<br />on a hill,<br />there was a name.</p>
           <p class="yours">It was yours.</p>
-          <i class="tail"></i>
+          <i class="tailpiece"></i>
         </div>
-        <div class="board"><i class="inside"></i><i class="outside"></i></div>
+        <div class="board">
+          <i class="inside"
+            ><b class="owner"
+              >This book belongs to<em>whoever is holding it</em></b
+            ></i
+          ><i class="outside"></i>
+        </div>
       </div>
     </div>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -147,8 +163,8 @@
         <div class="hero-copy">
           <h1 id="title">Your name is a constellation</h1>
           <p id="intro-copy">
-            Type it to meet your creature and hear your tune. Then add someone
-            else, and see what the sky makes of you two.
+            Type it to meet your creature, hear your tune, and read your bedtime
+            story. Then add someone else.
           </p>
           <form id="constellation-form">
             <label class="sr-only" for="star-input">Your name</label>
@@ -206,7 +222,7 @@
                 neither did you. Turn the page to meet them, and see what to do
                 if you find one in the house.
               </p>
-              <i class="tail"></i>
+              <i class="tailpiece"></i>
               <span class="folio" aria-hidden="true">2</span>
             </div>
             <div class="page recto">
@@ -293,6 +309,55 @@
         <p id="page-said" class="sr-only" role="status"></p>
       </section>
 
+      <section
+        class="spread bedtime-band"
+        id="bedtime-chapter"
+        aria-labelledby="bedtime-title"
+      >
+        <div class="page verso">
+          <canvas
+            id="bedtime-picture"
+            class="picture"
+            width="1000"
+            height="1000"
+            role="img"
+            aria-label="A stag and a koi meet on a hill at night"
+          ></canvas>
+          <span class="folio" aria-hidden="true">28</span>
+        </div>
+        <div class="page recto">
+          <p class="chapter">Chapter Two</p>
+          <h2 id="bedtime-title">Of bedtime</h2>
+          <p class="lead entry blue">
+            There is a story about you. Your creature is the hero of it. It is
+            six pages long, and everybody gets home.
+          </p>
+          <form id="bedtime-form">
+            <label for="bedtime-name">Who is it about?</label>
+            <input
+              id="bedtime-name"
+              type="text"
+              maxlength="60"
+              placeholder="Your name"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <label for="bedtime-friend">Who do they meet?</label>
+            <input
+              id="bedtime-friend"
+              type="text"
+              maxlength="60"
+              placeholder="Leave blank for a surprise"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button type="submit" class="primary">Read me the story</button>
+            <p id="bedtime-said" role="status"></p>
+          </form>
+          <span class="folio" aria-hidden="true">29</span>
+        </div>
+      </section>
+
       <section class="spread dial-band" aria-labelledby="dial-title">
         <div class="page verso">
           <div class="dial-wrap">
@@ -306,10 +371,10 @@
             <span id="crank" aria-hidden="true"></span>
           </div>
           <i class="figure snail-meets" aria-hidden="true"></i>
-          <span class="folio" aria-hidden="true">28</span>
+          <span class="folio" aria-hidden="true">30</span>
         </div>
         <div class="page recto">
-          <p class="chapter">Chapter Two</p>
+          <p class="chapter">Chapter Three</p>
           <h2 id="dial-title">Of the real sky</h2>
           <p class="lead entry red" id="dial-note">
             The actual stars over your part of the world tonight. Drag to turn
@@ -331,7 +396,7 @@
           </p>
           <a class="button" href="star-map.html">Find a night</a>
           <i class="figure knight-meets" aria-hidden="true"></i>
-          <span class="folio" aria-hidden="true">29</span>
+          <span class="folio" aria-hidden="true">31</span>
         </div>
       </section>
 
@@ -339,10 +404,10 @@
         <div class="page verso">
           <canvas id="owl" width="760" height="760" aria-hidden="true"></canvas>
           <i class="figure knight-flees" aria-hidden="true"></i>
-          <span class="folio" aria-hidden="true">30</span>
+          <span class="folio" aria-hidden="true">32</span>
         </div>
         <div class="page recto">
-          <p class="chapter">Chapter Three</p>
+          <p class="chapter">Chapter Four</p>
           <h2 id="ask-title">Of reasonable questions</h2>
           <details>
             <summary>How does a name become stars?</summary>
@@ -376,7 +441,7 @@
             </p>
           </details>
           <i class="figure snail-follows" aria-hidden="true"></i>
-          <span class="folio" aria-hidden="true">31</span>
+          <span class="folio" aria-hidden="true">33</span>
         </div>
       </section>
       <footer role="contentinfo" class="page">
@@ -431,6 +496,14 @@
             Scored by spelling, so argue with the alphabet.
           </p>
           <dl id="omens"></dl>
+          <button id="bedtime" type="button" class="primary">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zm0 0v14"
+              />
+            </svg>
+            <span id="bedtime-label">Read your bedtime story</span>
+          </button>
           <button id="tune" type="button">
             <span class="knob"
               ><svg viewBox="0 0 24 24" aria-hidden="true">
@@ -461,12 +534,15 @@
             </button>
           </p>
           <div class="actions">
-            <button id="share" type="button" class="primary">Share</button>
+            <button id="share" type="button">Share</button>
             <button id="download" type="button">Save picture</button>
             <button id="video" type="button" hidden>Save video</button>
           </div>
           <p class="asides">
             <a id="make-poster" href="star-map.html">Make it a poster</a>
+            <button id="to-page" type="button">
+              Find its page in the book
+            </button>
           </p>
           <p id="status" role="status"></p>
           <div id="share-fallback" hidden>
@@ -474,6 +550,182 @@
             ><input id="share-url" type="text" readonly />
           </div>
         </div>
+      </div>
+    </dialog>
+    <dialog id="tale" aria-labelledby="tale-title">
+      <div id="tale-bar">
+        <button id="tale-lullaby" type="button" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M9 18V6l10-2v12M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3zm10-2a3 3 0 1 1-3-3 3 3 0 0 1 3 3z"
+            /></svg
+          ><span>Play the lullaby</span>
+        </button>
+        <button id="tale-shut" type="button">Shut the book</button>
+      </div>
+      <div id="tale-book">
+        <div id="tale-front">
+          <h2 id="tale-title" tabindex="-1"></h2>
+          <p id="tale-who"></p>
+          <p id="tale-hint">You may poke the pictures.</p>
+          <i class="tailpiece" aria-hidden="true"></i>
+        </div>
+        <article class="sheet" id="tale-end">
+          <div class="page verso">
+            <h2 tabindex="-1">The End</h2>
+            <img
+              src="/images/den.svg"
+              width="420"
+              height="210"
+              alt="A fox asleep in its den"
+              loading="lazy"
+            />
+            <button id="tale-again" type="button" class="plain">
+              Read it again
+            </button>
+          </div>
+          <div class="page recto">
+            <h3>Keep it on paper</h3>
+            <p>
+              One sheet from your printer folds into a real book, small enough
+              for a pocket.
+            </p>
+            <div class="actions">
+              <button id="tale-print" type="button" class="primary">
+                Make the paper book
+              </button>
+              <button id="tale-share" type="button">Share the story</button>
+            </div>
+            <details id="tale-fold">
+              <summary>How to fold it</summary>
+              <ol class="folding">
+                <li>
+                  <svg viewBox="0 0 120 80" aria-hidden="true">
+                    <path class="sheet-line" d="M8 12H112V68H8Z" />
+                    <path
+                      class="fold"
+                      d="M34 12V68M60 12V68M86 12V68M8 40H112"
+                    />
+                    <path
+                      class="hatch"
+                      d="M12 64l5-6M17 65l8-10M24 65l6-8M90 36l6-8M97 36l9-12M104 36l5-7"
+                    />
+                    <path class="cut" d="M34 40H86" /></svg
+                  ><span
+                    >Print on one side, fitted to the page. Fold it along every
+                    line, the red one too, then open it flat.</span
+                  >
+                </li>
+                <li>
+                  <svg viewBox="0 0 120 80" aria-hidden="true">
+                    <path class="sheet-line" d="M34 12H86V68H34Z" />
+                    <path class="shade" d="M80 12H86V68H80Z" />
+                    <path
+                      class="hatch"
+                      d="M66 64l6-7M71 65l9-11M77 65l7-9M64 35l4-5M69 36l7-9"
+                    />
+                    <path class="fold" d="M60 12V68M60 40H86" />
+                    <path class="cut" d="M34 40H60" />
+                    <path class="snip" d="M27 40l-12-8M27 40l-12 8" />
+                    <circle class="snip" cx="12" cy="30" r="4" />
+                    <circle class="snip" cx="12" cy="50" r="4" /></svg
+                  ><span
+                    >Fold it in half with the short edges together and the
+                    pictures outside. Cut along the red line, from the fold to
+                    the next crease, and stop.</span
+                  >
+                </li>
+                <li>
+                  <svg viewBox="0 0 120 80" aria-hidden="true">
+                    <path class="sheet-line" d="M8 26H112V56H8Z" />
+                    <path class="shade" d="M8 50H112V56H8Z" />
+                    <path
+                      class="hatch"
+                      d="M12 48l7-10M19 48l8-12M27 48l5-7M90 48l5-7M95 48l8-12M103 48l6-9"
+                    />
+                    <path class="fold" d="M34 26V56M60 26V56M86 26V56" />
+                    <path class="cut" d="M34 26H86" /></svg
+                  ><span
+                    >Open it. Fold it in half the long way, pictures outside.
+                    The cut runs along the top.</span
+                  >
+                </li>
+                <li>
+                  <svg viewBox="0 0 120 80" aria-hidden="true">
+                    <path
+                      class="sheet-line"
+                      d="M60 34 40 16V44L60 62ZM60 34 80 16V44L60 62Z"
+                    />
+                    <path class="shade" d="M61 36 79 19V43L61 60Z" />
+                    <path
+                      class="sheet-line"
+                      d="M60 34 20 34V62L60 62ZM60 34H100V62H60Z"
+                    />
+                    <path
+                      class="sheet-line"
+                      d="M60 34 42 48V76L60 62ZM60 34 78 48V76L60 62Z"
+                    />
+                    <path
+                      class="hatch"
+                      d="M64 56l6-9M66 63l9-13M71 67l6-9M84 58l7-11M90 58l7-11M24 58l6-9M30 58l6-9"
+                    />
+                    <path
+                      class="snip"
+                      d="M4 45h12m-4-4 4 4-4 4M116 45h-12m4-4-4 4 4 4"
+                    /></svg
+                  ><span
+                    >Hold both ends and push them together, until the middle
+                    opens into a cross.</span
+                  >
+                </li>
+                <li>
+                  <svg viewBox="0 0 120 80" aria-hidden="true">
+                    <path class="lid" d="M42 12H82V68H42Z" />
+                    <path class="sheet-line" d="M82 14l5 3v53l-5-3M46 12v56" />
+                    <path class="gilt" d="M52 20H77V60H52Z" />
+                    <path
+                      class="gilt"
+                      d="M64.5 31l2 7 7 2-7 2-2 7-2-7-7-2 7-2z"
+                    /></svg
+                  ><span
+                    >Close it like a book, with the title in front. Trim the
+                    white edge if you like.</span
+                  >
+                </li>
+              </ol>
+            </details>
+            <form id="tale-recast">
+              <label for="tale-friend">Put somebody else in it</label>
+              <div class="row">
+                <input
+                  id="tale-friend"
+                  type="text"
+                  maxlength="60"
+                  placeholder="Their name"
+                  autocomplete="off"
+                  spellcheck="false"
+                /><button type="submit">Tell it again</button>
+              </div>
+            </form>
+            <p id="tale-status" role="status"></p>
+            <div id="tale-fallback" hidden>
+              <label for="tale-url">Copy this link</label
+              ><input id="tale-url" type="text" readonly />
+            </div>
+          </div>
+        </article>
+        <button id="tale-back" class="corner" type="button" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 12H5m6-7-7 7 7 7" /></svg
+          ><span>Back</span>
+        </button>
+        <button id="tale-on" class="corner" type="button">
+          <span>Begin</span
+          ><svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 12h15m-6-7 7 7-7 7" />
+          </svg>
+        </button>
+        <p id="tale-said" class="sr-only" role="status"></p>
       </div>
     </dialog>
   </body>

@@ -101,6 +101,101 @@
     }
   } else $("cover")?.remove();
 
+  /* ---------- turning a leaf, in the bestiary and in the stories ---------- */
+  function leaves(sheets, host) {
+    let turning = null;
+    function settle() {
+      if (!turning) return;
+      const { animations } = turning;
+      turning = null;
+      host.classList.remove("turning");
+      animations.forEach((a) => a.cancel());
+      sheets.forEach((s) => s.classList.remove("under", "lifted", "over"));
+    }
+    function turn(from, to) {
+      settle();
+      if (calm.matches) return;
+      const forward = to > from;
+      host.classList.add("turning");
+      const old = sheets[from],
+        next = sheets[to],
+        half = (sheet, side) => sheet.querySelector(side),
+        options = {
+          duration: 900,
+          easing: "cubic-bezier(.45,.05,.25,1)",
+          fill: "both",
+        },
+        // Each side of the leaf is only there while it faces us.
+        swing = (element, a, b) =>
+          element.animate(
+            [
+              [a, 0],
+              [(a + b) / 2, 0.5],
+              [(a + b) / 2, 0.5],
+              [b, 1],
+            ].map(([angle, offset], k) => ({
+              transform: `perspective(2600px) rotateY(${angle}deg)`,
+              opacity: k < 2 === (a === 0) ? 1 : 0,
+              offset,
+            })),
+            options,
+          ),
+        shade = (element, frames) =>
+          element.animate(
+            frames.map((opacity) => ({ opacity })),
+            { ...options, pseudoElement: "::after" },
+          );
+      old.classList.add("under");
+      let animations;
+      if (narrow.matches) {
+        // One page at a time, hinged on its left edge
+        const leaf = forward ? old : next;
+        leaf.classList.add("over");
+        animations = [
+          leaf.animate(
+            [
+              { transform: "perspective(1500px) rotateY(0)", opacity: 1 },
+              { opacity: 1, offset: 0.7 },
+              { transform: "perspective(1500px) rotateY(-105deg)", opacity: 0 },
+            ],
+            {
+              duration: 650,
+              easing: "cubic-bezier(.45,.05,.4,1)",
+              fill: "both",
+              direction: forward ? "normal" : "reverse",
+            },
+          ),
+        ];
+      } else {
+        const up = half(old, forward ? ".recto" : ".verso"),
+          down = half(next, forward ? ".verso" : ".recto"),
+          way = forward ? -1 : 1;
+        up.parentNode.classList.add("lifted");
+        up.classList.add("leaf");
+        down.classList.add("leaf");
+        animations = [
+          swing(up, 0, 180 * way),
+          swing(down, -180 * way, 0),
+          shade(up, [0, 0.9, 1]),
+          shade(down, [1, 0.9, 0]),
+          // The page beneath is in shadow until the leaf has gone over.
+          shade(half(next, forward ? ".recto" : ".verso"), [0.8, 0.2, 0]),
+        ];
+        const tidy = () => {
+          up.classList.remove("leaf");
+          down.classList.remove("leaf");
+        };
+        animations[0].finished.then(tidy, tidy);
+      }
+      const mine = (turning = { animations });
+      animations[0].finished.then(
+        () => turning === mine && settle(),
+        () => {},
+      );
+    }
+    return { settle, turn };
+  }
+
   /* ---------- the bestiary ---------- */
   const lore = {
     moth: [
@@ -286,13 +381,17 @@
   }
 
   let current = 0,
-    turning = null,
     began = 0,
     seen = false,
     stirring = 0;
   const tabs = $("tabs"),
     back = $("page-back"),
     on = $("page-on");
+  // On a phone the tabs are a row along the top, and this one comes first.
+  const index = make("button", "index", "Contents");
+  index.type = "button";
+  index.addEventListener("click", () => turn(0));
+  tabs.append(index);
   list.forEach((creature, i) => {
     const tab = make("button", "", creature.numeral);
     tab.type = "button";
@@ -312,31 +411,42 @@
   function label() {
     sheets.forEach((sheet, i) => sheet.classList.toggle("on", i === current));
     [...tabs.children].forEach((tab, i) => {
-      if (i + 1 === current) tab.setAttribute("aria-current", "page");
-      else tab.removeAttribute("aria-current");
+      if (i === current) {
+        tab.setAttribute("aria-current", "page");
+        if (narrow.matches)
+          tabs.scrollTo({
+            left: tab.offsetLeft - tabs.clientWidth / 2 + 22,
+            behavior: "smooth",
+          });
+      } else tab.removeAttribute("aria-current");
     });
     back.hidden = !current;
     on.hidden = current === sheets.length - 1;
     if (current) back.querySelector("span").textContent = title(current - 1);
     if (!on.hidden) on.querySelector("span").textContent = title(current + 1);
   }
-  function settle() {
-    if (!turning) return;
-    const { animations } = turning;
-    turning = null;
-    animations.forEach((a) => a.cancel());
-    sheets.forEach((s) => s.classList.remove("under", "lifted", "over"));
-  }
+  const flip = leaves(sheets, $("creatures"));
   async function turn(to, focus) {
     if (to === current || !sheets[to]) return;
-    settle();
-    const from = current,
-      forward = to > from;
+    flip.settle();
+    const from = current;
     // Whoever was reading the old page with a keyboard goes on to the new one.
-    focus ||= sheets[from].contains(document.activeElement);
+    // So does whoever is on a corner that is about to go.
+    const held = document.activeElement;
+    focus ||=
+      sheets[from].contains(held) ||
+      (held === back && !to) ||
+      (held === on && to === sheets.length - 1);
     // The drawing must be dry before the page is turned to it.
     await ink(to);
     if (current !== from) return;
+    // From the foot of a long page there is no seeing the leaf turn, so it fades.
+    const far =
+      narrow.matches && $("creatures").getBoundingClientRect().top < -40;
+    if (far && !calm.matches) {
+      await book.animate([{ opacity: 1 }, { opacity: 0 }], 120).finished;
+      if (current !== from) return;
+    }
     current = to;
     began = performance.now();
     label();
@@ -346,87 +456,17 @@
     if (focus)
       sheets[to].querySelector("h2, h3").focus({ preventScroll: true });
     // On a phone a new page starts at its top.
-    if (narrow.matches && book.getBoundingClientRect().top < -40)
-      book.scrollIntoView({ behavior: "instant", block: "start" });
+    if (far)
+      $("creatures").scrollIntoView({ behavior: "instant", block: "start" });
     ink(to + 1);
     ink(to - 1);
     stir();
-    if (calm.matches) return;
-    const old = sheets[from],
-      next = sheets[to],
-      half = (sheet, side) => sheet.querySelector(side),
-      options = {
-        duration: 900,
-        easing: "cubic-bezier(.45,.05,.25,1)",
-        fill: "both",
-      },
-      // Each side of the leaf is only there while it faces us.
-      swing = (element, a, b) =>
-        element.animate(
-          [
-            [a, 0],
-            [(a + b) / 2, 0.5],
-            [(a + b) / 2, 0.5],
-            [b, 1],
-          ].map(([angle, offset], k) => ({
-            transform: `perspective(2600px) rotateY(${angle}deg)`,
-            opacity: k < 2 === (a === 0) ? 1 : 0,
-            offset,
-          })),
-          options,
-        ),
-      shade = (element, frames) =>
-        element.animate(
-          frames.map((opacity) => ({ opacity })),
-          { ...options, pseudoElement: "::after" },
-        );
-    old.classList.add("under");
-    let animations;
-    if (narrow.matches) {
-      // One page at a time, hinged on its left edge
-      const leaf = forward ? old : next;
-      leaf.classList.add("over");
-      animations = [
-        leaf.animate(
-          [
-            { transform: "perspective(1500px) rotateY(0)", opacity: 1 },
-            { opacity: 1, offset: 0.7 },
-            { transform: "perspective(1500px) rotateY(-105deg)", opacity: 0 },
-          ],
-          {
-            duration: 650,
-            easing: "cubic-bezier(.45,.05,.4,1)",
-            fill: "both",
-            direction: forward ? "normal" : "reverse",
-          },
-        ),
-      ];
-    } else {
-      const up = half(old, forward ? ".recto" : ".verso"),
-        down = half(next, forward ? ".verso" : ".recto"),
-        way = forward ? -1 : 1;
-      up.parentNode.classList.add("lifted");
-      up.classList.add("leaf");
-      down.classList.add("leaf");
-      animations = [
-        swing(up, 0, 180 * way),
-        swing(down, -180 * way, 0),
-        shade(up, [0, 0.9, 1]),
-        shade(down, [1, 0.9, 0]),
-        // The page beneath is in shadow until the leaf has gone over.
-        shade(half(next, forward ? ".recto" : ".verso"), [0.8, 0.2, 0]),
-      ];
-      const tidy = () => {
-        up.classList.remove("leaf");
-        down.classList.remove("leaf");
-      };
-      animations[0].finished.then(tidy, tidy);
-    }
-    const mine = (turning = { animations });
-    animations[0].finished.then(
-      () => turning === mine && settle(),
-      () => {},
-    );
+    if (!far) flip.turn(from, to);
+    else if (!calm.matches)
+      book.animate([{ opacity: 0 }, { opacity: 1 }], {
+        duration: 260,
+        easing: "ease-out",
+      });
   }
   back.addEventListener("click", () => turn(current - 1));
   on.addEventListener("click", () => turn(current + 1));
@@ -451,16 +491,14 @@
   });
   book.addEventListener("pointercancel", () => (grip = null));
 
-  // The picture on the open page goes on living, thirty times a second.
-  let last = 0;
+  // The picture on the open page goes on living.
+  const due = Scene.pacer();
   function live(now) {
     stirring = 0;
     if (!seen || !current || calm.matches || document.hidden) return;
-    if ($("reading").open) return void setTimeout(stir, 500);
-    if (now - last > 32) {
-      last = now;
-      plate(current, (now - began) / 1000);
-    }
+    if (document.querySelector("dialog[open]"))
+      return void setTimeout(stir, 500);
+    if (due(now)) plate(current, (now - began) / 1000);
     stir();
   }
   function stir() {
@@ -477,5 +515,29 @@
     { rootMargin: "300px" },
   ).observe(book);
   label();
-  globalThis.Bestiary = { turn };
+
+  // Whoever has had their card drawn is written on their creature's page.
+  const guests = new Map();
+  function sign(name) {
+    const i =
+      list.findIndex((c) => c.id === Creatures.creatureFor(name)?.id) + 1;
+    if (!i) return;
+    const names = guests.get(i) || [];
+    if (names.includes(name)) return;
+    guests.set(i, [...names, name].slice(-3));
+    const page = sheets[i].querySelector(".recto");
+    let line = page.querySelector(".visitor");
+    if (!line) page.append((line = make("p", "scrawl visitor")));
+    const all = guests.get(i);
+    line.textContent = `${all.length > 1 ? `${all.slice(0, -1).join(", ")} and ${all.at(-1)} were` : `${name} was`} here.`;
+    tabs.children[i].classList.add("signed");
+  }
+  function visit(name) {
+    $("creatures").scrollIntoView({ behavior: "instant", block: "start" });
+    turn(
+      list.findIndex((c) => c.id === Creatures.creatureFor(name)?.id) + 1,
+      true,
+    );
+  }
+  globalThis.Bestiary = { turn, leaves, sign, visit };
 })();

@@ -127,10 +127,20 @@ const paintBook = async () => {
           y = r() * N,
           s = 1 + r() ** 3 * 5,
           o = Math.round(17 + r() * 26).toString(16);
-        wrap(x, y, 10, () => dot(c, ring(0, 0, s), `#8a4f1e${o}`));
+        // Soft, and darker at the rim, as a drop dries
+        wrap(x, y, 14, () => {
+          const g = c.createRadialGradient(0, 0, 0, 0, 0, s * 1.5);
+          g.addColorStop(0, `#8a4f1e${o}`);
+          g.addColorStop(0.55, `#8a4f1e${o}`);
+          g.addColorStop(1, "#8a4f1e00");
+          c.fillStyle = g;
+          c.beginPath();
+          c.ellipse(0, 0, s * 1.5, s * (1.1 + (i % 4) * 0.1), i, 0, 7);
+          c.fill();
+        });
       }
     },
-    0.82,
+    0.94,
   );
 
   /* ---------- vines ---------- */

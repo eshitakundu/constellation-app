@@ -17,6 +17,7 @@ Every name has its own constellation, one of twelve creatures, a small myth, and
 - **The book:** a leather cover opens on the hill. Turn the pages of the bestiary to meet all twelve creatures. Watch the margins.
 - **The hill:** a night scene with tonight's real Moon phase. Click the sky, the Moon, the fox, or the snail. Turn the star dial to wind the night on.
 - **The cards:** the same name always gives the same card. Save it as a picture or a 7 second video, share it, or invite someone to add theirs.
+- **The bedtime story:** your creature is the hero of a six page picture book, with your name in it. The second person comes too, or a guest does. The pictures pop up, and answer if you poke them. There is a lullaby made from your names. Print it on one sheet, and it folds into a pocket book.
 - **The tune:** each letter of a name is a note on a music box. Two names play a duet.
 - **The star map:** the real sky for any date and place from 1900 to 2100, as a poster in six colours and five designs. PNG and true-size PDF, up to 24 × 36 in. Tested against Astropy to within 0.1°.
 - **Private:** names, dates, and places stay in the browser. Shared links carry them after the `#`, which browsers do not send to the server.
@@ -49,6 +50,7 @@ frontend/
   creatures.js          Twelve creatures, their myths, their constellations, and who gets which
   cast.js               How each creature is coloured, and which parts of it move
   book.js, book.css     The cover, the bestiary, parchment, and painted borders
+  tales.js, tale.js     Twelve bedtime stories, their pictures, and the paper book
   card.js               Draws a card, front and back
   constellation.js      Letters to stars
   compatibility.js      Scores and lines for two names

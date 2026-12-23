@@ -51,6 +51,14 @@
   --ochre: #cf8a34;
   --gold: #ffc14e;
   --red: #b8432a;
+  --plate: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='68' height='69' viewBox='0 0 68 69'%3E%3Cpath fill='%232b1712' transform='translate(4 5)' d='M7 0H57A7 7 0 0 0 64 7V57A7 7 0 0 0 57 64H7A7 7 0 0 0 0 57V7A7 7 0 0 0 7 0Z'/%3E%3Cpath fill='%23fbebc6' stroke='%232b1712' stroke-width='2' d='M8 1H56A7 7 0 0 0 63 8V56A7 7 0 0 0 56 63H8A7 7 0 0 0 1 56V8A7 7 0 0 0 8 1Z'/%3E%3Cpath fill='none' stroke='%23b98a45' stroke-width='1.1' d='M11.5 5H52.5A6.5 6.5 0 0 0 59 11.5V52.5A6.5 6.5 0 0 0 52.5 59H11.5A6.5 6.5 0 0 0 5 52.5V11.5A6.5 6.5 0 0 0 11.5 5Z'/%3E%3Ccircle cx='6.2' cy='6.2' r='1.3' fill='%23b98a45'/%3E%3Ccircle cx='6.2' cy='57.8' r='1.3' fill='%23b98a45'/%3E%3Ccircle cx='57.8' cy='6.2' r='1.3' fill='%23b98a45'/%3E%3Ccircle cx='57.8' cy='57.8' r='1.3' fill='%23b98a45'/%3E%3C/svg%3E");
+  --plate-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='68' height='69' viewBox='0 0 68 69'%3E%3Cpath fill='%23f3dcab' stroke='%232b1712' stroke-width='2' d='M8 1H56A7 7 0 0 0 63 8V56A7 7 0 0 0 56 63H8A7 7 0 0 0 1 56V8A7 7 0 0 0 8 1Z'/%3E%3Cpath fill='none' stroke='%23b98a45' stroke-width='1.1' d='M11.5 5H52.5A6.5 6.5 0 0 0 59 11.5V52.5A6.5 6.5 0 0 0 52.5 59H11.5A6.5 6.5 0 0 0 5 52.5V11.5A6.5 6.5 0 0 0 11.5 5Z'/%3E%3Ccircle cx='6.2' cy='6.2' r='1.3' fill='%23b98a45'/%3E%3Ccircle cx='6.2' cy='57.8' r='1.3' fill='%23b98a45'/%3E%3Ccircle cx='57.8' cy='6.2' r='1.3' fill='%23b98a45'/%3E%3Ccircle cx='57.8' cy='57.8' r='1.3' fill='%23b98a45'/%3E%3C/svg%3E");
+  --plate-red: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='68' height='69' viewBox='0 0 68 69'%3E%3Cpath fill='%232b1712' transform='translate(4 5)' d='M7 0H57A7 7 0 0 0 64 7V57A7 7 0 0 0 57 64H7A7 7 0 0 0 0 57V7A7 7 0 0 0 7 0Z'/%3E%3Cpath fill='%23b03a26' stroke='%232b1712' stroke-width='2' d='M8 1H56A7 7 0 0 0 63 8V56A7 7 0 0 0 56 63H8A7 7 0 0 0 1 56V8A7 7 0 0 0 8 1Z'/%3E%3Cpath fill='none' stroke='%23f0b95c' stroke-width='1.1' d='M11.5 5H52.5A6.5 6.5 0 0 0 59 11.5V52.5A6.5 6.5 0 0 0 52.5 59H11.5A6.5 6.5 0 0 0 5 52.5V11.5A6.5 6.5 0 0 0 11.5 5Z'/%3E%3Ccircle cx='6.2' cy='6.2' r='1.3' fill='%23f0b95c'/%3E%3Ccircle cx='6.2' cy='57.8' r='1.3' fill='%23f0b95c'/%3E%3Ccircle cx='57.8' cy='6.2' r='1.3' fill='%23f0b95c'/%3E%3Ccircle cx='57.8' cy='57.8' r='1.3' fill='%23f0b95c'/%3E%3C/svg%3E");
+  --plate-red-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='68' height='69' viewBox='0 0 68 69'%3E%3Cpath fill='%23962c1c' stroke='%232b1712' stroke-width='2' d='M8 1H56A7 7 0 0 0 63 8V56A7 7 0 0 0 56 63H8A7 7 0 0 0 1 56V8A7 7 0 0 0 8 1Z'/%3E%3Cpath fill='none' stroke='%23f0b95c' stroke-width='1.1' d='M11.5 5H52.5A6.5 6.5 0 0 0 59 11.5V52.5A6.5 6.5 0 0 0 52.5 59H11.5A6.5 6.5 0 0 0 5 52.5V11.5A6.5 6.5 0 0 0 11.5 5Z'/%3E%3Ccircle cx='6.2' cy='6.2' r='1.3' fill='%23f0b95c'/%3E%3Ccircle cx='6.2' cy='57.8' r='1.3' fill='%23f0b95c'/%3E%3Ccircle cx='57.8' cy='6.2' r='1.3' fill='%23f0b95c'/%3E%3Ccircle cx='57.8' cy='57.8' r='1.3' fill='%23f0b95c'/%3E%3C/svg%3E");
+  --plate-red-flat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cpath fill='%23b03a26' stroke='%232b1712' stroke-width='2' d='M8 1H56A7 7 0 0 0 63 8V56A7 7 0 0 0 56 63H8A7 7 0 0 0 1 56V8A7 7 0 0 0 8 1Z'/%3E%3Cpath fill='none' stroke='%23f0b95c' stroke-width='1.1' d='M11.5 5H52.5A6.5 6.5 0 0 0 59 11.5V52.5A6.5 6.5 0 0 0 52.5 59H11.5A6.5 6.5 0 0 0 5 52.5V11.5A6.5 6.5 0 0 0 11.5 5Z'/%3E%3C/svg%3E");
+  --plate-tan: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cpath fill='%23e4c88c' stroke='%232b1712' stroke-width='2' d='M8 1H56A7 7 0 0 0 63 8V56A7 7 0 0 0 56 63H8A7 7 0 0 0 1 56V8A7 7 0 0 0 8 1Z'/%3E%3Cpath fill='none' stroke='%23a8763a' stroke-width='1.1' d='M11.5 5H52.5A6.5 6.5 0 0 0 59 11.5V52.5A6.5 6.5 0 0 0 52.5 59H11.5A6.5 6.5 0 0 0 5 52.5V11.5A6.5 6.5 0 0 0 11.5 5Z'/%3E%3C/svg%3E");
+  --sun: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg stroke='%230a0a12' stroke-width='2.6' stroke-linejoin='round'%3E%3Cpath fill='%23e8a04e' d='M78.6 45.1Q87.3 42.9 97.5 56.7Q84.8 59.1 78.6 54.9ZM78.3 56.4Q87.2 57.8 89.7 66.5Q78.7 71.7 74.5 65.5ZM73.7 66.7Q81.4 71.4 78.9 88.3Q68.2 81.1 66.7 73.7ZM65.5 74.5Q70.8 81.8 66.5 89.7Q54.9 85.7 56.4 78.3ZM54.9 78.6Q57.1 87.3 43.3 97.5Q40.9 84.8 45.1 78.6ZM43.6 78.3Q42.2 87.2 33.5 89.7Q28.3 78.7 34.5 74.5ZM33.3 73.7Q28.6 81.4 11.7 78.9Q18.9 68.2 26.3 66.7ZM25.5 65.5Q18.2 70.8 10.3 66.5Q14.3 54.9 21.7 56.4ZM21.4 54.9Q12.7 57.1 2.5 43.3Q15.2 40.9 21.4 45.1ZM21.7 43.6Q12.8 42.2 10.3 33.5Q21.3 28.3 25.5 34.5ZM26.3 33.3Q18.6 28.6 21.1 11.7Q31.8 18.9 33.3 26.3ZM34.5 25.5Q29.2 18.2 33.5 10.3Q45.1 14.3 43.6 21.7ZM45.1 21.4Q42.9 12.7 56.7 2.5Q59.1 15.2 54.9 21.4ZM56.4 21.7Q57.8 12.8 66.5 10.3Q71.7 21.3 65.5 25.5ZM66.7 26.3Q71.4 18.6 88.3 21.1Q81.1 31.8 73.7 33.3ZM74.5 34.5Q81.8 29.2 89.7 33.5Q85.7 45.1 78.3 43.6Z'/%3E%3Ccircle cx='50' cy='50' r='29' fill='%23f4c566'/%3E%3C/g%3E%3Ccircle cx='46' cy='45' r='21' fill='%23ffe09a'/%3E%3Cpath fill='none' stroke='%238f4f1f' stroke-width='1.2' d='M74.0 50.0L77.5 50.0M73.8 53.4L77.2 53.9M73.0 56.8L76.4 57.7M71.8 60.0L75.0 61.4M70.2 63.0L73.1 64.9M68.1 65.7L70.8 68.0M65.7 68.1L68.0 70.8M63.0 70.2L64.9 73.1M60.0 71.8L61.4 75.0M56.8 73.0L57.7 76.4M53.4 73.8L53.9 77.2M50.0 74.0L50.0 77.5M46.6 73.8L46.1 77.2M43.2 73.0L42.3 76.4M40.0 71.8L38.6 75.0M37.0 70.2L35.1 73.1M34.3 68.1L32.0 70.8M31.9 65.7L29.2 68.0M29.8 63.0L26.9 64.9M28.2 60.0L25.0 61.4M27.0 56.8L23.6 57.7M26.2 53.4L22.8 53.9M26.0 50.0L22.5 50.0M26.2 46.6L22.8 46.1M27.0 43.2L23.6 42.3M28.2 40.0L25.0 38.6M29.8 37.0L26.9 35.1M31.9 34.3L29.2 32.0M34.3 31.9L32.0 29.2M37.0 29.8L35.1 26.9M40.0 28.2L38.6 25.0M43.2 27.0L42.3 23.6M46.6 26.2L46.1 22.8M50.0 26.0L50.0 22.5M53.4 26.2L53.9 22.8M56.8 27.0L57.7 23.6M60.0 28.2L61.4 25.0M63.0 29.8L64.9 26.9M65.7 31.9L68.0 29.2M68.1 34.3L70.8 32.0M70.2 37.0L73.1 35.1M71.8 40.0L75.0 38.6M73.0 43.2L76.4 42.3M73.8 46.6L77.2 46.1'/%3E%3Cg fill='none' stroke='%235b2b1c' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M36 45q5-5 10 0M56 45q5-5 10 0M51 46q3 8-2 9M41 61q9 7 19 0'/%3E%3C/g%3E%3Cg fill='%235b2b1c'%3E%3Ccircle cx='41' cy='47' r='2.4'/%3E%3Ccircle cx='61' cy='47' r='2.4'/%3E%3C/g%3E%3Cg fill='%23d9562f' opacity='.45'%3E%3Ccircle cx='36' cy='55' r='4'/%3E%3Ccircle cx='66' cy='55' r='4'/%3E%3C/g%3E%3C/svg%3E");
+  --well: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='68' height='69' viewBox='0 0 68 69'%3E%3Cpath fill='%232b1712' transform='translate(4 5)' d='M7 0H57A7 7 0 0 0 64 7V57A7 7 0 0 0 57 64H7A7 7 0 0 0 0 57V7A7 7 0 0 0 7 0Z'/%3E%3Cpath fill='%23fff6de' stroke='%232b1712' stroke-width='2' d='M8 1H56A7 7 0 0 0 63 8V56A7 7 0 0 0 56 63H8A7 7 0 0 0 1 56V8A7 7 0 0 0 8 1Z'/%3E%3C/svg%3E");
   --display: "Berkshire Swash", Cormorant, Georgia, serif;
   --plain: var(--display);
   --ui: "IM Fell", Cormorant, Georgia, serif;
@@ -116,41 +124,42 @@ button,
   display: inline-block;
   cursor: pointer;
   min-height: 48px;
-  border: 2px solid var(--deep);
-  border-radius: 3px;
-  background: var(--paper);
-  color: var(--ink);
-  box-shadow: 4px 5px 0 var(--deep);
+  /* A printed plate, with bitten corners and a rule inside */
+  border: 2px solid #0000;
+  border-image: var(--plate) 20 24 25 20 fill / 20px 24px 25px 20px / 0 4px 5px
+    0;
+  background: none;
+  color: #1d1210;
   font: 400 1.25rem/1.2 var(--ui);
   padding: 0.55em 1.1em;
   text-align: center;
   text-decoration: none;
   transition:
     background 0.15s,
-    transform 0.12s,
-    box-shadow 0.12s;
+    transform 0.12s;
 }
 :is(button, .button):hover {
-  background: #fffdf2;
   transform: translate(-1px, -2px);
-  box-shadow: 5px 7px 0 var(--deep);
 }
 :is(button, .button):active {
   transform: translate(4px, 5px);
-  box-shadow: 0 0 0 var(--deep);
+}
+:is(button, .button):active {
+  --plate: var(--plate-down);
 }
 button:disabled {
   opacity: 0.5;
   cursor: default;
 }
-button.primary,
-.button.primary,
-#constellation-form button {
-  background: var(--red);
+:is(button, .button).primary {
+  --plate: var(--plate-red);
   color: var(--bright);
 }
-:is(button.primary, .button.primary, #constellation-form button):hover {
-  background: #cf5233;
+:is(button, .button).primary:active {
+  --plate: var(--plate-red-down);
+}
+#constellation-form button {
+  color: var(--bright);
 }
 :focus-visible {
   outline: 3px solid #fff;
@@ -160,11 +169,10 @@ input:is([type="text"], [type="date"], [type="time"]),
 select {
   width: 100%;
   min-height: 50px;
-  border: 2px solid var(--deep);
-  border-radius: 3px;
-  background: var(--paper);
+  border: 2px solid #0000;
+  border-image: var(--well) 20 24 25 20 fill / 20px 24px 25px 20px / 0 3px 4px 0;
+  background: none;
   color: var(--ink);
-  box-shadow: 3px 4px 0 var(--deep);
   padding: 0.5rem 0.9rem;
 }
 input::placeholder {
@@ -287,15 +295,15 @@ main {
 }
 #constellation-form {
   display: flex;
-  max-width: 500px;
-  background: var(--paper);
-  border: 2px solid var(--deep);
-  border-radius: 4px;
-  box-shadow: 5px 6px 0 var(--deep);
-  padding: 6px;
+  flex-wrap: wrap;
+  max-width: max(500px, 24rem);
+  border: 2px solid #0000;
+  border-image: var(--well) 20 24 25 20 fill / 20px 24px 25px 20px / 0 4px 5px 0;
+  padding: 7px;
 }
 #constellation-form input {
   flex: 1;
+  min-width: 8em;
   border: 0;
   box-shadow: none;
   background: none;
@@ -304,8 +312,7 @@ main {
   outline: none;
 }
 #constellation-form button {
-  border: 0;
-  box-shadow: none;
+  border-image: var(--plate-red-flat) 20 fill / 20px;
   transform: none;
 }
 #constellation-form button:active {
@@ -381,19 +388,11 @@ main {
   position: absolute;
   top: 50%;
   right: -2.6%;
-  width: 7.4%;
+  width: 12%;
   aspect-ratio: 1;
-  translate: 0 -50%;
-  border: 3px solid #0a0a12;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle at 36% 32%,
-    #fff0bd 0 14%,
-    #f4c566 15% 38%,
-    #cf8a34 39% 70%,
-    #8f4f1f 71%
-  );
-  box-shadow: 2px 3px 0 #0a0a12;
+  translate: 28% -50%;
+  background: var(--sun) center / contain no-repeat;
+  filter: drop-shadow(2px 3px 0 #0a0a12);
   transition: scale 0.25s;
 }
 .dial-wrap:hover #crank::before {
@@ -422,7 +421,7 @@ main {
   opacity: 0;
   pointer-events: none;
 }
-.dial-wrap:has(+ div #dial-time:focus-visible) {
+.dial-band:has(#dial-time:focus-visible) .dial-wrap {
   outline: 3px solid var(--gold);
   outline-offset: 4px;
   border-radius: 50%;
@@ -775,11 +774,20 @@ footer nav {
   --lift: 1.3px;
 }
 #notes i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
+  width: 13px;
+  height: 13px;
+  clip-path: polygon(
+    50% 0,
+    60% 40%,
+    100% 50%,
+    60% 60%,
+    50% 100%,
+    40% 60%,
+    0 50%,
+    40% 40%
+  );
   background: var(--gold);
-  opacity: 0.7;
+  opacity: 0.85;
   transform: translateY(calc(var(--up) * var(--lift) * -1));
   transition:
     transform 0.16s,
