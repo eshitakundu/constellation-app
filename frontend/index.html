@@ -3,302 +3,369 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Your Constellation: the stars in your name</title>
     <meta
       name="description"
-      content="Create an animated constellation from your name. Compare two names, get a fun compatibility score, and save or share your result."
+      content="Type a name and turn over its card. Every name has its own constellation, a creature, a small myth, and a tune. Free, with no account."
     />
-    <meta name="theme-color" content="#080817" />
+    <meta name="theme-color" content="#0b2a40" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="fonts/berkshire-swash.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="scene.css" />
+    <script src="constellation.js" defer></script>
+    <script src="compatibility.js" defer></script>
+    <script src="creatures.js" defer></script>
+    <script src="cast.js" defer></script>
+    <script src="poster.js" defer></script>
+    <script src="card.js" defer></script>
+    <script src="scene.js" defer></script>
+    <script src="burrow.js" defer></script>
+    <script src="home.js" defer></script>
+    <link rel="canonical" href="https://constellation.eshita.dev/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://constellation.eshita.dev/" />
     <meta
       property="og:title"
-      content="Your Constellation — create and compare"
+      content="Your Constellation: the stars in your name"
     />
     <meta
       property="og:description"
-      content="Create your constellation, compare names, and share a compatibility score. Just for fun."
+      content="Type a name. Turn over its card."
     />
-    <meta property="og:type" content="website" />
-    <title>Your Constellation — Personal Star Art Generator</title>
-    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="style.css" />
-    <script src="constellation.js" defer></script>
-    <script src="compatibility.js" defer></script>
-    <script src="sketch.js" defer></script>
-    <link rel="canonical" href="https://constellation.eshita.dev/" />
-    <meta property="og:url" content="https://constellation.eshita.dev/" />
-    <meta name="twitter:card" content="summary" />
+    <meta
+      property="og:image"
+      content="https://constellation.eshita.dev/images/og.jpg"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body class="home">
-    <canvas id="ambient" aria-hidden="true"></canvas>
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
-      <a class="brand" href="/">✦ Your Constellation</a>
+      <a class="brand" href="/">Your Constellation</a>
       <nav aria-label="Main navigation">
-        <a href="#how-it-works">How it works</a><a href="about.html">About</a>
+        <a href="#creatures">Creatures</a><a href="star-map.html">Star map</a
+        ><a href="about.html">About</a>
       </nav>
     </header>
     <main id="main">
-      <section class="intro" aria-labelledby="title">
-        <div class="orbit-mark" aria-hidden="true">✦</div>
-        <p class="eyebrow" id="intro-kicker"></p>
-        <h1 id="title">
-          <span>YOUR</span><span class="outline">CONSTELLATION</span>
-        </h1>
-        <p class="intro-copy" id="intro-copy">
-          Enter a name. See its constellation.
-        </p>
-        <form id="constellation-form">
-          <label class="sr-only" for="star-input">Your name</label>
-          <div class="input-row">
+      <section class="hero waiting" aria-labelledby="title">
+        <canvas id="paint" aria-hidden="true"></canvas>
+        <canvas id="sky" aria-hidden="true"></canvas>
+        <button id="moon" type="button" aria-label="Ask the Moon about tonight">
+          <canvas class="disc" aria-hidden="true"></canvas>
+          <svg viewBox="0 0 200 200" aria-hidden="true">
+            <defs>
+              <clipPath id="mc"><circle cx="100" cy="100" r="80" /></clipPath>
+              <pattern
+                id="mh"
+                width="12"
+                height="3.4"
+                patternUnits="userSpaceOnUse"
+                patternTransform="rotate(-24)"
+              >
+                <path fill="#103448" d="M0 0h12v3.400H0z" />
+                <path fill="#6fa39b" d="M0 1h12v.9H0z" />
+              </pattern>
+            </defs>
+            <g
+              id="moon-face"
+              fill="none"
+              stroke="#5b2b1c"
+              stroke-width="2.6"
+              stroke-linecap="round"
+            >
+              <path
+                stroke-width="1.7"
+                d="M52 84C60 76 74 76 82 82M113 82C121 75 135 76 145 84M86 79C92 90 92 105 87 114C84 121 90 124 97 122C102 124 106 122 105 118"
+              />
+              <g class="lids">
+                <path
+                  d="M54 94C60 105 76 105 82 94M114 94C121 105 137 105 143 94"
+                />
+                <path
+                  stroke-width="1.5"
+                  d="M56 98l-5 5M62 102l-3 6M69 103v6M76 101l3 6M118 98l-4 5M125 102l-2 6M133 102l2 6M140 98l5 5"
+                />
+              </g>
+              <g class="open">
+                <path
+                  d="M54 94C60 85 76 85 82 94C76 101 60 101 54 94Z"
+                  fill="#fffbe9"
+                />
+                <circle cx="69" cy="93" r="4.600" fill="#5b2b1c" />
+                <path d="M114 94C121 105 137 105 143 94" />
+              </g>
+              <path
+                fill="#b8432a"
+                stroke="none"
+                d="M82 136C89 133 94 132 98 134C102 132 106 133 113 136C106 140 102 139 98 139C94 139 89 140 82 136Z"
+              />
+              <path
+                stroke-width="1.5"
+                d="M79 135C89 139 105 140 116 135M89 144C95 147 102 147 106 143"
+              />
+            </g>
+            <path
+              id="moon-shade"
+              clip-path="url(#mc)"
+              fill="url(#mh)"
+              opacity=".93"
+            />
+          </svg>
+        </button>
+        <div class="hero-copy">
+          <h1 id="title">Your name is a constellation</h1>
+          <p id="intro-copy">
+            Type it to meet your creature and hear your tune. Then add someone
+            else, and see what the sky makes of you two.
+          </p>
+          <form id="constellation-form">
+            <label class="sr-only" for="star-input">Your name</label>
             <input
               id="star-input"
               type="text"
               maxlength="60"
-              placeholder="who are you?"
-              required
+              placeholder="Your name"
               autocomplete="off"
-              aria-describedby="input-help"
-            /><button type="submit" aria-label="Reveal my constellation">
-              ↗
-            </button>
+              spellcheck="false"
+              enterkeyhint="go"
+            />
+            <button id="draw-card" type="submit">Draw my card</button>
+          </form>
+          <p id="entry-status" role="status"></p>
+        </div>
+        <div id="stage" aria-hidden="true"><span id="stage-name"></span></div>
+        <!-- Painted by scene.js, one sheet at a time, back to front -->
+        <div class="land" aria-hidden="true">
+          <div class="bird"></div>
+          <div data-depth="5"><canvas data-art="far"></canvas></div>
+          <canvas class="mist"></canvas>
+          <div data-depth="11"><canvas data-art="mid"></canvas></div>
+          <canvas class="mist"></canvas>
+          <div data-depth="18">
+            <canvas data-art="near"></canvas><canvas data-art="lit"></canvas>
+            <div data-props="near"></div>
           </div>
-          <p class="small" id="input-help">Press enter to begin.</p>
-          <p id="entry-status" class="small" role="status"></p>
-        </form>
-        <div class="hero-bottom">
-          <span>01 / CREATE</span><span>02 / COMPARE</span>
+          <div data-depth="30">
+            <canvas data-art="front"></canvas>
+            <div data-props="front"></div>
+            <!-- A fox, looking up -->
+            <div class="fox"></div>
+            <div class="snail"></div>
+          </div>
+          <div class="flies"></div>
+          <canvas class="mist veil"></canvas><canvas class="mist veil"></canvas>
         </div>
-        <a class="scroll-note" href="#how-it-works">HOW IT WORKS ↓</a>
-        <noscript
-          ><p>
-            Enable JavaScript to create your constellation. You can still read
-            about the generator below.
-          </p></noscript
+        <p id="whisper" role="status"></p>
+      </section>
+
+      <div id="under">
+        <canvas id="burrow" aria-hidden="true"></canvas>
+        <canvas id="crawler" aria-hidden="true" hidden></canvas>
+        <section
+          class="band deck-band"
+          id="creatures"
+          aria-labelledby="deck-title"
         >
-      </section>
-      <section class="content-section" id="how-it-works">
-        <p class="eyebrow">How it works</p>
-        <h2>How your constellation takes shape</h2>
-        <div class="cards">
-          <article>
-            <span class="step">01</span>
-            <h3>A star for each character</h3>
-            <p>
-              Each letter, space, or symbol becomes a star. Its character code
-              and position in your phrase determine where it appears. Changing
-              the order of your words changes the map.
+          <div class="edge" data-edge="soil" aria-hidden="true"></div>
+          <div class="wrap">
+            <h2 id="deck-title">Twelve creatures live under the hill</h2>
+            <p class="lead">
+              Every name belongs to one of them. They did not choose this, and
+              neither did you. Pick one to read what it is known for.
             </p>
-          </article>
-          <article>
-            <span class="step">02</span>
-            <h3>The shortest next connection</h3>
-            <p>
-              Starting with the first star, the generator repeatedly connects
-              the nearest unconnected star to the growing pattern. This minimum
-              spanning tree joins the stars without forming loops.
-            </p>
-          </article>
-          <article>
-            <span class="step">03</span>
-            <h3>A pattern you can return to</h3>
-            <p>
-              The calculation is repeatable: the same text produces the same
-              star positions and connections. Capital letters become lowercase
-              and spaces at the beginning and end are removed.
-            </p>
-          </article>
-        </div>
-        <p>
-          The background sky is decorative. Your generated stars use fixed
-          coordinates, so the pattern scales to fit your screen. Some characters
-          can land close together or overlap; the formula creates playful
-          patterns, not a unique identifier.
-        </p>
-      </section>
-      <section class="content-section">
-        <p class="eyebrow">Things to try</p>
-        <h2>Three ways to explore your sky</h2>
-        <div class="cards">
-          <article>
-            <h3>Compare a name and a nickname</h3>
-            <p>
-              Try your full name, then a shorter version. Notice which early
-              stars stay in place and how the connections change when you add
-              characters.
-            </p>
-          </article>
-          <article>
-            <h3>Mark a small moment</h3>
-            <p>
-              Use a phrase such as “a new beginning” or “our first summer.”
-              Download the resulting art for a personal digital keepsake or a
-              message to a friend.
-            </p>
-          </article>
-          <article>
-            <h3>Experiment with word order</h3>
-            <p>
-              Compare “moon light” with “light moon.” The same letters occupy
-              different positions in the input, so they create a different
-              arrangement of stars.
-            </p>
-          </article>
-        </div>
-      </section>
-      <section class="content-section">
-        <p class="eyebrow">Compare names</p>
-        <h2>A score for two names</h2>
-        <p>
-          Enter two names to see both constellations and a compatibility score.
-          Each percentage from 38% to 99% has its own short quote. The score is
-          calculated from the names, not from personal information or a
-          relationship questionnaire.
-        </p>
-        <p>
-          The same pair gets the same result in either order. Changing the
-          spelling can change the score. It is a game, not a prediction.
-        </p>
-        <p>
-          Choose <strong>Invite someone</strong> to send a link with your name.
-          They can add theirs and share the result back. Nothing is sent to you
-          automatically.
-        </p>
-      </section>
-      <section class="content-section faq">
-        <p class="eyebrow">A few things to know</p>
-        <h2>Questions about your constellation</h2>
-        <details open>
-          <summary>Is this a real constellation or birth chart?</summary>
-          <p>
-            No. This is generative art based on text. It does not use
-            astronomical observations, your birthday, or your location, and it
-            makes no predictions about personality or the future.
-          </p>
-        </details>
-        <details>
-          <summary>
-            Why does the same name always make the same pattern?
-          </summary>
-          <p>
-            The generator uses a fixed mathematical rule instead of random star
-            positions. Case does not matter, but punctuation, internal spaces,
-            and the order of characters do. The animated background is separate
-            from your pattern.
-          </p>
-        </details>
-        <details>
-          <summary>What happens with a single letter or emoji?</summary>
-          <p>
-            A single Unicode code point creates one star with no connecting
-            lines. Some emoji consist of several code points and can create
-            several stars. The input accepts up to 60 characters as counted by
-            your browser.
-          </p>
-        </details>
-        <details>
-          <summary>Can I download and share the result?</summary>
-          <p>
-            Save image downloads a portrait image with your complete
-            constellation and its title. Copy result link creates a URL that
-            recreates your text and pattern. The link contains your text, so
-            avoid sharing private information.
-          </p>
-        </details>
-        <details>
-          <summary>Do you save the names I enter?</summary>
-          <p>
-            The generator processes text in your browser without sending it to a
-            generation server. There is no account or saved gallery. Shared text
-            is stored in the link’s fragment. Read our
-            <a href="privacy.html">privacy notice</a> for hosting and
-            external-link details.
-          </p>
-        </details>
-      </section>
-    </main>
-    <dialog id="universe" aria-labelledby="sky-name">
-      <canvas
-        id="sky"
-        role="img"
-        aria-label="Your personal constellation"
-      ></canvas>
-      <div class="universe-ui">
-        <div class="universe-top">
-          <button id="back" type="button">← Back</button
-          ><label class="motion"
-            ><input type="checkbox" id="animate" /> Motion</label
-          >
-        </div>
-        <header class="sky-heading">
-          <p class="eyebrow" id="sky-kicker">YOUR CONSTELLATION</p>
-          <h2 id="sky-name"></h2>
-          <p id="sky-detail" class="small"></p>
-        </header>
-        <div class="universe-bottom">
-          <section
-            id="match-result"
-            hidden
-            aria-label="Cosmic compatibility result"
-          >
-            <p class="eyebrow">COMPATIBILITY</p>
-            <div class="score-line">
-              <span id="match-score"></span
-              ><span class="match-type" id="match-type"></span>
+          </div>
+          <ul id="deck"></ul>
+          <p id="deck-count" aria-hidden="true">I of XII</p>
+        </section>
+
+        <section class="band dial-band" aria-labelledby="dial-title">
+          <div class="wrap dial-grid">
+            <div class="dial-wrap">
+              <canvas
+                id="dial"
+                width="900"
+                height="900"
+                role="img"
+                aria-label="The real sky above you now"
+              ></canvas>
+              <span id="crank" aria-hidden="true"></span>
             </div>
-            <p class="match-quote" id="match-quote"></p>
-            <p class="small playful">
-              For fun. Names cannot predict a relationship.
-            </p>
-          </section>
-          <p id="solo-quote" class="solo-quote">
-            Add another name to see your compatibility score.
+            <div>
+              <h2 id="dial-title">This one is the real sky</h2>
+              <p class="lead" id="dial-note">
+                The actual stars over your part of the world tonight. Drag to
+                turn the night.
+              </p>
+              <label for="dial-time" class="sr-only">Hours from now</label>
+              <input
+                id="dial-time"
+                type="range"
+                min="-12"
+                max="12"
+                step="0.05"
+                value="0"
+              />
+              <p id="dial-clock">&nbsp;</p>
+              <p>
+                Remember a night you would like back? Give it a date and a
+                place, and keep its sky as a poster.
+              </p>
+              <a class="button" href="star-map.html">Find a night</a>
+            </div>
+          </div>
+        </section>
+
+        <section class="band ask-band" aria-labelledby="ask-title">
+          <div class="wrap ask-grid">
+            <canvas
+              id="owl"
+              width="760"
+              height="760"
+              aria-hidden="true"
+            ></canvas>
+            <div>
+              <h2 id="ask-title">Reasonable questions</h2>
+              <details>
+                <summary>How does a name become stars?</summary>
+                <p>
+                  Your creature has a constellation of its own. Each letter
+                  lights one star along it, and the letter decides exactly
+                  where. The same name always lights the same stars, so yours
+                  will be here when you come back.
+                </p>
+              </details>
+              <details>
+                <summary>What if I do not like my creature?</summary>
+                <p>
+                  Try your full name, your nickname, or what your grandmother
+                  calls you. A different spelling is a different card.
+                </p>
+              </details>
+              <details>
+                <summary>Does the score mean anything about us?</summary>
+                <p>
+                  No. It is worked out from the spelling of two names. Plenty of
+                  happy couples would score 41%.
+                </p>
+              </details>
+              <details>
+                <summary>Do you keep the names?</summary>
+                <p>
+                  No. Everything happens in your browser. A link you share does
+                  contain the names, so only send it to people who may read
+                  them. The <a href="privacy.html">privacy page</a> has the
+                  details.
+                </p>
+              </details>
+            </div>
+          </div>
+        </section>
+        <footer role="contentinfo">
+          <img
+            src="/images/den.svg"
+            width="420"
+            height="210"
+            alt="A fox asleep in its den"
+            loading="lazy"
+          />
+          <p>Goodnight. Mind the snail on your way out.</p>
+          <nav aria-label="Footer">
+            <a href="/">Cards</a><a href="/star-map.html">Star map</a
+            ><a href="/anniversary-star-map.html">Anniversaries</a
+            ><a href="/birth-star-map.html">Births</a
+            ><a href="/star-map-print-sizes.html">Print sizes</a
+            ><a href="/about.html">About</a><a href="/contact.html">Contact</a
+            ><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a>
+          </nav>
+        </footer>
+      </div>
+    </main>
+
+    <dialog id="reading" aria-labelledby="reading-title">
+      <canvas id="reading-sky" aria-hidden="true"></canvas>
+      <div class="reading">
+        <canvas id="sparks" aria-hidden="true"></canvas>
+        <button id="back" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 12H5m6-7-7 7 7 7" /></svg
+          >Back to the hill
+        </button>
+        <div id="cards">
+          <div class="card" data-card="0">
+            <div class="turn">
+              <canvas class="front" role="img"></canvas
+              ><canvas class="reverse" aria-hidden="true"></canvas>
+            </div>
+          </div>
+          <div class="card" data-card="1" hidden>
+            <div class="turn">
+              <canvas class="front" role="img"></canvas
+              ><canvas class="reverse" aria-hidden="true"></canvas>
+            </div>
+          </div>
+        </div>
+        <div class="telling">
+          <p id="match-score" hidden></p>
+          <h2 id="reading-title" tabindex="-1"></h2>
+          <p id="myth"></p>
+          <p id="fine-print" hidden>
+            Scored by spelling, so argue with the alphabet.
           </p>
-          <form id="pair-form" hidden>
-            <label for="partner-input">Their name</label>
-            <div class="input-row">
+          <dl id="omens"></dl>
+          <button id="tune" type="button">
+            <span class="knob"
+              ><svg viewBox="0 0 24 24" aria-hidden="true">
+                <path class="play" d="M8 5v14l11-7z" />
+                <path class="stop" d="M7 7h10v10H7z" /></svg
+            ></span>
+            <span id="tune-label">Play the tune</span
+            ><span id="notes" aria-hidden="true"></span>
+          </button>
+          <form id="pair-form">
+            <label for="partner-input" id="pair-label"
+              >Who else is under this sky?</label
+            >
+            <div class="row">
               <input
                 id="partner-input"
+                type="text"
                 maxlength="60"
-                required
+                placeholder="Their name"
                 autocomplete="off"
-                placeholder="their name"
-              /><button type="submit" aria-label="Reveal compatibility">
-                ↗
-              </button>
+                spellcheck="false"
+              /><button type="submit">Compare</button>
             </div>
-            <button class="text-button" id="cancel-pair" type="button">
-              Cancel
-            </button>
           </form>
-          <div class="result-actions">
-            <button class="primary" id="add-person" type="button">
-              Compare names ↗</button
-            ><button id="invite" type="button">Invite someone</button
-            ><button id="download" type="button">Save image ↓</button
-            ><button id="share" type="button">Copy result link ↗</button>
+          <p class="asides">
+            <button id="invite" type="button">
+              Or invite them to add it themselves
+            </button>
+          </p>
+          <div class="actions">
+            <button id="share" type="button" class="primary">Share</button>
+            <button id="download" type="button">Save picture</button>
+            <button id="video" type="button" hidden>Save video</button>
           </div>
-          <p
-            id="status"
-            class="small status"
-            role="status"
-            aria-live="polite"
-          ></p>
+          <p class="asides">
+            <a id="make-poster" href="star-map.html">Make it a poster</a>
+          </p>
+          <p id="status" role="status"></p>
           <div id="share-fallback" hidden>
             <label for="share-url">Copy this link</label
             ><input id="share-url" type="text" readonly />
           </div>
-          <p class="share-note">
-            Shared links and images contain the names you enter.
-          </p>
         </div>
       </div>
     </dialog>
-    <footer>
-      <a class="brand" href="/">✦ Your Constellation</a>
-      <p>Create, compare, and share constellations.</p>
-      <nav aria-label="Footer">
-        <a href="about.html">About</a><a href="contact.html">Contact</a
-        ><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a>
-      </nav>
-    </footer>
   </body>
 </html>
