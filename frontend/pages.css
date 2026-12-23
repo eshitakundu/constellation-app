@@ -1,0 +1,678 @@
+/* Every page but the home page: the engraved pictures, and the poster studio. */
+
+/* A picture is a 1200 by 420 stage. Phones see the middle of it. */
+.scene {
+  position: relative;
+  height: min(35vw, 420px);
+  margin-top: -18px;
+  overflow: hidden;
+  view-transition-name: scene;
+}
+.stage {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  height: 100%;
+  aspect-ratio: 1200 / 420;
+  transform: translateX(-50%);
+}
+.stage img {
+  position: absolute;
+  display: block;
+  height: auto;
+  max-width: none;
+}
+.stage .back {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+@media (min-width: 1200px) {
+  .stage {
+    mask-image: linear-gradient(
+      90deg,
+      transparent,
+      #000 14%,
+      #000 86%,
+      transparent
+    );
+  }
+}
+/* About: the cat has sat on the map */
+.cat {
+  left: 39.2%;
+  top: 13%;
+  width: 21.7%;
+  transform-origin: 50% 100%;
+  animation: breathe 5s ease-in-out infinite alternate;
+}
+/* Contact: eight arms, three letters */
+.octopus {
+  left: 37.9%;
+  top: 11%;
+  width: 24.2%;
+  transform-origin: 50% 95%;
+  animation: breathe 4s ease-in-out infinite alternate;
+}
+.letter {
+  width: 7.5%;
+  animation: float 5s ease-in-out infinite alternate;
+}
+.l2 {
+  left: 28.6%;
+  top: 14%;
+}
+.l3 {
+  left: 64%;
+  top: 9%;
+  animation-delay: -2s;
+}
+.l4 {
+  left: 67.6%;
+  top: 36%;
+  animation-delay: -3.4s;
+}
+/* Privacy: the tree keeps its mouth shut */
+.serpent {
+  left: 29.6%;
+  top: 8%;
+  width: 19.2%;
+  animation: float 9s ease-in-out infinite alternate;
+}
+.lock {
+  width: 3.9%;
+  transform-origin: 50% 3%;
+  animation: sway 3.4s ease-in-out infinite alternate;
+}
+.k1 {
+  left: 51.9%;
+  top: 38.8%;
+}
+.k2 {
+  left: 54.8%;
+  top: 28.6%;
+  animation-delay: -1.2s;
+}
+.k3 {
+  left: 59.1%;
+  top: 27.4%;
+  animation-delay: -2.1s;
+}
+.k4 {
+  left: 61.4%;
+  top: 39%;
+  animation-delay: -0.6s;
+}
+/* Terms: some of these jobs are never finished */
+.moon {
+  left: 43%;
+  top: 19%;
+  width: 20.8%;
+  animation: roll 7s ease-in-out infinite alternate;
+}
+.beetle {
+  left: 34.4%;
+  top: 47%;
+  width: 14.6%;
+  animation: shove 7s ease-in-out infinite alternate;
+}
+/* Anniversaries */
+.swan {
+  top: 37%;
+  width: 19.2%;
+}
+.s1 {
+  left: 29.6%;
+  animation: glide-right 6s ease-in-out infinite alternate;
+}
+.s2 {
+  left: 51.2%;
+  animation: glide-left 6s ease-in-out infinite alternate;
+}
+/* Births */
+.cradle {
+  left: 35.8%;
+  top: 1.5%;
+  width: 28.4%;
+  transform-origin: 50% 5%;
+  animation: sway 4.5s ease-in-out infinite alternate;
+}
+/* Page not found: the snail started before you got here */
+.snail {
+  left: 47%;
+  top: 50%;
+  width: 19.2%;
+  animation: creep 90s linear infinite;
+}
+/* Print sizes, all drawn to one scale */
+.print {
+  transform-origin: 50% 1%;
+  animation: sway-little 4s ease-in-out infinite alternate;
+}
+.p1 {
+  left: 23.6%;
+  top: 9.9%;
+  width: 3.5%;
+}
+.p2 {
+  left: 28.5%;
+  top: 11.8%;
+  width: 5.5%;
+  animation-delay: -1s;
+}
+.p3 {
+  left: 35.4%;
+  top: 13%;
+  width: 7%;
+  animation-delay: -2.4s;
+}
+.p4 {
+  left: 43.8%;
+  top: 13.6%;
+  width: 9.5%;
+  animation-delay: -3.1s;
+}
+.p5 {
+  left: 54.7%;
+  top: 13.4%;
+  width: 10.5%;
+  animation-delay: -1.7s;
+}
+.p6 {
+  left: 66.6%;
+  top: 12%;
+  width: 13.5%;
+  animation-delay: -0.4s;
+}
+@keyframes breathe {
+  to {
+    transform: scale(1.012, 1.03);
+  }
+}
+@keyframes float {
+  from {
+    transform: translateY(5%) rotate(-2deg);
+  }
+  to {
+    transform: translateY(-7%) rotate(3deg);
+  }
+}
+@keyframes sway {
+  from {
+    transform: rotate(-4.5deg);
+  }
+  to {
+    transform: rotate(4.5deg);
+  }
+}
+@keyframes sway-little {
+  from {
+    transform: rotate(-1.4deg);
+  }
+  to {
+    transform: rotate(1.4deg);
+  }
+}
+/* Up a little, then it rolls back. */
+@keyframes roll {
+  from {
+    transform: translate(-7%, 2.4%) rotate(-16deg);
+  }
+  to {
+    transform: translate(9%, -2.4%) rotate(14deg);
+  }
+}
+@keyframes shove {
+  from {
+    transform: translate(-10%, 3.4%) rotate(62deg);
+  }
+  to {
+    transform: translate(13%, -3.4%) rotate(66deg);
+  }
+}
+@keyframes glide-right {
+  from {
+    transform: translate(-5%, 1%) scaleX(-1);
+  }
+  to {
+    transform: translate(3%, -1%) scaleX(-1);
+  }
+}
+@keyframes glide-left {
+  from {
+    transform: translate(5%, -1%);
+  }
+  to {
+    transform: translate(-3%, 1%);
+  }
+}
+@keyframes creep {
+  0% {
+    transform: translateX(0);
+  }
+  49.9% {
+    transform: translateX(-350%);
+  }
+  50% {
+    transform: translateX(290%);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+/* Words arrive one after another. */
+.document > *,
+.studio-page > header > * {
+  animation: arrive-up 0.6s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+:is(.document, .studio-page > header) > :nth-child(2) {
+  animation-delay: 0.08s;
+}
+:is(.document, .studio-page > header) > :nth-child(3) {
+  animation-delay: 0.16s;
+}
+.document > :nth-child(n + 4) {
+  animation-delay: 0.24s;
+}
+@keyframes arrive-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+/* Between pages the old picture slides off like a plate from a press. */
+::view-transition-old(scene) {
+  animation: plate-out 0.3s ease-in both;
+}
+::view-transition-new(scene) {
+  animation: plate-in 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+@keyframes plate-out {
+  to {
+    opacity: 0;
+    transform: translateX(-3%);
+  }
+}
+@keyframes plate-in {
+  from {
+    opacity: 0;
+    transform: translateX(3%);
+  }
+}
+
+.document {
+  padding-top: 18px;
+}
+.document a:not(.button) {
+  overflow-wrap: anywhere;
+}
+.document p:has(> .button) {
+  margin-top: 1.8em;
+}
+.document tbody tr:nth-child(odd) {
+  background: #07142059;
+}
+.document :is(th, td) {
+  padding: 10px 12px;
+}
+.poster-image {
+  border: 10px solid var(--ochre);
+  outline: 2px solid var(--deep);
+  box-shadow: 9px 11px 0 var(--deep);
+}
+
+.document td + td {
+  white-space: nowrap;
+}
+
+/* The studio: a wall to hang the poster on, and a bench to work at */
+/* Keep a focused field clear of the sticky bar. */
+:root:has(.press) {
+  scroll-padding-bottom: 100px;
+}
+/* The bar and the shelf reach the edges of a phone. The body stops the overflow. */
+.studio-page {
+  overflow-x: visible;
+}
+.studio-page > header {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 0 clamp(28px, 5vw, 70px);
+  align-items: center;
+  max-width: none;
+  margin-bottom: 22px;
+}
+.studio-page > header .lead {
+  margin: 0;
+  font-size: 1.35rem;
+}
+.studio-controls input {
+  color-scheme: light;
+}
+.studio-preview {
+  --tall: min(100vh - 40px, 860px);
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  height: var(--tall);
+  overflow: hidden;
+  border: 2px solid var(--deep);
+  border-radius: 4px;
+  box-shadow: 5px 6px 0 var(--deep);
+  background: #0a2331 url("images/studio-wall.webp") center bottom / 100% 100%;
+}
+.studio-preview .lamp {
+  width: 190px;
+  height: auto;
+}
+#hang {
+  position: relative;
+  width: min(84%, (var(--tall) - 150px) * 0.815);
+  aspect-ratio: 956 / 1172;
+  margin-top: 14px;
+  transform-origin: 50% -4%;
+}
+#hang::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: #071420;
+  transform: translate(9px, 12px);
+}
+#hang .frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#hang canvas {
+  position: absolute;
+  inset: 3.9% 4.8%;
+  width: 90.4%;
+  height: 92.2%;
+  max-height: none;
+  margin: 0;
+  box-shadow: none;
+}
+#poster-ghost {
+  opacity: 0;
+  pointer-events: none;
+}
+/* The snail walks along the top of the frame. It will be there all evening. */
+#hang .climber {
+  position: absolute;
+  right: 4%;
+  bottom: 99.2%;
+  width: 13%;
+  height: auto;
+  animation: patrol 120s linear infinite alternate;
+}
+@keyframes patrol {
+  to {
+    transform: translateX(-560%);
+  }
+}
+.studio-controls :is(label, legend) {
+  font-size: 1.15rem;
+}
+.rack legend {
+  font: 400 1.6rem/1.2 var(--display);
+  margin-bottom: 10px;
+}
+#layouts {
+  grid-template-columns: repeat(5, 1fr);
+}
+#themes {
+  grid-template-columns: repeat(6, 1fr);
+}
+.studio-controls .swatch {
+  justify-content: start;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 1.05rem;
+}
+.swatch canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 0.8;
+  background: var(--deep);
+  outline: 2px solid var(--deep);
+  box-shadow: 3px 4px 0 var(--deep);
+  transition: transform 0.25s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.swatch:hover canvas {
+  transform: translateY(-5px) rotate(-1.5deg);
+}
+.swatch:has(:checked) {
+  background: none;
+  color: var(--gold);
+}
+.swatch:has(:checked) canvas {
+  outline: 4px solid var(--gold);
+  transform: translateY(-3px);
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 26px 0 20px;
+  border-bottom: 2px solid var(--deep);
+}
+.steps button {
+  border: 0;
+  border-radius: 3px 3px 0 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text);
+  font: 400 1.4rem/1.2 var(--display);
+}
+.steps button:is(:hover, :active) {
+  transform: none;
+  box-shadow: none;
+  color: var(--gold);
+}
+.steps button {
+  padding-inline: 4px;
+  white-space: nowrap;
+}
+.steps b {
+  color: var(--gold);
+  font-weight: 400;
+}
+.steps [aria-selected="true"]:is(button, :hover, :active) {
+  background: var(--text);
+  color: var(--deep);
+}
+.steps [aria-selected="true"] b {
+  color: var(--red);
+}
+[role="tabpanel"]:not([hidden]) {
+  animation: arrive-up 0.35s ease both;
+}
+.next {
+  margin: 6px 0 22px;
+}
+.checks label {
+  min-height: 44px;
+}
+/* The last night that made sense stays up, dimmed, under the reason nothing can be printed. */
+#wall.wrong #poster-preview {
+  opacity: 0.22;
+}
+#no-sky {
+  position: absolute;
+  inset: 40% 9% auto;
+  margin: 0;
+  padding: 0.7em;
+  background: var(--red);
+  border: 2px solid var(--deep);
+  color: var(--bright);
+  font: 400 1.5rem/1.2 var(--display);
+  text-align: center;
+  rotate: -3deg;
+  overflow-wrap: anywhere;
+}
+.studio-controls [aria-invalid="true"] {
+  outline: 4px solid var(--red);
+}
+#sky-status {
+  min-height: 1.5em;
+  margin: -4px 0 12px;
+}
+#sky-status.wrong {
+  color: #ffb59a;
+}
+.press {
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 18px 0;
+  padding: 12px 14px 16px;
+  border-top: 2px solid var(--deep);
+  background: #103a52;
+}
+.press p {
+  flex: 1;
+  margin: 0;
+  font-size: 1.1rem;
+  line-height: 1.25;
+}
+.press p span {
+  display: block;
+}
+#poster-status {
+  color: var(--gold);
+}
+#poster-status:empty {
+  display: none;
+}
+#look-up {
+  display: none;
+}
+.cards article img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 16px;
+}
+
+@media (max-width: 1100px) {
+  #themes {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+}
+@media (max-width: 1000px) {
+  .studio-preview {
+    --tall: calc(58vw + 60px);
+  }
+  /* The designs are a shelf to push along. */
+  #layouts {
+    display: flex;
+    gap: 14px;
+    padding: 8px 4px 12px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+  }
+  #layouts .swatch {
+    flex: 0 0 104px;
+    scroll-snap-align: center;
+  }
+}
+@media (max-width: 760px) {
+  .press {
+    position: sticky;
+    bottom: 0;
+  }
+  #layouts {
+    margin-inline: calc(max(5vw, 16px) * -1);
+    padding-inline: max(5vw, 16px);
+  }
+  .steps button {
+    font-size: 1.25rem;
+  }
+  .document :is(th, td) {
+    padding: 9px 6px;
+    font-size: 1.05rem;
+  }
+  .studio-page > header {
+    display: block;
+  }
+  .scene {
+    height: 66vw;
+    margin-top: 0;
+  }
+  .scene-print-sizes {
+    height: 58vw;
+  }
+  /* The poster stays in sight, small, while it is being changed. Tap it for a proper look. */
+  .studio-preview {
+    --tall: 40svh;
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    margin-inline: calc(max(5vw, 16px) * -1);
+    border-width: 0 0 2px;
+    border-radius: 0;
+    box-shadow: none;
+    transition: height 0.35s cubic-bezier(0.3, 0, 0.1, 1);
+  }
+  .studio-preview.large {
+    --tall: min(88svh, 128vw);
+  }
+  #hang {
+    width: calc((var(--tall) - 34px) * 0.815);
+    margin-top: 22px;
+    transition: width 0.35s cubic-bezier(0.3, 0, 0.1, 1);
+  }
+  .studio-preview .lamp {
+    display: none;
+  }
+  .press {
+    width: auto;
+    margin-inline: calc(max(5vw, 16px) * -1);
+    padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
+    gap: 12px;
+  }
+  .press p {
+    font-size: 1rem;
+  }
+  #look-up {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    font-size: 1rem;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+  .press .primary {
+    font-size: 1.15rem;
+  }
+}
+@media (max-width: 420px) {
+  .night-row,
+  .field-pair {
+    gap: 10px;
+  }
+  .studio-controls input:is([type="date"], [type="time"]) {
+    padding-inline: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+  .beetle {
+    transform: rotate(64deg);
+  }
+  .s1 {
+    transform: scaleX(-1);
+  }
+}
