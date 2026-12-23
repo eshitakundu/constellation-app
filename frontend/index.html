@@ -26,6 +26,7 @@
     <script src="poster.js" defer></script>
     <script src="card.js" defer></script>
     <script src="scene.js" defer></script>
+    <script src="burrow.js" defer></script>
     <script src="home.js" defer></script>
     <link rel="canonical" href="https://constellation.eshita.dev/" />
     <meta property="og:type" content="website" />
@@ -124,8 +125,8 @@
         <div class="hero-copy">
           <h1 id="title">Your name is a constellation</h1>
           <p id="intro-copy">
-            It has a creature, a small myth, and a tune. Type it and turn over
-            the card.
+            Type it to meet your creature and hear your tune. Then add someone
+            else, and see what the sky makes of you two.
           </p>
           <form id="constellation-form">
             <label class="sr-only" for="star-input">Your name</label>
@@ -138,7 +139,7 @@
               spellcheck="false"
               enterkeyhint="go"
             />
-            <button type="submit">Turn the card</button>
+            <button id="draw-card" type="submit">Draw my card</button>
           </form>
           <p id="entry-status" role="status"></p>
         </div>
@@ -167,99 +168,127 @@
         <p id="whisper" role="status"></p>
       </section>
 
-      <section
-        class="band deck-band"
-        id="creatures"
-        aria-labelledby="deck-title"
-      >
-        <div class="edge" data-edge="soil" aria-hidden="true"></div>
-        <div class="wrap">
-          <h2 id="deck-title">Twelve creatures live under the hill</h2>
-          <p class="lead">
-            Every name belongs to one of them. They did not choose this, and
-            neither did you. Pick one to hear what it is known for.
-          </p>
-        </div>
-        <ul id="deck"></ul>
-        <p id="deck-count" aria-hidden="true">I of XII</p>
-      </section>
+      <div id="under">
+        <canvas id="burrow" aria-hidden="true"></canvas>
+        <canvas id="crawler" aria-hidden="true" hidden></canvas>
+        <section
+          class="band deck-band"
+          id="creatures"
+          aria-labelledby="deck-title"
+        >
+          <div class="edge" data-edge="soil" aria-hidden="true"></div>
+          <div class="wrap">
+            <h2 id="deck-title">Twelve creatures live under the hill</h2>
+            <p class="lead">
+              Every name belongs to one of them. They did not choose this, and
+              neither did you. Pick one to read what it is known for.
+            </p>
+          </div>
+          <ul id="deck"></ul>
+          <p id="deck-count" aria-hidden="true">I of XII</p>
+        </section>
 
-      <section class="band dial-band" aria-labelledby="dial-title">
-        <div class="edge" data-edge="cave" aria-hidden="true"></div>
-        <div class="wrap dial-grid">
-          <div class="dial-wrap">
+        <section class="band dial-band" aria-labelledby="dial-title">
+          <div class="wrap dial-grid">
+            <div class="dial-wrap">
+              <canvas
+                id="dial"
+                width="900"
+                height="900"
+                role="img"
+                aria-label="The real sky above you now"
+              ></canvas>
+              <span id="crank" aria-hidden="true"></span>
+            </div>
+            <div>
+              <h2 id="dial-title">This one is the real sky</h2>
+              <p class="lead" id="dial-note">
+                The actual stars over your part of the world tonight. Drag to
+                turn the night.
+              </p>
+              <label for="dial-time" class="sr-only">Hours from now</label>
+              <input
+                id="dial-time"
+                type="range"
+                min="-12"
+                max="12"
+                step="0.05"
+                value="0"
+              />
+              <p id="dial-clock">&nbsp;</p>
+              <p>
+                Remember a night you would like back? Give it a date and a
+                place, and keep its sky as a poster.
+              </p>
+              <a class="button" href="star-map.html">Find a night</a>
+            </div>
+          </div>
+        </section>
+
+        <section class="band ask-band" aria-labelledby="ask-title">
+          <div class="wrap ask-grid">
             <canvas
-              id="dial"
-              width="900"
-              height="900"
-              role="img"
-              aria-label="The real sky above you now"
+              id="owl"
+              width="760"
+              height="760"
+              aria-hidden="true"
             ></canvas>
+            <div>
+              <h2 id="ask-title">Reasonable questions</h2>
+              <details>
+                <summary>How does a name become stars?</summary>
+                <p>
+                  Your creature has a constellation of its own. Each letter
+                  lights one star along it, and the letter decides exactly
+                  where. The same name always lights the same stars, so yours
+                  will be here when you come back.
+                </p>
+              </details>
+              <details>
+                <summary>What if I do not like my creature?</summary>
+                <p>
+                  Try your full name, your nickname, or what your grandmother
+                  calls you. A different spelling is a different card.
+                </p>
+              </details>
+              <details>
+                <summary>Does the score mean anything about us?</summary>
+                <p>
+                  No. It is worked out from the spelling of two names. Plenty of
+                  happy couples would score 41%.
+                </p>
+              </details>
+              <details>
+                <summary>Do you keep the names?</summary>
+                <p>
+                  No. Everything happens in your browser. A link you share does
+                  contain the names, so only send it to people who may read
+                  them. The <a href="privacy.html">privacy page</a> has the
+                  details.
+                </p>
+              </details>
+            </div>
           </div>
-          <div>
-            <h2 id="dial-title">This one is the real sky</h2>
-            <p class="lead" id="dial-note">
-              The actual stars over your part of the world tonight. Drag to turn
-              the night.
-            </p>
-            <label for="dial-time" class="sr-only">Hours from now</label>
-            <input
-              id="dial-time"
-              type="range"
-              min="-12"
-              max="12"
-              step="0.05"
-              value="0"
-            />
-            <p id="dial-clock">&nbsp;</p>
-            <p>
-              Remember a night you would like back? Give it a date and a place,
-              and keep its sky as a poster.
-            </p>
-            <a class="button" href="star-map.html">Find a night</a>
-          </div>
-        </div>
-      </section>
-
-      <section class="band ask-band" aria-labelledby="ask-title">
-        <div class="wrap ask-grid">
-          <canvas id="owl" width="760" height="760" aria-hidden="true"></canvas>
-          <div>
-            <h2 id="ask-title">Reasonable questions</h2>
-            <details>
-              <summary>How does a name become stars?</summary>
-              <p>
-                One star for each letter. The letter and its place in the name
-                decide where the star goes, and the nearest stars join up. The
-                same name always makes the same pattern, so yours will be here
-                when you come back.
-              </p>
-            </details>
-            <details>
-              <summary>What if I do not like my creature?</summary>
-              <p>
-                Try your full name, your nickname, or what your grandmother
-                calls you. A different spelling is a different card.
-              </p>
-            </details>
-            <details>
-              <summary>Does the score mean anything about us?</summary>
-              <p>
-                No. It is worked out from the spelling of two names. Plenty of
-                happy couples would score 41%.
-              </p>
-            </details>
-            <details>
-              <summary>Do you keep the names?</summary>
-              <p>
-                No. Everything happens in your browser. A link you share does
-                contain the names, so only send it to people who may read them.
-                The <a href="privacy.html">privacy page</a> has the details.
-              </p>
-            </details>
-          </div>
-        </div>
-      </section>
+        </section>
+        <footer role="contentinfo">
+          <img
+            src="/images/den.svg"
+            width="420"
+            height="210"
+            alt="A fox asleep in its den"
+            loading="lazy"
+          />
+          <p>Goodnight. Mind the snail on your way out.</p>
+          <nav aria-label="Footer">
+            <a href="/">Cards</a><a href="/star-map.html">Star map</a
+            ><a href="/anniversary-star-map.html">Anniversaries</a
+            ><a href="/birth-star-map.html">Births</a
+            ><a href="/star-map-print-sizes.html">Print sizes</a
+            ><a href="/about.html">About</a><a href="/contact.html">Contact</a
+            ><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a>
+          </nav>
+        </footer>
+      </div>
     </main>
 
     <dialog id="reading" aria-labelledby="reading-title">
@@ -317,15 +346,18 @@
               /><button type="submit">Compare</button>
             </div>
           </form>
+          <p class="asides">
+            <button id="invite" type="button">
+              Or invite them to add it themselves
+            </button>
+          </p>
           <div class="actions">
             <button id="share" type="button" class="primary">Share</button>
             <button id="download" type="button">Save picture</button>
             <button id="video" type="button" hidden>Save video</button>
           </div>
           <p class="asides">
-            <button id="invite" type="button">
-              Invite someone to add their name</button
-            ><a id="make-poster" href="star-map.html">Make a poster</a>
+            <a id="make-poster" href="star-map.html">Make it a poster</a>
           </p>
           <p id="status" role="status"></p>
           <div id="share-fallback" hidden>
@@ -335,23 +367,5 @@
         </div>
       </div>
     </dialog>
-    <footer>
-      <img
-        src="/images/den.svg"
-        width="420"
-        height="210"
-        alt="A fox asleep in its den"
-        loading="lazy"
-      />
-      <p>Goodnight. Mind the snail on your way out.</p>
-      <nav aria-label="Footer">
-        <a href="/">Cards</a><a href="/star-map.html">Star map</a
-        ><a href="/anniversary-star-map.html">Anniversaries</a
-        ><a href="/birth-star-map.html">Births</a
-        ><a href="/star-map-print-sizes.html">Print sizes</a
-        ><a href="/about.html">About</a><a href="/contact.html">Contact</a
-        ><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a>
-      </nav>
-    </footer>
   </body>
 </html>

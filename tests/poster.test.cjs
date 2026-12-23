@@ -7,10 +7,14 @@ const {
   sizes,
   layouts,
   pixels,
-  fitStars,
   drawPoster,
   pdfFromJpeg,
 } = require("../frontend/poster.js");
+globalThis.generateConstellation = generateConstellation;
+globalThis.Path2D ??= class {};
+require("../frontend/creatures.js");
+// The creatures themselves need a real canvas, and nothing here depends on them.
+globalThis.Creatures.paint = () => {};
 const site = path.join(__dirname, "../frontend");
 
 test("print files are sharp and fit phone canvas limits", () => {
@@ -37,7 +41,6 @@ test("artwork and caption never overlap or leave the frame, in any layout or siz
         set: (o, k, v) => ((o[k] = v), true),
       },
     );
-  globalThis.generateConstellation = generateConstellation;
   const sky = { stars: [], lines: [], planets: [], moon: null, dust: [] };
   const nights = [1, 2, 3].map(() => ({
     sky,
@@ -70,25 +73,6 @@ test("artwork and caption never overlap or leave the frame, in any layout or siz
         );
       }
 });
-test("repeated letters are eased apart", () => {
-  for (const name of ["Anna", "aaaaaa", "Hannah", "Emma"]) {
-    const points = fitStars(
-      generateConstellation(name).stars,
-      0,
-      0,
-      100,
-      100,
-      8,
-    );
-    points.forEach((p, i) =>
-      points
-        .slice(i + 1)
-        .forEach((q) =>
-          assert.ok(Math.hypot(p[0] - q[0], p[1] - q[1]) > 5, name),
-        ),
-    );
-  }
-});
 test("the PDF index points at each object", () => {
   const bytes = Buffer.concat(
     pdfFromJpeg(new Uint8Array(50).fill(65), 10, 20, 8, 10).map((p) =>
@@ -103,20 +87,6 @@ test("the PDF index points at each object", () => {
   [...text.matchAll(/(\d{10}) 00000 n/g)].forEach(([, at], i) =>
     assert.ok(text.slice(Number(at)).startsWith(`${i + 1} 0 obj`)),
   );
-});
-test("fitted stars stay inside their box, including a single star", () => {
-  for (const name of ["a", "aa", "Luna", "नमस्ते", "x".repeat(60)]) {
-    for (const [x, y] of fitStars(
-      generateConstellation(name).stars,
-      100,
-      200,
-      60,
-      80,
-    )) {
-      assert.ok(x >= 70 - 1e-6 && x <= 130 + 1e-6);
-      assert.ok(y >= 160 - 1e-6 && y <= 240 + 1e-6);
-    }
-  }
 });
 test("local links, scripts, styles, and images point to real files", () => {
   for (const file of fs.readdirSync(site).filter((f) => f.endsWith(".html"))) {

@@ -208,7 +208,6 @@
         c.arc(cx, cy, w * 0.62 * ink, 0, 7);
         c.clip();
       }
-      c.globalAlpha = name ? 1 - 0.14 * Math.min(1, progress * 2) : 1;
       if (alive)
         root.Creatures.perform(
           c,
@@ -222,7 +221,14 @@
       else c.drawImage(beast, 0, 0, w, h);
       c.restore();
     }
-    if (name) stars(c, name, creature, w, progress, note);
+    if (name)
+      root.Creatures.constellate(c, name, cx, cy, w * 0.92, {
+        progress,
+        note,
+        labels: true,
+        font: body,
+        id: creature.id,
+      });
     c.textAlign = "center";
     c.textBaseline = "alphabetic";
     c.fillStyle = PALE;
@@ -279,121 +285,14 @@
     ];
   }
 
-  // Where each star sits on a card this wide, kept clear of the creature's face
+  // Where each star of a name sits on a card this wide
   function points(name, w, creature = creatureFor(name)) {
-    const data = root.generateConstellation(name),
-      { cx, cy } = archOf(w),
-      n = data.stars.length,
-      size = Math.min(1, Math.sqrt(9 / n));
-    const placed = root.Poster.fitStars(
-      data.stars,
-      cx,
-      cy,
-      w * 0.62,
-      w * 0.74,
-      w * 0.075 * size,
-    );
-    return { data, size, points: clear(placed, creature, cx, cy, w * 0.92) };
-  }
-  // Moves stars off a creature's face, when there are few enough to have room.
-  function clear(placed, creature, cx, cy, side) {
-    const [fx, fy, fr] = creature.face,
-      unit = side / 400,
-      ox = cx + (fx - 200) * unit,
-      oy = cy + (fy - 200) * unit,
-      far = fr * unit;
-    if (placed.length >= 30) return placed;
-    return placed.map(([x, y]) => {
-      const d = Math.hypot(x - ox, y - oy) || 1;
-      return d < far
-        ? [ox + ((x - ox) / d) * far, oy + ((y - oy) / d) * far]
-        : [x, y];
-    });
-  }
-  function stars(c, name, creature, w, progress, note) {
-    const { data, size, points: at } = points(name, w, creature);
-    const count = data.edges.length * Math.min(1, progress),
-      seen = new Map();
-    if (progress > 0) seen.set(0, 1);
-    c.lineCap = "round";
-    c.save();
-    // The threads pass behind the creature's face.
-    const [fx, fy, fr] = creature.face || [0, 0, 0],
-      { cx, cy } = archOf(w),
-      hide = new Path2D();
-    hide.rect(0, 0, w, w / RATIO);
-    if (fr && at.length < 30)
-      hide.arc(
-        cx + ((fx - 200) * w * 0.92) / 400,
-        cy + ((fy - 200) * w * 0.92) / 400,
-        (fr * w * 0.9) / 400,
-        0,
-        7,
-      );
-    c.clip(hide, "evenodd");
-    for (const [color, width] of [
-      ["#071420", 0.0125],
-      ["#fff6da", 0.0045],
-    ]) {
-      c.strokeStyle = color;
-      c.lineWidth = w * width;
-      c.beginPath();
-      data.edges.forEach(([i, j], k) => {
-        const f = Math.min(1, count - k);
-        if (f <= 0) return;
-        c.moveTo(...at[i]);
-        c.lineTo(
-          at[i][0] + (at[j][0] - at[i][0]) * f,
-          at[i][1] + (at[j][1] - at[i][1]) * f,
-        );
-        if (f === 1)
-          seen.set(
-            j,
-            Math.min(1, (count - k - 1) / 0.8 + (progress >= 1 ? 1 : 0)),
-          );
-      });
-      c.stroke();
-    }
-    c.restore();
-    const letters = Array.from(name);
-    for (const [i, age] of seen) {
-      const [x, y] = at[i],
-        big = 0.6 + Math.round((data.stars[i].size / 0.03) * 2) * 0.22,
-        s =
-          w *
-          0.036 *
-          size *
-          Math.min(1.3, big) *
-          (i === note ? 1.9 : 1) *
-          (1 + (1 - age) * 1.4);
-      c.fillStyle = NIGHT;
-      c.fill(new Path2D(spark(x, y, s * 1.42)));
-      if (age < 1 || i === note) {
-        c.strokeStyle = "#ffe9bd";
-        c.lineWidth = w * 0.003;
-        c.globalAlpha = i === note ? 0.8 : 1 - age;
-        c.beginPath();
-        c.arc(x, y, w * (0.03 + (i === note ? 0.03 : age * 0.07)), 0, 7);
-        c.stroke();
-        c.globalAlpha = 1;
-      }
-      c.fillStyle = "#fff";
-      c.fill(new Path2D(spark(x, y, s)));
-      if (letters.length <= 14 && letters[i]?.trim()) {
-        c.fillStyle = "#fff1cf";
-        c.textAlign = "center";
-        c.textBaseline = "middle";
-        c.font = `400 ${w * 0.042}px ${body}`;
-        c.globalAlpha = age;
-        c.strokeStyle = "#071420";
-        c.lineWidth = w * 0.009;
-        c.lineJoin = "round";
-        const side = x > w / 2 ? 1 : -1;
-        c.strokeText(letters[i], x + side * w * 0.042, y - w * 0.026);
-        c.fillText(letters[i], x + side * w * 0.042, y - w * 0.026);
-        c.globalAlpha = 1;
-      }
-    }
+    const { cx, cy } = archOf(w),
+      k = (w * 0.92) / 400;
+    return root.Creatures.trace(name, creature.id).stars.map((s) => [
+      cx + (s.x - 200) * k,
+      cy + (s.y - 200) * k,
+    ]);
   }
 
   function back(c, w) {
@@ -470,5 +369,5 @@
     c.restore();
   }
 
-  root.Card = { draw, back, points, clear, inkOf, RATIO, fit, display, body };
+  root.Card = { draw, back, points, inkOf, RATIO, fit, display, body };
 })(globalThis);

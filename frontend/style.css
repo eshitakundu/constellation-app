@@ -329,15 +329,16 @@ main {
 }
 #stage-name {
   position: absolute;
-  inset: auto 0 -1.8em;
+  inset: auto 0 -2.3em;
   text-align: center;
   color: var(--text);
 }
 #whisper {
   position: absolute;
   z-index: 4;
-  bottom: 22px;
+  top: 80%;
   left: 50%;
+  pointer-events: none;
   transform: translate(-50%, 12px);
   width: max-content;
   max-width: calc(100% - 32px);
@@ -358,15 +359,42 @@ main {
   opacity: 1;
   transform: translate(-50%, 0);
 }
-/* Under the hill */
+/* Under the hill: burrow.js draws the earth and the tunnel behind all of this. */
+#under {
+  position: relative;
+  background: var(--soil);
+  overflow: clip;
+}
+#burrow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  max-width: none;
+}
+#crawler {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  max-width: none;
+  pointer-events: none;
+}
 .band {
-  padding-block: clamp(56px, 8vw, 120px);
+  padding-block: clamp(80px, 8vw, 110px);
+}
+[data-edge="soil"] {
+  mask-image: linear-gradient(#000 62%, transparent);
+  margin-bottom: -40px;
+}
+#under .wrap,
+#deck {
+  position: relative;
 }
 .deck-band {
   position: relative;
-  background: var(--soil);
-  overflow: hidden;
-  padding-top: 0;
+  overflow: clip;
+  padding-block: 0 clamp(50px, 5vw, 76px);
 }
 #deck {
   list-style: none;
@@ -469,12 +497,41 @@ main {
   width: 100%;
   height: auto;
 }
-[data-edge="cave"] {
-  mask-image: linear-gradient(transparent, #000 34%);
-}
 .dial-band {
-  background: var(--soil);
-  padding-block: 0 40px;
+  position: relative;
+  padding-block: clamp(96px, 9vw, 132px) clamp(90px, 8vw, 116px);
+}
+.dial-wrap {
+  position: relative;
+}
+/* A brass handle, so the well looks as if it turns */
+#crank {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#crank::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: -2.6%;
+  width: 7.4%;
+  aspect-ratio: 1;
+  translate: 0 -50%;
+  border: 3px solid #0a0a12;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 36% 32%,
+    #fff0bd 0 14%,
+    #f4c566 15% 38%,
+    #cf8a34 39% 70%,
+    #8f4f1f 71%
+  );
+  box-shadow: 2px 3px 0 #0a0a12;
+  transition: scale 0.25s;
+}
+.dial-wrap:hover #crank::before {
+  scale: 1.25;
 }
 .dial-grid {
   display: grid;
@@ -509,8 +566,8 @@ main {
   font-weight: 400;
 }
 .ask-band {
-  padding-block: 40px 60px;
-  background: var(--soil);
+  position: relative;
+  padding-block: clamp(20px, 3vw, 40px) clamp(70px, 6vw, 90px);
 }
 .ask-grid {
   display: grid;
@@ -549,6 +606,10 @@ summary::marker {
 details p {
   margin: 12px 0 4px;
   color: var(--muted);
+}
+#under footer {
+  position: relative;
+  background: none;
 }
 footer {
   background: var(--soil);
@@ -750,8 +811,8 @@ footer nav {
   font-size: clamp(1.6rem, 2.6vw, 2.3rem);
 }
 #myth {
-  font-size: 1.5rem;
-  line-height: 1.35;
+  font-size: clamp(1.55rem, 2.2vw, 2rem);
+  line-height: 1.28;
   color: var(--text);
 }
 #fine-print {
@@ -821,21 +882,25 @@ footer nav {
   flex: none;
 }
 #notes {
+  --lift: 3.2px;
   flex: 1;
-  display: flex;
-  align-items: flex-end;
-  justify-content: flex-end;
-  gap: 3px;
+  display: grid;
+  grid-template-columns: repeat(var(--count, 6), minmax(0, 14px));
+  align-items: end;
+  justify-content: end;
   height: 46px;
-  overflow: hidden;
+  padding: 0 6px 3px;
+}
+#notes.duet {
+  --lift: 1.3px;
 }
 #notes i {
-  flex: 0 1 9px;
-  aspect-ratio: 1;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--gold);
-  opacity: 0.6;
-  transform: translateY(calc(var(--up) * -3.4px));
+  opacity: 0.7;
+  transform: translateY(calc(var(--up) * var(--lift) * -1));
   transition:
     transform 0.16s,
     opacity 0.16s;
@@ -849,7 +914,7 @@ footer nav {
 #notes .now {
   opacity: 1;
   background: var(--bright);
-  transform: translateY(calc(var(--up) * -3.4px)) scale(1.9);
+  transform: translateY(calc(var(--up) * var(--lift) * -1)) scale(1.8);
 }
 #pair-form label {
   display: block;
@@ -888,6 +953,7 @@ footer nav {
   text-underline-offset: 0.25em;
 }
 .asides :is(a, button):hover {
+  background: none;
   transform: none;
   box-shadow: none;
   color: var(--bright);
@@ -900,7 +966,7 @@ footer nav {
 }
 .told .telling > * {
   animation: rise 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) both;
-  animation-delay: calc(2.3s + var(--n, 0) * 0.12s);
+  animation-delay: calc(var(--from, 3s) + var(--n, 0) * 0.1s);
 }
 .telling > :nth-child(2) {
   --n: 1;
@@ -919,6 +985,27 @@ footer nav {
 }
 .telling > :nth-child(n + 8) {
   --n: 11;
+}
+.told #match-score {
+  transform-origin: 0 80%;
+  animation: stamp 0.45s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+  animation-delay: var(--from, 3s);
+}
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: scale(2.1) rotate(-7deg);
+  }
+}
+.telling #share-fallback,
+.telling #status {
+  animation: none;
+}
+#share-fallback {
+  text-align: left;
+}
+#share-fallback input {
+  width: 100%;
 }
 .skip .telling > * {
   animation-delay: 0s;
@@ -1190,10 +1277,10 @@ th {
     height: 27%;
   }
   #stage-name {
-    bottom: -1.5em;
+    bottom: -2.1em;
   }
   .hero-copy {
-    top: 44%;
+    top: 41.5%;
     left: 16px;
     right: 16px;
     width: auto;
@@ -1257,6 +1344,12 @@ th {
     color: var(--gold);
     font-weight: 400;
   }
+  [data-edge="soil"] {
+    margin-bottom: 14px;
+  }
+  .dial-grid {
+    gap: 46px;
+  }
   .dial-grid,
   .ask-grid,
   .studio-grid,
@@ -1285,7 +1378,20 @@ th {
     margin-inline: auto;
   }
   .actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .actions .primary {
+    grid-column: 1 / -1;
+  }
+  .actions:has(#video[hidden]) #download {
+    grid-column: 1 / -1;
+  }
+  .asides {
     justify-content: center;
+  }
+  .told #match-score {
+    transform-origin: 50% 80%;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1298,4 +1404,16 @@ th {
     animation: none !important;
     transition: none !important;
   }
+}
+
+.lights-out .glow {
+  opacity: 0 !important;
+  animation: none !important;
+}
+.lights-out .land .dark {
+  opacity: 1 !important;
+}
+#constellation-form button:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
 }

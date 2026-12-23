@@ -1413,7 +1413,7 @@
             [x, y] = body(u),
             r = w(u),
             a = from + turn * u;
-          if (i % 4 === 0) return one("gold", spark(x, y, r * 0.66));
+          if (i % 4 === 0) return one("gold", circle(x, y, r * 0.2));
           const p = ring(a, 128 - r),
             q = ring(a, 128 + r),
             m = ring(a + 0.09, 128);
@@ -1445,21 +1445,443 @@
     },
   };
 
-  // The part of each plate a name's stars should not cross: centre and radius.
-  const faces = {
-    moth: [200, 128, 30],
-    owl: [200, 150, 74],
-    jellyfish: [200, 138, 62],
-    whale: [130, 214, 40],
-    snail: [82, 234, 44],
-    cat: [200, 142, 72],
-    swan: [104, 76, 46],
-    koi: [186, 64, 56],
-    stag: [108, 130, 52],
-    beetle: [200, 90, 62],
-    octopus: [200, 170, 66],
-    serpent: [230, 84, 46],
+  // The constellation behind each creature: one thread, joint to joint. It may double back.
+  const joints = {
+    moth: [
+      [142, 66],
+      [192, 118],
+      [100, 70],
+      [18, 66],
+      [24, 124],
+      [40, 182],
+      [120, 214],
+      [186, 222],
+      [102, 268],
+      [132, 372],
+      [186, 268],
+      [200, 302],
+      [214, 268],
+      [268, 372],
+      [298, 268],
+      [214, 222],
+      [280, 214],
+      [360, 182],
+      [376, 124],
+      [382, 66],
+      [300, 70],
+      [208, 118],
+      [258, 66],
+    ],
+    owl: [
+      [100, 336],
+      [44, 352],
+      [44, 306],
+      [122, 330],
+      [104, 240],
+      [124, 160],
+      [124, 110],
+      [132, 62],
+      [168, 90],
+      [200, 94],
+      [232, 90],
+      [268, 62],
+      [276, 110],
+      [276, 160],
+      [296, 240],
+      [278, 330],
+      [360, 292],
+      [372, 316],
+      [300, 340],
+    ],
+    jellyfish: [
+      [118, 318],
+      [106, 250],
+      [112, 196],
+      [78, 186],
+      [90, 112],
+      [138, 62],
+      [200, 46],
+      [262, 62],
+      [310, 112],
+      [322, 186],
+      [288, 196],
+      [294, 250],
+      [282, 318],
+    ],
+    whale: [
+      [106, 78],
+      [150, 124],
+      [206, 82],
+      [150, 124],
+      [80, 158],
+      [46, 236],
+      [110, 292],
+      [196, 292],
+      [276, 314],
+      [262, 274],
+      [330, 220],
+      [358, 172],
+      [396, 126],
+      [396, 96],
+      [366, 122],
+      [314, 90],
+      [338, 124],
+      [326, 160],
+      [256, 140],
+      [150, 124],
+    ],
+    snail: [
+      [36, 142],
+      [62, 198],
+      [84, 128],
+      [66, 196],
+      [50, 244],
+      [84, 290],
+      [170, 312],
+      [280, 316],
+      [372, 316],
+      [306, 272],
+      [326, 196],
+      [294, 116],
+      [222, 84],
+      [146, 114],
+      [118, 188],
+      [132, 240],
+    ],
+    cat: [
+      [336, 232],
+      [382, 282],
+      [340, 334],
+      [262, 352],
+      [200, 357],
+      [138, 352],
+      [124, 322],
+      [142, 250],
+      [152, 190],
+      [108, 150],
+      [112, 100],
+      [121, 33],
+      [155, 88],
+      [200, 80],
+      [245, 88],
+      [279, 33],
+      [288, 100],
+      [292, 150],
+      [248, 190],
+      [258, 250],
+      [274, 318],
+    ],
+    swan: [
+      [54, 97],
+      [98, 64],
+      [134, 70],
+      [142, 120],
+      [134, 180],
+      [180, 222],
+      [214, 220],
+      [232, 122],
+      [280, 102],
+      [330, 132],
+      [364, 190],
+      [384, 250],
+      [330, 314],
+      [226, 332],
+      [140, 306],
+      [94, 240],
+      [112, 168],
+      [106, 96],
+      [54, 97],
+    ],
+    koi: [
+      [158, 10],
+      [186, 30],
+      [214, 10],
+      [186, 30],
+      [228, 64],
+      [234, 126],
+      [322, 176],
+      [300, 216],
+      [224, 196],
+      [250, 226],
+      [214, 262],
+      [228, 298],
+      [286, 270],
+      [350, 250],
+      [318, 298],
+      [284, 322],
+      [322, 366],
+      [318, 398],
+      [262, 366],
+      [208, 330],
+      [166, 276],
+      [94, 256],
+      [140, 226],
+      [136, 176],
+      [66, 190],
+      [22, 122],
+      [134, 122],
+      [144, 64],
+      [186, 30],
+    ],
+    stag: [
+      [44, 50],
+      [98, 76],
+      [64, 14],
+      [98, 76],
+      [136, 98],
+      [116, 26],
+      [140, 76],
+      [212, 14],
+      [160, 60],
+      [246, 32],
+      [160, 60],
+      [146, 98],
+      [198, 86],
+      [158, 126],
+      [196, 200],
+      [250, 200],
+      [314, 212],
+      [344, 224],
+      [324, 250],
+      [312, 320],
+      [306, 386],
+      [288, 386],
+      [276, 292],
+      [188, 294],
+      [157, 386],
+      [139, 386],
+      [142, 300],
+      [118, 220],
+      [118, 162],
+      [56, 150],
+      [100, 104],
+    ],
+    octopus: [
+      [148, 342],
+      [168, 268],
+      [148, 206],
+      [66, 246],
+      [38, 172],
+      [66, 146],
+      [100, 170],
+      [66, 146],
+      [38, 172],
+      [66, 246],
+      [148, 206],
+      [122, 130],
+      [140, 68],
+      [200, 40],
+      [260, 68],
+      [278, 130],
+      [252, 206],
+      [334, 246],
+      [362, 172],
+      [334, 146],
+      [300, 170],
+      [334, 146],
+      [362, 172],
+      [334, 246],
+      [252, 206],
+      [232, 268],
+      [252, 342],
+    ],
+    beetle: [
+      [200, 8],
+      [240, 46],
+      [312, 100],
+      [260, 152],
+      [278, 214],
+      [370, 212],
+      [282, 244],
+      [268, 296],
+      [346, 350],
+      [248, 330],
+      [200, 364],
+      [152, 330],
+      [54, 350],
+      [132, 296],
+      [118, 244],
+      [30, 212],
+      [122, 214],
+      [140, 152],
+      [88, 100],
+      [160, 46],
+      [200, 8],
+    ],
+    serpent: [
+      [152, 87],
+      [113, 112],
+      [85, 149],
+      [73, 193],
+      [76, 240],
+      [96, 281],
+      [130, 313],
+      [173, 331],
+      [219, 333],
+      [263, 318],
+      [298, 288],
+      [321, 248],
+      [328, 202],
+      [318, 157],
+      [293, 118],
+      [256, 91],
+      [228, 70],
+      [196, 82],
+    ],
   };
+  // A name lights stars along that thread: one a letter, where the letter's own number puts it.
+  // Returns the joints and stars on the 400 plate. Each star's "at" is how far along it sits, 0 to 1.
+  const traced = new Map();
+  function trace(name, id = creatureFor(name).id) {
+    const key = `${id} ${name}`;
+    if (traced.has(key)) return traced.get(key);
+    // Held a little off the creature, like a halo
+    const path = joints[id].map(([x, y]) => [
+        200 + (x - 200) * 1.03,
+        200 + (y - 200) * 1.03,
+      ]),
+      far = [0];
+    path
+      .slice(1)
+      .forEach(([x, y], i) =>
+        far.push(far[i] + Math.hypot(x - path[i][0], y - path[i][1])),
+      );
+    const total = far.at(-1),
+      { stars } = root.generateConstellation(name),
+      count = stars.length,
+      open = path.map((p, i) => i);
+    const lit = stars.map((star, i) => {
+      const own = (star.x * 97.3 + star.y * 41.7) % 1,
+        want = ((i + 0.18 + Math.abs(own) * 0.64) / count) * total;
+      // Settle on a joint if one is free nearby, never on another letter's star.
+      let best = -1;
+      for (const j of open)
+        if (
+          Math.abs(far[j] - want) < (total / count) * 0.32 &&
+          (best < 0 || Math.abs(far[j] - want) < Math.abs(far[best] - want))
+        )
+          best = j;
+      if (best >= 0) {
+        const [x, y] = path[best];
+        for (let k = open.length - 1; k >= 0; k--)
+          if (Math.hypot(path[open[k]][0] - x, path[open[k]][1] - y) < 2)
+            open.splice(k, 1);
+        return { x, y, at: far[best] / total, size: star.size };
+      }
+      const j = Math.max(
+          1,
+          far.findIndex((d) => d >= want),
+        ),
+        t = (want - far[j - 1]) / (far[j] - far[j - 1] || 1);
+      return {
+        x: path[j - 1][0] + (path[j][0] - path[j - 1][0]) * t,
+        y: path[j - 1][1] + (path[j][1] - path[j - 1][1]) * t,
+        at: want / total,
+        size: star.size,
+      };
+    });
+    const result = { path, far: far.map((d) => d / total), stars: lit };
+    if (traced.size > 60) traced.delete(traced.keys().next().value);
+    traced.set(key, result);
+    return result;
+  }
+  // Draws it over a creature painted at (x, y) with this side.
+  function constellate(
+    c,
+    name,
+    x,
+    y,
+    side,
+    { progress = 1, note = -1, labels, font = "serif", flip, id } = {},
+  ) {
+    const { path, far, stars } = trace(name, id),
+      k = side / 400,
+      at = (p) => [
+        x + (p[0] - 200) * k * (flip ? -1 : 1),
+        y + (p[1] - 200) * k,
+      ],
+      way = path.map(at),
+      small = Math.min(1, Math.sqrt(9 / stars.length)) * 0.3 + 0.7,
+      letters = Array.from(name),
+      reach = Math.min(1, Math.max(0, progress));
+    const thread = (to) => {
+      c.beginPath();
+      c.moveTo(...way[0]);
+      for (let i = 1; i < way.length; i++) {
+        if (far[i] <= to) c.lineTo(...way[i]);
+        else {
+          const t = (to - far[i - 1]) / (far[i] - far[i - 1] || 1);
+          if (t > 0)
+            c.lineTo(
+              way[i - 1][0] + (way[i][0] - way[i - 1][0]) * t,
+              way[i - 1][1] + (way[i][1] - way[i - 1][1]) * t,
+            );
+          break;
+        }
+      }
+      c.stroke();
+    };
+    c.save();
+    c.lineCap = c.lineJoin = "round";
+    if (reach > 0)
+      for (const [color, width] of [
+        ["#071420cc", 5.2],
+        ["#fff6da", 1.9],
+      ]) {
+        c.strokeStyle = color;
+        c.lineWidth = Math.max(width * k, width > 3 ? 1.6 : 0.6);
+        thread(reach);
+      }
+    c.fillStyle = "#fff6da";
+    way.forEach(([px, py], i) => {
+      if (far[i] > reach || !reach) return;
+      c.beginPath();
+      c.arc(px, py, 3 * k, 0, TAU);
+      c.fill();
+    });
+    stars.forEach((s, i) => {
+      const age = (reach - s.at) / 0.12;
+      if (age <= 0 && reach < 1) return;
+      const [px, py] = at([s.x, s.y]),
+        fresh = progress >= 1 ? 0 : 1 - Math.min(1, age),
+        on = i === note,
+        r = (13 + s.size * 130) * k * small * (on ? 1.8 : 1 + fresh * 1.3);
+      c.fillStyle = "#071420";
+      c.fill(new Path2D(spark(px, py, r * 1.45)));
+      c.beginPath();
+      c.arc(px, py, r * 0.42, 0, TAU);
+      c.fill();
+      c.fillStyle = "#ffffff";
+      c.fill(new Path2D(spark(px, py, r)));
+      if (fresh || on) {
+        c.strokeStyle = "#ffe9bd";
+        c.lineWidth = 1.4 * k;
+        c.globalAlpha = on ? 0.8 : fresh;
+        c.beginPath();
+        c.arc(px, py, (on ? 26 : 12 + (1 - fresh) * 30) * k, 0, TAU);
+        c.stroke();
+        c.globalAlpha = 1;
+      }
+      if (!labels || letters.length > 14 || !letters[i]?.trim()) return;
+      const away = Math.atan2(s.y - 205, (s.x - 200) * (flip ? -1 : 1) || 1),
+        size = 19 * k,
+        tx = Math.max(
+          x - side * 0.52,
+          Math.min(x + side * 0.52, px + Math.cos(away) * 21 * k),
+        ),
+        ty = py + Math.sin(away) * 21 * k;
+      c.font = `400 ${size}px ${typeof font === "function" ? font(letters[i]) : font}`;
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.strokeStyle = "#071420";
+      c.lineWidth = 4.4 * k;
+      c.strokeText(letters[i], tx, ty);
+      c.fillStyle = "#fff1cf";
+      c.fillText(letters[i], tx, ty);
+    });
+    c.restore();
+  }
+
   // name, colours (field, glow), and a short myth
   const list = [
     [
@@ -1552,7 +1974,6 @@
     field,
     glow,
     myth,
-    face: faces[id],
     number: i,
     numeral: [
       "I",
@@ -1586,6 +2007,26 @@
       "when it has just stopped raining",
       "during long phone calls",
       "over rooftops with one light on",
+      "when a stranger holds the door too long",
+      "after the second cup of tea",
+      "whenever somebody says “one last thing”",
+      "as the train pulls out",
+      "when the dog hears it first",
+      "ten minutes before the alarm",
+      "whenever people clap for a landing plane",
+      "over car parks, reluctantly",
+      "when the soup is finally cool enough",
+      "just as you sit down",
+      "in the middle of a good sneeze",
+      "whenever a cat changes its mind",
+      "when the printer works first time",
+      "at the bottom of the biscuit tin",
+      "when somebody finds their glasses on their head",
+      "during the quiet bit of a wedding",
+      "when the washing machine starts to sing",
+      "over bridges, for the view",
+      "when a plan is cancelled and nobody minds",
+      "the moment the music gets good",
     ],
     luck: [
       "borrowed umbrellas",
@@ -1602,6 +2043,26 @@
       "telling the truth by accident",
       "ripe avocados",
       "dancing badly on purpose",
+      "window seats",
+      "guessing the time",
+      "being early by mistake",
+      "the last slice",
+      "compliments from children",
+      "keys that turn first time",
+      "dreams about houses",
+      "coats with deep pockets",
+      "saying hello to dogs",
+      "knots",
+      "catching things without looking",
+      "getting the joke before the end",
+      "tomatoes",
+      "waving back at the right person",
+      "long corridors",
+      "second-hand books with notes in them",
+      "singing the wrong words",
+      "opening jars",
+      "fresh sheets",
+      "taking the scenic route",
     ],
     fears: [
       "Tuesdays",
@@ -1618,6 +2079,26 @@
       "very clean windows",
       "the end of the biscuit packet",
       "wet sleeves",
+      "escalators that have stopped",
+      "the phrase “we need to talk”",
+      "mannequins, slightly",
+      "opening the group chat",
+      "geese",
+      "unlit bathrooms",
+      "people who read over shoulders",
+      "the last page",
+      "balloons near corners",
+      "reply all",
+      "moths, if we are honest",
+      "singing Happy Birthday",
+      "deep snow",
+      "bananas on a Thursday",
+      "revolving doors",
+      "being asked for a fun fact",
+      "wasps with ambition",
+      "the noise a chair makes",
+      "forgetting a name mid-sentence",
+      "low batteries",
     ],
   };
   function hash(text) {
@@ -2740,6 +3221,8 @@
     creatureFor,
     paint,
     perform,
+    trace,
+    constellate,
     world,
     shapes,
     spark,

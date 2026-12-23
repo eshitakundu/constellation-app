@@ -92,6 +92,19 @@ const examples = {
     await shot.goto(`http://localhost:8080${url}`);
     await shot.waitForTimeout(8000);
     await shot.evaluate(() => document.activeElement?.blur());
+    // The poster and what it is for, without half a form
+    if (url === "/star-map.html")
+      await shot.addStyleTag({
+        content: `.studio-controls, .site-header { display: none !important }
+          .studio-page { padding: 0 !important }
+          .studio-page > header { position: absolute; z-index: 5; left: 70px; top: 190px; width: 520px; display: block !important }
+          .studio-page > header h1 { font-size: 92px; line-height: 1; margin-bottom: 24px }
+          .studio-page > header .lead { font-size: 29px !important }
+          .studio-preview { --tall: 780px !important; position: absolute !important; inset: 0; justify-items: end !important; padding-right: 90px; border: 0 !important; border-radius: 0 !important }
+          .studio-preview .lamp { margin-right: 160px; margin-top: -40px }
+          #hang { width: 440px !important; margin-top: 4px !important }`,
+      });
+    await shot.waitForTimeout(500);
     await shot.screenshot({
       path: path.join(__dirname, "..", file),
       clip: { x: 0, y: 0, width, height: crop },
