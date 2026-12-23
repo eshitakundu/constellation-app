@@ -1,0 +1,481 @@
+/* The book: a cover that opens on the hill, and a bestiary whose pages turn. */
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id),
+    { list, trace, spark } = Creatures,
+    page = document.documentElement,
+    calm = matchMedia("(prefers-reduced-motion: reduce)"),
+    narrow = matchMedia("(max-width: 860px)"),
+    make = (tag, className, text = "") =>
+      Object.assign(document.createElement(tag), {
+        className,
+        textContent: text,
+      });
+
+  /* ---------- the cover ---------- */
+  // The line of script in the head puts the cover on. It stays shut until the hill is painted.
+  if (page.classList.contains("covered")) {
+    const cover = $("cover"),
+      hero = document.querySelector(".hero"),
+      shut = performance.now();
+    let opening = false;
+    const open = async (quick) => {
+      if (opening) return;
+      opening = true;
+      watch.disconnect();
+      const pace = quick ? 0.5 : 1,
+        ends = (animation) => animation.finished.catch(() => {});
+      cover
+        .querySelector(".board")
+        .animate(
+          [
+            { transform: "rotateY(0)" },
+            { transform: "rotateY(-14deg)", offset: 0.22, easing: "ease-in" },
+            { transform: "rotateY(-180deg)" },
+          ],
+          {
+            duration: 1500 * pace,
+            easing: "cubic-bezier(.45,.05,.3,1)",
+            fill: "forwards",
+          },
+        );
+      // An open book is twice as wide as a shut one, so it moves over.
+      await ends(
+        cover
+          .querySelector(".tome")
+          .animate(
+            [
+              { transform: "none" },
+              { transform: narrow.matches ? "none" : "translateX(50%)" },
+            ],
+            {
+              duration: 1400 * pace,
+              easing: "cubic-bezier(.5,.05,.2,1)",
+              fill: "forwards",
+            },
+          ),
+      );
+      page.classList.remove("covered");
+      page.classList.add("opening");
+      // Then down into the page
+      cover.querySelector(".tome").animate(
+        [
+          { transform: narrow.matches ? "none" : "translateX(50%)" },
+          {
+            transform: narrow.matches
+              ? "scale(2.6)"
+              : "translateX(20%) scale(3.4)",
+          },
+        ],
+        {
+          duration: 900 * pace,
+          easing: "cubic-bezier(.6,0,.8,.6)",
+          fill: "forwards",
+        },
+      );
+      await ends(
+        cover.animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: 620 * pace,
+          delay: 240 * pace,
+          easing: "ease-in",
+          fill: "forwards",
+        }),
+      );
+      page.classList.remove("opening");
+      cover.remove();
+    };
+    const ready = () => {
+      if (hero.classList.contains("open"))
+        setTimeout(open, Math.max(150, 1500 - (performance.now() - shut)));
+    };
+    const watch = new MutationObserver(ready);
+    watch.observe(hero, { attributes: true, attributeFilter: ["class"] });
+    ready();
+    setTimeout(open, 7000);
+    cover.addEventListener("pointerdown", () => open(true));
+    addEventListener("keydown", () => open(true), { once: true });
+    try {
+      sessionStorage.setItem("opened", "1");
+    } catch {
+      /* A book that is opened every time is still a book. */
+    }
+  } else $("cover")?.remove();
+
+  /* ---------- the bestiary ---------- */
+  const lore = {
+    moth: [
+      "At the back of the wardrobe, near your best coat.",
+      "Velvet. Wool, if it must.",
+      "Bow. It is a duke, and it checks.",
+      "Mine ate a curtain. It is now the Earl of Curtain.",
+    ],
+    owl: [
+      "On any branch with a view of your homework.",
+      "Mice, and long silences.",
+      "Ask it something. Anything. Please.",
+      "I asked. It said Tuesday. It was right.",
+    ],
+    jellyfish: [
+      "Wherever the Moon is on the water.",
+      "Moonlight, lightly salted.",
+      "Admire the Moon. Do not bring up mirrors.",
+      "It waved at me. Or that is just how it moves.",
+    ],
+    whale: [
+      "Two miles out, lit from the inside.",
+      "Krill, fog, one lighthouse.",
+      "Steer by it, and wave to the keeper.",
+      "The keeper says the rent is very reasonable.",
+    ],
+    snail: [
+      "Slightly further on than last time.",
+      "Lettuce, and other people’s doubts.",
+      "Cheer. Do not offer it a lift.",
+      "It overtook me while I was writing this.",
+    ],
+    cat: [
+      "On whatever you are reading.",
+      "Whatever you are eating.",
+      "Wait to be noticed. This may take years.",
+      "It is on this page now. I cannot turn it.",
+    ],
+    swan: [
+      "The middle of the lake, where everyone can see.",
+      "Bread, from a plate.",
+      "Curtsy. It knows where you left the picnic.",
+      "Took my sandwich and my hat. Looked better in both.",
+    ],
+    koi: [
+      "One waterfall further up than you are.",
+      "River flies, without stopping.",
+      "Walk beside it for a while. It likes the company.",
+      "Passed me on the way up. Said the view was fine.",
+    ],
+    stag: [
+      "At the edge of the wood, just after you look away.",
+      "Moss, dew, unclaimed umbrellas.",
+      "Describe your star carefully. Colour helps.",
+      "Got mine back! Also somebody else’s. Said nothing.",
+    ],
+    beetle: [
+      "Halfway up a hill.",
+      "A quick sandwich, one-handed.",
+      "Offer to push. It will say no, and be glad you asked.",
+      "I pushed. It is heavier than it looks from here.",
+    ],
+    octopus: [
+      "At a desk on the sea floor, by the good lamp.",
+      "Crab, ink, the corners of envelopes.",
+      "Say you have post. Watch all eight arms stop.",
+      "Whoever they are, please write back.",
+    ],
+    serpent: [
+      "Around something. It could not say what.",
+      "Mice, and its own tail on slow days.",
+      "Tell it a secret. It will be thrilled to have one.",
+      "It is guarding my bicycle. I did not ask.",
+    ],
+  };
+  const book = $("codex"),
+    ordinals =
+      "First Second Third Fourth Fifth Sixth Seventh Eighth Ninth Tenth Eleventh Twelfth".split(
+        " ",
+      ),
+    sheets = [book.querySelector(".sheet")],
+    plates = [null];
+
+  // A creature's constellation, drawn as an astronomer would have it
+  function chart(canvas, creature) {
+    const c = canvas.getContext("2d"),
+      { path, stars } = trace(creature.name, creature.id),
+      k = canvas.width / 430,
+      at = ([x, y]) => [(x + 15) * k, (y + 15) * k];
+    c.strokeStyle = c.fillStyle = "#2b1712";
+    c.lineWidth = 2.4 * k;
+    c.setLineDash([9 * k, 6 * k]);
+    c.beginPath();
+    path.forEach((p, i) => c[i ? "lineTo" : "moveTo"](...at(p)));
+    c.stroke();
+    c.setLineDash([]);
+    for (const p of path) {
+      c.beginPath();
+      c.arc(...at(p), 4.4 * k, 0, 7);
+      c.fill();
+    }
+    for (const s of stars) {
+      const [x, y] = at([s.x, s.y]);
+      c.fillStyle = "#f3dfae";
+      c.fill(new Path2D(spark(x, y, 30 * k)));
+      c.fillStyle = "#98301a";
+      c.fill(new Path2D(spark(x, y, 24 * k)));
+    }
+  }
+
+  list.forEach((creature, i) => {
+    const [found, eats, meet, note] = lore[creature.id],
+      sheet = make("article", "sheet"),
+      left = make("div", "page verso"),
+      right = make("div", "page recto"),
+      figure = make("figure", "plate"),
+      canvas = make("canvas", ""),
+      facts = make("dl", "facts"),
+      stars = make("canvas", "chart"),
+      title = make("h3", "", `The ${creature.name}`);
+    title.tabIndex = -1;
+    sheet.setAttribute("aria-label", `The ${creature.name}`);
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", `A picture of the ${creature.name}`);
+    stars.width = stars.height = 300;
+    stars.setAttribute("aria-hidden", "true");
+    figure.append(canvas);
+    left.append(figure);
+    for (const [term, text] of [
+      ["Found", found],
+      ["Eats", eats],
+      ["If you meet one", meet],
+    ])
+      facts.append(make("dt", "", term), make("dd", "", text));
+    right.append(
+      make("p", "chapter", `The ${ordinals[i]} Creature`),
+      title,
+      make("p", `entry ${["red", "blue", "green"][i % 3]}`, creature.myth),
+      facts,
+      stars,
+      make("p", "scrawl", note),
+    );
+    for (const [side, number] of [
+      [left, i * 2 + 4],
+      [right, i * 2 + 5],
+    ]) {
+      const folio = make("span", "folio", number);
+      folio.setAttribute("aria-hidden", "true");
+      side.append(folio);
+    }
+    sheet.append(left, right);
+    book.append(sheet);
+    sheets.push(sheet);
+    plates.push(canvas);
+  });
+
+  const fonts = Promise.all(
+    ["40px 'Berkshire Swash'", "20px 'IM Fell'"].map((f) =>
+      document.fonts.load(f, "aK"),
+    ),
+  ).catch(() => {});
+  const WIDE = 330;
+  function plate(i, time) {
+    const canvas = plates[i];
+    if (!canvas) return;
+    const k = Math.min(devicePixelRatio || 1, 2),
+      w = Math.round(WIDE * k);
+    if (canvas.width !== w) {
+      canvas.width = w;
+      canvas.height = Math.round(w / Card.RATIO);
+    }
+    const c = canvas.getContext("2d");
+    c.setTransform(k, 0, 0, k, 0, 0);
+    Card.draw(c, WIDE, { creature: list[i - 1], time });
+  }
+  const inked = new Set();
+  async function ink(i) {
+    if (!plates[i] || inked.has(i)) return;
+    inked.add(i);
+    await fonts;
+    plate(i, 0);
+    chart(sheets[i].querySelector(".chart"), list[i - 1]);
+  }
+
+  let current = 0,
+    turning = null,
+    began = 0,
+    seen = false,
+    stirring = 0;
+  const tabs = $("tabs"),
+    back = $("page-back"),
+    on = $("page-on");
+  list.forEach((creature, i) => {
+    const tab = make("button", "", creature.numeral);
+    tab.type = "button";
+    tab.style.setProperty("--field", creature.field);
+    tab.setAttribute("aria-label", `The ${creature.name}`);
+    tab.addEventListener("click", () => turn(i + 1));
+    tabs.append(tab);
+  });
+  book
+    .querySelectorAll("[data-page]")
+    .forEach((button) =>
+      button.addEventListener("click", () =>
+        turn(Number(button.dataset.page), true),
+      ),
+    );
+  const title = (i) => (i ? `The ${list[i - 1].name}` : "Contents");
+  function label() {
+    sheets.forEach((sheet, i) => sheet.classList.toggle("on", i === current));
+    [...tabs.children].forEach((tab, i) => {
+      if (i + 1 === current) tab.setAttribute("aria-current", "page");
+      else tab.removeAttribute("aria-current");
+    });
+    back.hidden = !current;
+    on.hidden = current === sheets.length - 1;
+    if (current) back.querySelector("span").textContent = title(current - 1);
+    if (!on.hidden) on.querySelector("span").textContent = title(current + 1);
+  }
+  function settle() {
+    if (!turning) return;
+    const { animations } = turning;
+    turning = null;
+    animations.forEach((a) => a.cancel());
+    sheets.forEach((s) => s.classList.remove("under", "lifted", "over"));
+  }
+  async function turn(to, focus) {
+    if (to === current || !sheets[to]) return;
+    settle();
+    const from = current,
+      forward = to > from;
+    // Whoever was reading the old page with a keyboard goes on to the new one.
+    focus ||= sheets[from].contains(document.activeElement);
+    // The drawing must be dry before the page is turned to it.
+    await ink(to);
+    if (current !== from) return;
+    current = to;
+    began = performance.now();
+    label();
+    $("page-said").textContent = current
+      ? `${title(current)}, ${current} of 12`
+      : "Contents";
+    if (focus)
+      sheets[to].querySelector("h2, h3").focus({ preventScroll: true });
+    // On a phone a new page starts at its top.
+    if (narrow.matches && book.getBoundingClientRect().top < -40)
+      book.scrollIntoView({ behavior: "instant", block: "start" });
+    ink(to + 1);
+    ink(to - 1);
+    stir();
+    if (calm.matches) return;
+    const old = sheets[from],
+      next = sheets[to],
+      half = (sheet, side) => sheet.querySelector(side),
+      options = {
+        duration: 900,
+        easing: "cubic-bezier(.45,.05,.25,1)",
+        fill: "both",
+      },
+      // Each side of the leaf is only there while it faces us.
+      swing = (element, a, b) =>
+        element.animate(
+          [
+            [a, 0],
+            [(a + b) / 2, 0.5],
+            [(a + b) / 2, 0.5],
+            [b, 1],
+          ].map(([angle, offset], k) => ({
+            transform: `perspective(2600px) rotateY(${angle}deg)`,
+            opacity: k < 2 === (a === 0) ? 1 : 0,
+            offset,
+          })),
+          options,
+        ),
+      shade = (element, frames) =>
+        element.animate(
+          frames.map((opacity) => ({ opacity })),
+          { ...options, pseudoElement: "::after" },
+        );
+    old.classList.add("under");
+    let animations;
+    if (narrow.matches) {
+      // One page at a time, hinged on its left edge
+      const leaf = forward ? old : next;
+      leaf.classList.add("over");
+      animations = [
+        leaf.animate(
+          [
+            { transform: "perspective(1500px) rotateY(0)", opacity: 1 },
+            { opacity: 1, offset: 0.7 },
+            { transform: "perspective(1500px) rotateY(-105deg)", opacity: 0 },
+          ],
+          {
+            duration: 650,
+            easing: "cubic-bezier(.45,.05,.4,1)",
+            fill: "both",
+            direction: forward ? "normal" : "reverse",
+          },
+        ),
+      ];
+    } else {
+      const up = half(old, forward ? ".recto" : ".verso"),
+        down = half(next, forward ? ".verso" : ".recto"),
+        way = forward ? -1 : 1;
+      up.parentNode.classList.add("lifted");
+      up.classList.add("leaf");
+      down.classList.add("leaf");
+      animations = [
+        swing(up, 0, 180 * way),
+        swing(down, -180 * way, 0),
+        shade(up, [0, 0.9, 1]),
+        shade(down, [1, 0.9, 0]),
+        // The page beneath is in shadow until the leaf has gone over.
+        shade(half(next, forward ? ".recto" : ".verso"), [0.8, 0.2, 0]),
+      ];
+      const tidy = () => {
+        up.classList.remove("leaf");
+        down.classList.remove("leaf");
+      };
+      animations[0].finished.then(tidy, tidy);
+    }
+    const mine = (turning = { animations });
+    animations[0].finished.then(
+      () => turning === mine && settle(),
+      () => {},
+    );
+  }
+  back.addEventListener("click", () => turn(current - 1));
+  on.addEventListener("click", () => turn(current + 1));
+  $("creatures").addEventListener("keydown", (event) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (!step || event.altKey || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    turn(current + step);
+  });
+  let grip = null;
+  book.addEventListener("pointerdown", (event) => {
+    grip =
+      event.pointerType === "mouse" ? null : [event.clientX, event.clientY];
+  });
+  book.addEventListener("pointerup", (event) => {
+    if (!grip) return;
+    const x = event.clientX - grip[0],
+      y = event.clientY - grip[1];
+    grip = null;
+    if (Math.abs(x) > 45 && Math.abs(x) > Math.abs(y) * 1.4)
+      turn(current + (x < 0 ? 1 : -1));
+  });
+  book.addEventListener("pointercancel", () => (grip = null));
+
+  // The picture on the open page goes on living, thirty times a second.
+  let last = 0;
+  function live(now) {
+    stirring = 0;
+    if (!seen || !current || calm.matches || document.hidden) return;
+    if ($("reading").open) return void setTimeout(stir, 500);
+    if (now - last > 32) {
+      last = now;
+      plate(current, (now - began) / 1000);
+    }
+    stir();
+  }
+  function stir() {
+    if (!stirring) stirring = requestAnimationFrame(live);
+  }
+  document.addEventListener("visibilitychange", stir);
+  new IntersectionObserver(
+    ([e]) => {
+      seen = e.isIntersecting;
+      if (!seen) return;
+      ink(1);
+      stir();
+    },
+    { rootMargin: "300px" },
+  ).observe(book);
+  label();
+  globalThis.Bestiary = { turn };
+})();

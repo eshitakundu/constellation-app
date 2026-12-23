@@ -19,6 +19,18 @@
     />
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="scene.css" />
+    <link rel="stylesheet" href="book.css" />
+    <script>
+      // The cover goes on before anything is seen, once a visit, and never on a shared link.
+      try {
+        if (
+          !sessionStorage.getItem("opened") &&
+          !location.hash &&
+          !matchMedia("(prefers-reduced-motion: reduce)").matches
+        )
+          document.documentElement.classList.add("covered");
+      } catch {}
+    </script>
     <script src="constellation.js" defer></script>
     <script src="compatibility.js" defer></script>
     <script src="creatures.js" defer></script>
@@ -26,7 +38,7 @@
     <script src="poster.js" defer></script>
     <script src="card.js" defer></script>
     <script src="scene.js" defer></script>
-    <script src="burrow.js" defer></script>
+    <script src="book.js" defer></script>
     <script src="home.js" defer></script>
     <link rel="canonical" href="https://constellation.eshita.dev/" />
     <meta property="og:type" content="website" />
@@ -48,6 +60,16 @@
     <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body class="home">
+    <div id="cover" aria-hidden="true">
+      <div class="tome">
+        <div class="flyleaf">
+          <p>Once upon a night,<br />on a hill,<br />there was a name.</p>
+          <p class="yours">It was yours.</p>
+          <i class="tail"></i>
+        </div>
+        <div class="board"><i class="inside"></i><i class="outside"></i></div>
+      </div>
+    </div>
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
       <a class="brand" href="/">Your Constellation</a>
@@ -165,130 +187,217 @@
           <div class="flies"></div>
           <canvas class="mist veil"></canvas><canvas class="mist veil"></canvas>
         </div>
+        <div class="binding" aria-hidden="true"></div>
         <p id="whisper" role="status"></p>
       </section>
 
-      <div id="under">
-        <canvas id="burrow" aria-hidden="true"></canvas>
-        <canvas id="crawler" aria-hidden="true" hidden></canvas>
-        <section
-          class="band deck-band"
-          id="creatures"
-          aria-labelledby="deck-title"
-        >
-          <div class="edge" data-edge="soil" aria-hidden="true"></div>
-          <div class="wrap">
-            <h2 id="deck-title">Twelve creatures live under the hill</h2>
-            <p class="lead">
-              Every name belongs to one of them. They did not choose this, and
-              neither did you. Pick one to read what it is known for.
-            </p>
-          </div>
-          <ul id="deck"></ul>
-          <p id="deck-count" aria-hidden="true">I of XII</p>
-        </section>
-
-        <section class="band dial-band" aria-labelledby="dial-title">
-          <div class="wrap dial-grid">
-            <div class="dial-wrap">
-              <canvas
-                id="dial"
-                width="900"
-                height="900"
-                role="img"
-                aria-label="The real sky above you now"
-              ></canvas>
-              <span id="crank" aria-hidden="true"></span>
-            </div>
-            <div>
-              <h2 id="dial-title">This one is the real sky</h2>
-              <p class="lead" id="dial-note">
-                The actual stars over your part of the world tonight. Drag to
-                turn the night.
+      <section
+        class="spread bestiary"
+        id="creatures"
+        aria-labelledby="deck-title"
+      >
+        <div id="codex">
+          <div class="sheet on">
+            <div class="page verso opener">
+              <p class="chapter">Chapter One</p>
+              <h2 id="deck-title" tabindex="-1">Of the twelve creatures</h2>
+              <p class="lead entry blue">
+                Every name belongs to one of them. They did not choose this, and
+                neither did you. Turn the page to meet them, and see what to do
+                if you find one in the house.
               </p>
-              <label for="dial-time" class="sr-only">Hours from now</label>
-              <input
-                id="dial-time"
-                type="range"
-                min="-12"
-                max="12"
-                step="0.05"
-                value="0"
-              />
-              <p id="dial-clock">&nbsp;</p>
-              <p>
-                Remember a night you would like back? Give it a date and a
-                place, and keep its sky as a poster.
-              </p>
-              <a class="button" href="star-map.html">Find a night</a>
+              <i class="tail"></i>
+              <span class="folio" aria-hidden="true">2</span>
+            </div>
+            <div class="page recto">
+              <p class="chapter">Contents</p>
+              <ol class="contents">
+                <li>
+                  <button type="button" data-page="1">
+                    <span>The Moth</span><i></i><span>4</span>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" data-page="2">
+                    <span>The Owl</span><i></i><span>6</span>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" data-page="3">
+                    <span>The Jellyfish</span><i></i><span>8</span>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" data-page="4">
+                    <span>The Whale</span><i></i><span>10</span>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" data-page="5">
+                    <span>The Snail</span><i></i><span>12</span>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" data-page="6">
+                    <span>The Cat</span><i></i><span>14</span>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" data-page="7">
+                    <span>The Swan</span><i></i><span>16</span>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" data-page="8">
+                    <span>The Koi</span><i></i><span>18</span>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" data-page="9">
+                    <span>The Stag</span><i></i><span>20</span>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" data-page="10">
+                    <span>The Beetle</span><i></i><span>22</span>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" data-page="11">
+                    <span>The Octopus</span><i></i><span>24</span>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" data-page="12">
+                    <span>The Serpent</span><i></i><span>26</span>
+                  </button>
+                </li>
+              </ol>
+              <span class="folio" aria-hidden="true">3</span>
             </div>
           </div>
-        </section>
+        </div>
+        <div id="tabs"></div>
+        <button id="page-back" type="button" class="corner">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 12H5m6-7-7 7 7 7" />
+          </svg>
+          <span></span>
+        </button>
+        <button id="page-on" type="button" class="corner">
+          <span></span>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 12h15m-6-7 7 7-7 7" />
+          </svg>
+        </button>
+        <p id="page-said" class="sr-only" role="status"></p>
+      </section>
 
-        <section class="band ask-band" aria-labelledby="ask-title">
-          <div class="wrap ask-grid">
+      <section class="spread dial-band" aria-labelledby="dial-title">
+        <div class="page verso">
+          <div class="dial-wrap">
             <canvas
-              id="owl"
-              width="760"
-              height="760"
-              aria-hidden="true"
+              id="dial"
+              width="900"
+              height="900"
+              role="img"
+              aria-label="The real sky above you now"
             ></canvas>
-            <div>
-              <h2 id="ask-title">Reasonable questions</h2>
-              <details>
-                <summary>How does a name become stars?</summary>
-                <p>
-                  Your creature has a constellation of its own. Each letter
-                  lights one star along it, and the letter decides exactly
-                  where. The same name always lights the same stars, so yours
-                  will be here when you come back.
-                </p>
-              </details>
-              <details>
-                <summary>What if I do not like my creature?</summary>
-                <p>
-                  Try your full name, your nickname, or what your grandmother
-                  calls you. A different spelling is a different card.
-                </p>
-              </details>
-              <details>
-                <summary>Does the score mean anything about us?</summary>
-                <p>
-                  No. It is worked out from the spelling of two names. Plenty of
-                  happy couples would score 41%.
-                </p>
-              </details>
-              <details>
-                <summary>Do you keep the names?</summary>
-                <p>
-                  No. Everything happens in your browser. A link you share does
-                  contain the names, so only send it to people who may read
-                  them. The <a href="privacy.html">privacy page</a> has the
-                  details.
-                </p>
-              </details>
-            </div>
+            <span id="crank" aria-hidden="true"></span>
           </div>
-        </section>
-        <footer role="contentinfo">
-          <img
-            src="/images/den.svg"
-            width="420"
-            height="210"
-            alt="A fox asleep in its den"
-            loading="lazy"
+          <i class="figure snail-meets" aria-hidden="true"></i>
+          <span class="folio" aria-hidden="true">28</span>
+        </div>
+        <div class="page recto">
+          <p class="chapter">Chapter Two</p>
+          <h2 id="dial-title">Of the real sky</h2>
+          <p class="lead entry red" id="dial-note">
+            The actual stars over your part of the world tonight. Drag to turn
+            the night.
+          </p>
+          <label for="dial-time" class="sr-only">Hours from now</label>
+          <input
+            id="dial-time"
+            type="range"
+            min="-12"
+            max="12"
+            step="0.05"
+            value="0"
           />
-          <p>Goodnight. Mind the snail on your way out.</p>
-          <nav aria-label="Footer">
-            <a href="/">Cards</a><a href="/star-map.html">Star map</a
-            ><a href="/anniversary-star-map.html">Anniversaries</a
-            ><a href="/birth-star-map.html">Births</a
-            ><a href="/star-map-print-sizes.html">Print sizes</a
-            ><a href="/about.html">About</a><a href="/contact.html">Contact</a
-            ><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a>
-          </nav>
-        </footer>
-      </div>
+          <p id="dial-clock">&nbsp;</p>
+          <p>
+            Remember a night you would like back? Give it a date and a place,
+            and keep its sky as a poster.
+          </p>
+          <a class="button" href="star-map.html">Find a night</a>
+          <i class="figure knight-meets" aria-hidden="true"></i>
+          <span class="folio" aria-hidden="true">29</span>
+        </div>
+      </section>
+
+      <section class="spread ask-band" aria-labelledby="ask-title">
+        <div class="page verso">
+          <canvas id="owl" width="760" height="760" aria-hidden="true"></canvas>
+          <i class="figure knight-flees" aria-hidden="true"></i>
+          <span class="folio" aria-hidden="true">30</span>
+        </div>
+        <div class="page recto">
+          <p class="chapter">Chapter Three</p>
+          <h2 id="ask-title">Of reasonable questions</h2>
+          <details>
+            <summary>How does a name become stars?</summary>
+            <p>
+              Your creature has a constellation of its own. Each letter lights
+              one star along it, and the letter decides exactly where. The same
+              name always lights the same stars, so yours will be here when you
+              come back.
+            </p>
+          </details>
+          <details>
+            <summary>What if I do not like my creature?</summary>
+            <p>
+              Try your full name, your nickname, or what your grandmother calls
+              you. A different spelling is a different card.
+            </p>
+          </details>
+          <details>
+            <summary>Does the score mean anything about us?</summary>
+            <p>
+              No. It is worked out from the spelling of two names. Plenty of
+              happy couples would score 41%.
+            </p>
+          </details>
+          <details>
+            <summary>Do you keep the names?</summary>
+            <p>
+              No. Everything happens in your browser. A link you share does
+              contain the names, so only send it to people who may read them.
+              The <a href="privacy.html">privacy page</a> has the details.
+            </p>
+          </details>
+          <i class="figure snail-follows" aria-hidden="true"></i>
+          <span class="folio" aria-hidden="true">31</span>
+        </div>
+      </section>
+      <footer role="contentinfo" class="page">
+        <p class="chapter">The End</p>
+        <img
+          src="/images/den.svg"
+          width="420"
+          height="210"
+          alt="A fox asleep in its den"
+          loading="lazy"
+        />
+        <p>Goodnight. Mind the snail on your way out.</p>
+        <nav aria-label="Footer">
+          <a href="/">Cards</a><a href="/star-map.html">Star map</a
+          ><a href="/anniversary-star-map.html">Anniversaries</a
+          ><a href="/birth-star-map.html">Births</a
+          ><a href="/star-map-print-sizes.html">Print sizes</a
+          ><a href="/about.html">About</a><a href="/contact.html">Contact</a
+          ><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a>
+        </nav>
+      </footer>
     </main>
 
     <dialog id="reading" aria-labelledby="reading-title">
@@ -303,14 +412,14 @@
         <div id="cards">
           <div class="card" data-card="0">
             <div class="turn">
-              <canvas class="front" role="img"></canvas
-              ><canvas class="reverse" aria-hidden="true"></canvas>
+              <canvas class="reverse" aria-hidden="true"></canvas
+              ><canvas class="front" role="img"></canvas>
             </div>
           </div>
           <div class="card" data-card="1" hidden>
             <div class="turn">
-              <canvas class="front" role="img"></canvas
-              ><canvas class="reverse" aria-hidden="true"></canvas>
+              <canvas class="reverse" aria-hidden="true"></canvas
+              ><canvas class="front" role="img"></canvas>
             </div>
           </div>
         </div>
