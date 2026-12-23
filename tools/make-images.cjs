@@ -89,6 +89,8 @@ const examples = {
   ];
   const take = async ([file, url, width, height, crop]) => {
     const shot = await browser.newPage({ viewport: { width, height } });
+    // Without the cover, which would be in the way
+    await shot.addInitScript(() => sessionStorage.setItem("opened", "1"));
     await shot.goto(`http://localhost:8080${url}`);
     await shot.waitForTimeout(8000);
     await shot.evaluate(() => document.activeElement?.blur());
@@ -98,6 +100,7 @@ const examples = {
         content: `.studio-controls, .site-header { display: none !important }
           .studio-page { padding: 0 !important }
           .studio-page > header { position: absolute; z-index: 5; left: 70px; top: 190px; width: 520px; display: block !important }
+          .studio-page > header :is(h1, .lead) { color: #fbebc6 }
           .studio-page > header h1 { font-size: 92px; line-height: 1; margin-bottom: 24px }
           .studio-page > header .lead { font-size: 29px !important }
           .studio-preview { --tall: 780px !important; position: absolute !important; inset: 0; justify-items: end !important; padding-right: 90px; border: 0 !important; border-radius: 0 !important }

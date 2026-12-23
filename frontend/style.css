@@ -43,6 +43,8 @@
   --leaf: #8cc3a0;
   --stone: #5c8a86;
   --line: #35626d;
+  --paper: #fbebc6;
+  --ink: #071420;
   --text: #fbebc6;
   --bright: #fff6da;
   --muted: #cfd8c4;
@@ -116,8 +118,8 @@ button,
   min-height: 48px;
   border: 2px solid var(--deep);
   border-radius: 3px;
-  background: var(--text);
-  color: var(--deep);
+  background: var(--paper);
+  color: var(--ink);
   box-shadow: 4px 5px 0 var(--deep);
   font: 400 1.25rem/1.2 var(--ui);
   padding: 0.55em 1.1em;
@@ -160,8 +162,8 @@ select {
   min-height: 50px;
   border: 2px solid var(--deep);
   border-radius: 3px;
-  background: var(--text);
-  color: var(--deep);
+  background: var(--paper);
+  color: var(--ink);
   box-shadow: 3px 4px 0 var(--deep);
   padding: 0.5rem 0.9rem;
 }
@@ -191,7 +193,7 @@ input[type="checkbox"] {
   left: 12px;
   z-index: 9;
   background: var(--gold);
-  color: var(--deep);
+  color: var(--ink);
   padding: 12px 18px;
 }
 .skip-link:focus {
@@ -286,7 +288,7 @@ main {
 #constellation-form {
   display: flex;
   max-width: 500px;
-  background: var(--text);
+  background: var(--paper);
   border: 2px solid var(--deep);
   border-radius: 4px;
   box-shadow: 5px 6px 0 var(--deep);
@@ -347,8 +349,8 @@ main {
   border-radius: 3px;
   border: 2px solid var(--deep);
   box-shadow: 4px 5px 0 var(--deep);
-  background: var(--text);
-  color: var(--deep);
+  background: var(--paper);
+  color: var(--ink);
   font-weight: 400;
   text-align: center;
   opacity: 0;
@@ -360,148 +362,6 @@ main {
     transform 0.35s cubic-bezier(0.2, 0.8, 0.3, 1);
   opacity: 1;
   transform: translate(-50%, 0);
-}
-/* Under the hill: burrow.js draws the earth and the tunnel behind all of this. */
-#under {
-  position: relative;
-  background: var(--soil);
-  overflow: clip;
-}
-#burrow {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  max-width: none;
-}
-#crawler {
-  position: absolute;
-  z-index: 1;
-  top: 0;
-  left: 0;
-  max-width: none;
-  pointer-events: none;
-}
-.band {
-  padding-block: clamp(80px, 8vw, 110px);
-}
-[data-edge="soil"] {
-  mask-image: linear-gradient(#000 62%, transparent);
-  margin-bottom: -40px;
-}
-#under .wrap,
-#deck {
-  position: relative;
-}
-.deck-band {
-  position: relative;
-  overflow: clip;
-  padding-block: 0 clamp(50px, 5vw, 76px);
-}
-#deck {
-  list-style: none;
-  margin: 28px 0 0;
-  padding: 26px max(5vw, 16px, (100vw - 1240px) / 2) 34px;
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: clamp(20px, 2.4vw, 34px) clamp(14px, 1.8vw, 26px);
-}
-#deck li {
-  opacity: 0;
-  transform: translate(calc((2.5 - mod(var(--i), 6)) * 9vw), -160px)
-    rotate(24deg) scale(0.7);
-  transition:
-    transform 0.9s cubic-bezier(0.18, 1.1, 0.3, 1),
-    opacity 0.25s;
-  transition-delay: calc(var(--i) * 70ms);
-}
-#deck.dealt li {
-  opacity: 1;
-  transform: translateY(var(--drop)) rotate(var(--lean));
-}
-#deck button {
-  display: block;
-  box-shadow: none;
-  width: 100%;
-  aspect-ratio: 0.6;
-  padding: 0;
-  border: 0;
-  background: none;
-  perspective: 1100px;
-  transition: transform 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
-}
-#deck button:is(:hover, :focus-visible, [aria-expanded="true"]) {
-  transform: translateY(-14px) scale(1.07) rotate(calc(var(--lean) * -1));
-}
-#deck li:has(:hover, :focus-visible, [aria-expanded="true"]) {
-  z-index: 2;
-}
-#deck .turn {
-  display: block;
-  transition: transform 0.8s cubic-bezier(0.45, 0.05, 0.2, 1);
-}
-#deck button:hover .turn {
-  transition-duration: 0.18s;
-}
-#deck [aria-expanded="true"] .turn,
-#deck [aria-expanded="true"]:hover .turn {
-  transform: rotateY(180deg);
-  transition-duration: 0.8s;
-}
-#deck .closing .turn,
-#deck .closing:hover .turn {
-  transition-duration: 0.65s;
-}
-#deck .reverse {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  grid-template-rows: auto auto 1fr;
-  justify-items: center;
-  align-items: center;
-  padding: 9% 11% 10%;
-  color: var(--text);
-  backface-visibility: hidden;
-  border-radius: 5.5% / 3.3%;
-  overflow: hidden;
-}
-#deck .reverse::before {
-  content: "";
-  position: absolute;
-  inset: 2.2% 3.6%;
-  border: 2px solid var(--gold);
-  outline: 1px solid var(--gold);
-  outline-offset: -6px;
-  border-radius: 10px;
-}
-#deck .reverse canvas {
-  position: static;
-  width: 58%;
-  height: auto;
-  box-shadow: none;
-}
-.numeral {
-  color: var(--gold);
-  font: 400 1.2rem/1.2 var(--ui);
-}
-.myth {
-  color: var(--text);
-  font: 400 clamp(1rem, 1.36vw, 1.2rem) / 1.25 var(--ui);
-  text-wrap: balance;
-}
-#deck-count {
-  display: none;
-}
-.edge {
-  display: block;
-  position: relative;
-  line-height: 0;
-  overflow: hidden;
-}
-.edge svg {
-  display: block;
-  width: 100%;
-  height: auto;
 }
 .dial-band {
   position: relative;
@@ -615,10 +475,6 @@ summary::marker {
 details p {
   margin: 12px 0 4px;
   color: var(--muted);
-}
-#under footer {
-  position: relative;
-  background: none;
 }
 footer {
   background: var(--soil);
@@ -783,7 +639,7 @@ footer nav {
   transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
   transition: transform 0.5s;
 }
-:is(.card, #deck button):hover .turn {
+.card:hover .turn {
   transition-duration: 0.18s;
 }
 .turn canvas {
@@ -791,6 +647,7 @@ footer nav {
   inset: 0;
   width: 100%;
   height: 100%;
+  -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
   border-radius: 5.5% / 3.3%;
   box-shadow: 7px 9px 0 #07142099;
@@ -803,6 +660,7 @@ footer nav {
   position: absolute;
   inset: 0;
   border-radius: 5.5% / 3.3%;
+  -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
   background: linear-gradient(
     112deg,
@@ -817,7 +675,7 @@ footer nav {
   transition: opacity 0.3s;
   pointer-events: none;
 }
-:is(.card, #deck button):hover .turn::after {
+.card:hover .turn::after {
   opacity: 1;
 }
 .telling {
@@ -1246,14 +1104,6 @@ th {
 }
 
 @media (max-width: 1000px) {
-  #deck {
-    grid-template-columns: repeat(4, 1fr);
-  }
-  .myth {
-    font-size: clamp(1rem, 2vw, 1.25rem);
-  }
-}
-@media (max-width: 1000px) {
   .reading:not(.pair) {
     grid-template-columns: minmax(0, 520px);
     gap: 30px;
@@ -1329,48 +1179,6 @@ th {
   #constellation-form button {
     padding: 0.7em 1em;
     font-size: 1.05rem;
-  }
-  #deck {
-    display: flex;
-    gap: 0;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-    padding: 34px calc(50vw - 125px) 40px;
-  }
-  #deck li {
-    flex: 0 0 250px;
-    margin-right: -46px;
-    scroll-snap-align: center;
-  }
-  @supports (animation-timeline: view(inline)) {
-    #deck.dealt button {
-      animation: shuffle linear both;
-      animation-timeline: view(inline);
-    }
-    @keyframes shuffle {
-      0% {
-        transform: translateX(-60px) rotate(13deg) scale(0.74);
-      }
-      50% {
-        transform: none;
-      }
-      100% {
-        transform: translateX(60px) rotate(-13deg) scale(0.74);
-      }
-    }
-  }
-  .myth {
-    font-size: 1.15rem;
-  }
-  #deck-count {
-    display: block;
-    text-align: center;
-    color: var(--gold);
-    font-weight: 400;
-  }
-  [data-edge="soil"] {
-    margin-bottom: 14px;
   }
   .dial-grid {
     gap: 46px;

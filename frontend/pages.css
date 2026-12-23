@@ -484,8 +484,8 @@
   font-weight: 400;
 }
 .steps [aria-selected="true"]:is(button, :hover, :active) {
-  background: var(--text);
-  color: var(--deep);
+  background: var(--paper);
+  color: var(--ink);
 }
 .steps [aria-selected="true"] b {
   color: var(--red);

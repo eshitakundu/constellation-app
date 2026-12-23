@@ -2798,6 +2798,7 @@ void main(){
       lantern,
       snail,
       vine: root_,
+      fox,
     },
     ready: () => Boolean(started),
   };

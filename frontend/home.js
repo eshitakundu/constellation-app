@@ -1,9 +1,9 @@
-/* The hill, the deck, and the reading of a card. */
+/* The hill, and the reading of a card. */
 (() => {
   "use strict";
   const $ = (id) => document.getElementById(id);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  const { creatureFor, paint, perform, list, spark } = Creatures;
+  const { creatureFor, paint, perform, spark } = Creatures;
   const clean = (name) => name.slice(0, 60).trim();
   const ratio = () => Math.min(devicePixelRatio || 1, 2);
   const TAU = Math.PI * 2;
@@ -384,7 +384,7 @@
       layer.style.transform = `translateX(${-x * layer.dataset.depth}px)`;
   });
 
-  /* ---------- the deck ---------- */
+  /* ---------- drawing a card ---------- */
   const fonts = Promise.all(
     ["40px 'Berkshire Swash'", "20px 'IM Fell'", "20px Cormorant"].map((f) =>
       document.fonts.load(f, "aKé"),
@@ -427,140 +427,6 @@
       className,
       textContent: text,
     });
-  list.forEach((creature, i) => {
-    const item = make("li", ""),
-      button = make("button", ""),
-      turn = make("span", "turn"),
-      front = make("canvas", "front"),
-      reverse = make("span", "reverse"),
-      small = make("canvas", "");
-    button.type = "button";
-    button.setAttribute("aria-expanded", "false");
-    button.setAttribute("aria-label", `The ${creature.name}`);
-    turn.setAttribute("aria-hidden", "true");
-    item.style.setProperty("--i", i);
-    item.style.setProperty(
-      "--lean",
-      `${[-2.4, 1.1, -0.7, 2.1, -1.6, 1.8, 1.5, -2, 0.8, -1.2, 2.3, -0.9][i]}deg`,
-    );
-    item.style.setProperty(
-      "--drop",
-      `${[6, -8, 10, 0, 12, -4, -6, 8, -2, 11, -5, 5][i]}px`,
-    );
-    reverse.style.background = creature.field;
-    reverse.append(
-      make("span", "numeral", creature.numeral),
-      small,
-      make("span", "myth", creature.myth),
-    );
-    turn.append(front, reverse);
-    button.append(turn);
-    button.addEventListener("click", () => {
-      const open = button.getAttribute("aria-expanded") !== "true";
-      for (const other of $("deck").querySelectorAll("button")) {
-        const mine = open && other === button,
-          name = list[[...$("deck").children].indexOf(other.parentNode)];
-        if (!mine && other.getAttribute("aria-expanded") === "true") {
-          other.classList.add("closing");
-          setTimeout(() => other.classList.remove("closing"), 700);
-        }
-        other.setAttribute("aria-expanded", String(mine));
-        other.setAttribute(
-          "aria-label",
-          mine ? `The ${name.name}. ${name.myth}` : `The ${name.name}`,
-        );
-      }
-    });
-    lean(button);
-    item.append(button);
-    $("deck").append(item);
-  });
-  // Cards are painted just before they are seen, and dealt when they are.
-  const deckWatch = new IntersectionObserver(
-    (entries) =>
-      entries.forEach(async (e) => {
-        if (!e.isIntersecting) return;
-        deckWatch.unobserve(e.target);
-        await fonts;
-        const creature = list[[...$("deck").children].indexOf(e.target)],
-          small = e.target.querySelector(".reverse canvas"),
-          c = small.getContext("2d");
-        face(e.target.querySelector(".front"), 300, { creature });
-        small.width = small.height = 240;
-        paint(c, creature.id, 120, 120, 236, Card.inkOf(creature), 1);
-        e.target.ready = true;
-      }),
-    { rootMargin: "400px" },
-  );
-  [...$("deck").children].forEach((li) => deckWatch.observe(li));
-  const dealWatch = new IntersectionObserver(
-    ([e]) => {
-      if (!e.isIntersecting) return;
-      dealWatch.disconnect();
-      $("deck").classList.add("dealt");
-    },
-    { threshold: 0.12 },
-  );
-  dealWatch.observe($("deck"));
-  $("deck").addEventListener(
-    "scroll",
-    () => {
-      const middle = innerWidth / 2,
-        away = (li) => {
-          const b = li.getBoundingClientRect();
-          return Math.abs(b.left + b.width / 2 - middle);
-        };
-      const near = [...$("deck").children].reduce((a, b) =>
-        away(b) < away(a) ? b : a,
-      );
-      if (matchMedia("(pointer: coarse)").matches) rouse(near);
-      $("deck-count").textContent =
-        `${list[[...$("deck").children].indexOf(near)].numeral} of XII`;
-    },
-    { passive: true },
-  );
-
-  // Whoever is pointed at, picked, or in the middle on a phone wakes up.
-  let lively = null,
-    woken = 0,
-    stirring = null;
-  function stir(now) {
-    stirring = null;
-    if (!lively || reading.open) return;
-    const creature = list[[...$("deck").children].indexOf(lively)],
-      time = (now - woken) / 1000;
-    if (lively.ready && now - (lively.last || 0) > 30) {
-      lively.last = now;
-      if (
-        lively.querySelector("button").getAttribute("aria-expanded") === "true"
-      ) {
-        const c = lively.querySelector(".reverse canvas").getContext("2d");
-        c.clearRect(0, 0, 240, 240);
-        perform(c, creature.id, 120, 120, 236, Card.inkOf(creature), time);
-      } else face(lively.querySelector(".front"), 300, { creature, time });
-    }
-    stirring = requestAnimationFrame(stir);
-  }
-  function rouse(li) {
-    if (reduced.matches || li === lively) return;
-    if (lively?.ready)
-      face(lively.querySelector(".front"), 300, {
-        creature: list[[...$("deck").children].indexOf(lively)],
-      });
-    lively = li;
-    woken = performance.now();
-    if (li && stirring === null) stirring = requestAnimationFrame(stir);
-  }
-  for (const li of $("deck").children) {
-    li.addEventListener("pointerenter", () => rouse(li));
-    li.addEventListener("focusin", () => rouse(li));
-  }
-  new IntersectionObserver(([e]) => {
-    if (!e.isIntersecting) rouse(null);
-    else if (matchMedia("(pointer: coarse)").matches)
-      rouse($("deck").firstElementChild);
-  }).observe($("deck"));
-
   /* ---------- the reading ---------- */
   const reading = $("reading"),
     cards = [...document.querySelectorAll(".card")];
@@ -1627,12 +1493,6 @@
       requestAnimationFrame(perch);
     } else watching = e.isIntersecting;
   }).observe($("owl"));
-
-  /* ---------- the way down ---------- */
-  for (const [id, art] of Object.entries(Scene.edges || {})) {
-    const place = document.querySelector(`[data-edge="${id}"]`);
-    if (place) place.innerHTML = art;
-  }
 
   readLink();
   wake();
