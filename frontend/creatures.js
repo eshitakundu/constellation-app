@@ -2493,10 +2493,71 @@
 
   /* ---------- the same creatures, alive ---------- */
   // Each moving part is engraved once, then only shifted about.
+  // When a story has two of the same creature, the second wears another coat.
+  const TWIN = {
+    moth: 150,
+    owl: 165,
+    jellyfish: 250,
+    whale: 95,
+    snail: 215,
+    cat: 175,
+    koi: 190,
+    stag: 170,
+    beetle: 205,
+    octopus: 200,
+    serpent: 215,
+  };
+  function dye(id) {
+    // White does not take a turn of colour, so the other swan is a dusky one.
+    if (id === "swan")
+      return [
+        [0.66, 0, 0],
+        [0, 0.5, 0],
+        [0, 0, 0.68],
+      ];
+    const a = (TWIN[id] * Math.PI) / 180,
+      cos = Math.cos(a),
+      sin = Math.sin(a);
+    // Turns the colour and leaves the light alone.
+    return [
+      [
+        0.213 + cos * 0.787 - sin * 0.213,
+        0.715 * (1 - cos - sin),
+        0.072 * (1 - cos) + sin * 0.928,
+      ],
+      [
+        0.213 * (1 - cos) + sin * 0.143,
+        0.715 + cos * 0.285 + sin * 0.14,
+        0.072 * (1 - cos) - sin * 0.283,
+      ],
+      [
+        0.213 * (1 - cos) - sin * 0.787,
+        0.715 * (1 - cos) + sin * 0.715,
+        0.072 + cos * 0.928 + sin * 0.072,
+      ],
+    ];
+  }
+  function redye(canvas, id) {
+    const c = canvas.getContext("2d"),
+      picture = c.getImageData(0, 0, canvas.width, canvas.height),
+      d = picture.data,
+      m = dye(id);
+    for (let i = 0; i < d.length; i += 4) {
+      if (!d[i + 3]) continue;
+      const [r, g, b] = [d[i], d[i + 1], d[i + 2]];
+      for (let k = 0; k < 3; k++)
+        d[i + k] = m[k][0] * r + m[k][1] * g + m[k][2] * b;
+    }
+    c.putImageData(picture, 0, 0);
+  }
+  const redyed = (hex, id) => {
+    const rgb = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    return `rgb(${dye(id).map((m) => Math.max(0, Math.min(255, Math.round(m[0] * rgb[0] + m[1] * rgb[1] + m[2] * rgb[2]))))})`;
+  };
   const plates = new Map();
   function plate(id, i, side, px, ink) {
     const parts = partsOf(id),
-      key = `${id} ${i} ${side} ${px} ${ink.fill}`;
+      key = `${id} ${i} ${side} ${px} ${ink.fill} ${ink.twin ? 2 : 1}`;
     let p = plates.get(key);
     if (p) plates.delete(key);
     else {
@@ -2513,6 +2574,7 @@
         parts[i].to,
         side,
       );
+      if (ink.twin) redye(p, id);
     }
     plates.set(key, p);
     if (plates.size > 40) plates.delete(plates.keys().next().value);
@@ -2522,7 +2584,12 @@
     const { all = [] } = root.Creatures.cast[id],
       parts = partsOf(id),
       m = c.getTransform(),
-      px = Math.min(1400, Math.ceil(size * Math.hypot(m.a, m.b)));
+      // A few set sizes, or a creature that sways or squashes would be cut anew each time.
+      need = Math.max(8, size * Math.hypot(m.a, m.b)),
+      px = Math.min(
+        1400,
+        Math.ceil(2 ** (Math.ceil(Math.log2(need) * 8 - 0.02) / 8)),
+      );
     c.save();
     c.translate(x - size / 2, y - size / 2);
     c.scale(size / 400, size / 400);
@@ -2542,7 +2609,7 @@
         }
         if (part.warp && t > 0) {
           // Each strip leans to meet the next one, so a rippling edge stays smooth.
-          const s = Math.max(1, Math.round(px / 200)),
+          const s = Math.max(1, Math.round(px / 100)),
             u = 400 / px;
           for (let y = 0; y < px; y += s) {
             const h = Math.min(s + 1, px - y),
@@ -2554,18 +2621,19 @@
             c.restore();
           }
         } else c.drawImage(picture, 0, 0, 400, 400);
-        blink(c, id, part, t, asleep);
+        blink(c, id, part, t, asleep, ink.twin);
         c.restore();
       }
     });
     c.restore();
   }
-  function blink(c, id, part, t, asleep) {
+  function blink(c, id, part, t, asleep, twin) {
     const face = asleep && part.sleep ? part.sleep : part;
     if (!face.lid || (t <= 0 && !asleep)) return;
     const p = (t % part.every) - (part.every - 0.34);
     if (p < 0 && !asleep) return;
     const shut = Math.min(1, Math.sin((p / 0.34) * Math.PI) * 1.5);
+    const lid = twin ? face.lid.map((hex) => redyed(hex, id)) : face.lid;
     const eyes =
       face.lids ||
       part.eyes.map((i) => {
@@ -2577,17 +2645,17 @@
     for (const [x, y, rx, ry = rx] of eyes) {
       c.save();
       if (part.warp) c.translate(part.warp(y, t), 0);
-      if (asleep) {
-        sleep(c, x, y, rx + 0.8, ry + 0.8, face.lid);
+      if (asleep || shut > 0.9) {
+        sleep(c, x, y, rx + 0.8, ry + 0.8, lid);
         c.restore();
         continue;
       }
       c.beginPath();
       c.ellipse(x, y, rx, ry, 0, 0, 7);
       c.clip();
-      c.fillStyle = face.lid[0];
+      c.fillStyle = lid[0];
       c.fillRect(x - rx, y - ry, rx * 2, ry * 1.9 * shut);
-      c.fillStyle = face.lid[1];
+      c.fillStyle = lid[1];
       c.fillRect(x - rx, y - ry + ry * 1.9 * shut - 2, rx * 2, 3.4);
       c.restore();
     }

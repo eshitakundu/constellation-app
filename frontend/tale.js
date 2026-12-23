@@ -11,6 +11,7 @@
       dark: "#071420",
       glow: creature.glow,
       coat: true,
+      twin: creature.twin,
     }),
     sheet = (w, h) =>
       Object.assign(document.createElement("canvas"), { width: w, height: h });
@@ -419,7 +420,19 @@
   }
   // The name in letters large enough to read from a hill, one after another
   function signature(c, name, x, y, width, progress) {
-    const words = name.split(/\s+/),
+    // A very long name is broken, so that it can still be read from a hill.
+    const words = name
+        .split(/\s+/)
+        .flatMap((word) =>
+          [...word].length > 15
+            ? word.match(
+                new RegExp(
+                  `.{1,${Math.ceil([...word].length / Math.ceil([...word].length / 12))}}`,
+                  "gu",
+                ),
+              )
+            : word,
+        ),
       rows = [""];
     for (const word of words) {
       const next = `${rows.at(-1)} ${word}`.trim();
@@ -763,21 +776,37 @@
   ];
 
   const REMARKS = {
-    moth: ["Is anyone wearing that?", "A duke does not nibble."],
-    owl: ["Ask me something.", "I know. I always know."],
-    jellyfish: ["Have you met the Moon?", "This is me waving."],
-    whale: ["Mind the lighthouse.", "Pardon me. That was a ship."],
-    snail: ["Can’t stop.", "Did you see that corner?"],
-    cat: ["No.", "I was here first."],
-    swan: ["You may look.", "It is not a hat."],
-    koi: ["Is that the top?", "Up, I think."],
-    stag: ["Ticket, please.", "Is it this one?"],
-    beetle: ["Careful. Moon.", "Nearly there."],
-    octopus: ["Any post?", "I wrote to you about this."],
-    serpent: ["I can’t say.", "What was I saying?"],
-    fox: ["Can you read it from there?", "I like the bit at the top."],
-    moon: ["Shh.", "I saw that."],
-    asleep: ["Mmf.", "Five more minutes."],
+    moth: [
+      "Is anyone wearing that?",
+      "A duke does not nibble.",
+      "Just a taste.",
+    ],
+    owl: ["Ask me something.", "I know. I always know.", "Not that one."],
+    jellyfish: [
+      "Have you met the Moon?",
+      "This is me waving.",
+      "Mind the trailing bits.",
+    ],
+    whale: [
+      "Mind the lighthouse.",
+      "Sorry. Was that a ship?",
+      "I am not yawning.",
+    ],
+    snail: ["Can’t stop.", "Did you see that corner?", "Is anyone behind me?"],
+    cat: ["No.", "I was here first.", "You may go round."],
+    swan: ["You may look.", "It is not a hat.", "I am being gracious."],
+    koi: ["Is that the top?", "Up, I think.", "Don’t mind the splash."],
+    stag: ["Ticket, please.", "Is it this one?", "Careful. I jingle."],
+    beetle: ["Careful. Moon.", "Nearly there.", "Lift with all six knees."],
+    octopus: ["Any post?", "I wrote to you about this.", "Shake hands? Which?"],
+    serpent: ["I can’t say.", "What was I saying?", "Halt! Oh, it’s you."],
+    fox: [
+      "Can you read it? I can.",
+      "I like the bit at the top.",
+      "I was only passing.",
+    ],
+    moon: ["Shh.", "I saw that.", "Somebody has to stay up."],
+    asleep: ["Mmf.", "Five more minutes.", "Not asleep. Thinking."],
   };
   // What they say, on a scrap of paper above them
   function remark(c, show) {
@@ -840,24 +869,92 @@
     c.restore();
   }
 
+  // A tale can have pictures of its own (tale-art-*.js); the hill does for the rest.
+  // They are large, so each set is fetched when somebody opens that tale.
+  const SETS = [
+      ["moth", "owl", "jellyfish", "whale"],
+      ["snail", "cat", "swan", "koi"],
+      ["stag", "beetle", "octopus", "serpent"],
+    ],
+    fetched = new Map();
+  // Never more than a few seconds: a story that will not start is worse than a plain hill.
+  const PATIENCE = 4000;
+  function artFor({ hero }) {
+    const n = SETS.findIndex((set) => set.includes(hero.id)) + 1;
+    if (globalThis.TaleArt?.[hero.id] || !n) return null;
+    if (!fetched.has(n))
+      fetched.set(
+        n,
+        new Promise((done) => {
+          const script = document.createElement("script");
+          script.src = `tale-art-${n}.js`;
+          script.onload = done;
+          setTimeout(done, PATIENCE);
+          script.onerror = () => {
+            // Without them, the hill will do. Ask again next time.
+            fetched.delete(n);
+            script.remove();
+            done();
+          };
+          document.head.append(script);
+        }),
+      );
+    return fetched.get(n);
+  }
+  const pictureOf = (n, { hero }) =>
+    globalThis.TaleArt?.[hero.id]?.[n] ?? pictures[n];
+  // What those pictures are made with
+  const kit = {
+    SIDE,
+    INK,
+    GOLD,
+    ink,
+    sheet,
+    arch,
+    round,
+    square,
+    sky,
+    moon,
+    hill,
+    mound,
+    stand,
+    stance,
+    prop,
+    at,
+    spring,
+    rise,
+    since,
+    jump,
+    glow,
+    fireflies,
+    meteor,
+    lamps,
+    WINDOWS,
+    LANTERNS,
+    moonlit,
+    signature,
+    pictures,
+  };
   const kept = new Map(),
     keyOf = (n, cast, k) => `${n} ${cast.hero.id} ${Math.round(SIDE * k)}`;
   // k is device pixels for each unit.
   async function prepare(n, cast, k, store = kept) {
     const px = Math.round(SIDE * k),
-      key = keyOf(n, cast, k),
-      { layers, place } = pictures[n];
+      key = keyOf(n, cast, k);
     if (store.has(key)) return;
-    const image = await land();
+    const [image] = await Promise.all([land(), artFor(cast)]);
     if (store.has(key)) return;
+    const picture = pictureOf(n, cast),
+      { layers, place } = picture;
     const made = layers.map((work) => {
       const canvas = sheet(px, px),
         c = canvas.getContext("2d");
       c.scale(px / SIDE, px / SIDE);
-      work(c, cast, image, place);
+      work.call(picture, c, cast, image, place);
       return canvas;
     });
     if (store.size > 4) store.delete(store.keys().next().value);
+    made.picture = picture;
     store.set(key, made);
   }
   /* show: time moves things, pop is how long the page has been open, progress
@@ -865,7 +962,7 @@
   const PLACED = { time: 0, pop: 99, progress: 1, lean: 0, still: true };
   function draw(c, n, cast, k, show = PLACED, store = kept) {
     const layers = store.get(keyOf(n, cast, k)),
-      picture = pictures[n],
+      picture = layers?.picture,
       edge = new Path2D();
     if (!layers) return;
     picture.shape(edge);
@@ -903,20 +1000,24 @@
   }
   // What is at this place in the picture
   function spotAt(n, cast, x, y) {
-    if (n === 5) {
+    const { spots, stars: put = n === 5 && [380, 178, 316] } = pictureOf(
+      n,
+      cast,
+    );
+    if (put) {
       const { stars } = Creatures.trace(cast.name, cast.hero.id);
       let best = null,
         near = 26;
       stars.forEach((s, i) => {
         const d = Math.hypot(
-          x - 380 - (s.x - 200) * 0.79,
-          y - 178 - (s.y - 200) * 0.79,
+          x - put[0] - ((s.x - 200) * put[2]) / 400,
+          y - put[1] - ((s.y - 200) * put[2]) / 400,
         );
         if (d < near) [near, best] = [d, i];
       });
       if (best !== null) return { what: "star", i: best };
     }
-    for (const [what, [sx, sy, r]] of Object.entries(pictures[n].spots))
+    for (const [what, [sx, sy, r]] of Object.entries(spots))
       if (Math.hypot(x - sx, y - sy) < r)
         return { what, x: sx, y: sy - r * 0.8 };
     return n > 1 && n < 6 && y < 300 ? { what: "sky", x, y } : null;
@@ -944,7 +1045,10 @@
         n = (n * 31 + letter.codePointAt(0)) % 9973;
       friend = others[n % others.length];
     }
-    return { name, friend, hero, pal: creatureFor(friend), guest: !other };
+    const kind = creatureFor(friend),
+      // Two owls should still be told apart.
+      pal = kind.id === hero.id ? { ...kind, twin: true } : kind;
+    return { name, friend, hero, pal, guest: !other };
   }
   const tell = (text, { name, friend, pal }) => {
     const kind = pal.name.toLowerCase(),
@@ -960,7 +1064,7 @@
   const $ = (id) => document.getElementById(id),
     dialog = $("tale");
   if (!dialog) {
-    globalThis.Tale = { SIDE, prepare, draw, castFor, tell };
+    globalThis.Tale = { SIDE, prepare, draw, castFor, tell, kit };
     return;
   }
   const calm = matchMedia("(prefers-reduced-motion: reduce)"),
@@ -1074,7 +1178,7 @@
     back.hidden = !current;
     on.hidden = current === last;
     on.querySelector("span").textContent = current ? "Turn" : "Begin";
-    status.textContent = "";
+    status.textContent = $("tale-friend-status").textContent = "";
   }
   async function turn(to) {
     if (!sheets[to] || to === current) return;
@@ -1086,7 +1190,7 @@
     began = performance.now();
     pokes = {};
     remarkNow = null;
-    rustle();
+    rustle(to);
     label();
     dialog.scrollTop = 0;
     (to && to < last ? words[to - 1] : sheets[to].querySelector("h2")).focus({
@@ -1105,6 +1209,7 @@
   // then is called when the book is shut.
   async function open(name, other = "", then = null) {
     const wasOpen = dialog.open;
+    stay();
     if (!wasOpen) returning = document.activeElement;
     after = then;
     cast = castFor(name, other);
@@ -1144,30 +1249,49 @@
       history.replaceState(history.state, "", `#${address()}`);
     else history.pushState({ tale: 1 }, "", `#${address()}`);
     if (!wasOpen) {
-      dialog.classList.remove("shutting");
       dialog.showModal();
       document.body.classList.add("result-open");
     }
     dialog.scrollTop = 0;
+    if (wasOpen && !calm.matches) Sound.unfold(0.35);
+    // Somebody new in the story is somebody new in the lullaby.
+    if (lull.getAttribute("aria-pressed") === "true") sing();
     $("tale-title").focus({ preventScroll: true });
     await inkPage(0);
     stir();
     inkPage(1);
   }
-  let shutting = 0;
+  // While the cover is over it, the picture on the first page holds its breath.
+  dialog.addEventListener("cover", ({ detail: covered }) => {
+    if (current) return;
+    began = performance.now() + (covered ? 1e6 : 250);
+    if (!covered && dialog.open && !calm.matches) Sound.unfold(0.35);
+  });
+  let shutting = 0,
+    going = false;
+  function stay() {
+    clearTimeout(shutting);
+    shutting = 0;
+    going = false;
+    dialog.classList.remove("shutting");
+  }
   function shut() {
     if (calm.matches) return dialog.close();
     if (shutting) return;
     dialog.classList.add("shutting");
-    shutting = setTimeout(() => dialog.close(), 260);
+    shutting = setTimeout(() => dialog.close(), 400);
   }
-  const retreat = () => (history.state?.tale ? history.back() : shut());
+  function retreat() {
+    // Going back takes a moment, and must not be asked for twice.
+    if (going || shutting) return;
+    if (!history.state?.tale) return shut();
+    going = true;
+    history.back();
+  }
   dialog.addEventListener("close", () => {
-    clearTimeout(shutting);
-    shutting = 0;
-    dialog.classList.remove("shutting");
+    stay();
     flip.settle();
-    hush();
+    Sound.hush();
     kept.clear();
     if (!$("reading").open) document.body.classList.remove("result-open");
     if (location.hash.startsWith("#tale="))
@@ -1240,13 +1364,16 @@
         : what === "pal"
           ? cast.pal.id
           : what;
-    const lines = REMARKS[speaker];
+    const lines = pictureOf(current, cast).says?.[what] ?? REMARKS[speaker];
     if (lines) {
       const text = lines[turns++ % lines.length];
       remarkNow = { ...spot, text, at: time, high: what === "moon" };
       said.textContent = text;
     }
-    chime(what === "star" ? spot.i : turns);
+    Sound.poke(what === "hero" || what === "pal" ? speaker : what, {
+      i: spot.i,
+      name: cast.name,
+    });
   }
   book.addEventListener("pointermove", (event) => {
     if (event.pointerType !== "mouse" || calm.matches) return;
@@ -1261,140 +1388,57 @@
   });
 
   /* ---------- a lullaby made of two names, on a music box ---------- */
-  const STEPS = [0, 2, 4, 7, 9, 12, 14, 16],
-    // The chords go home every four bars.
-    CHORDS = [
-      [0, 4, 7],
-      [-3, 0, 4],
-      [-7, -3, 0],
-      [-5, -1, 2],
-      [0, 4, 7],
-      [-7, -3, 0],
-      [-5, -1, 2],
-      [0, 4, 7],
-    ],
-    THIRD = 0.62; // one beat of three
-  let box = null;
-  const letterStep = (name, i) => {
-    const letters = Array.from(name.toLowerCase()).filter((l) => l.trim());
-    return (
-      (letters[i % letters.length].codePointAt(0) * 7 +
-        (i % letters.length) * 3) %
-      STEPS.length
-    );
-  };
-  function pluck(semitones, when, loud, long = 2.4) {
-    for (const [times, share] of [
-      [1, 1],
-      [4.02, 0.14],
-    ]) {
-      const o = box.audio.createOscillator(),
-        g = box.audio.createGain();
-      o.frequency.value = 523.25 * 2 ** (semitones / 12) * times;
-      g.gain.setValueAtTime(0, when);
-      g.gain.linearRampToValueAtTime(loud * share, when + 0.01);
-      g.gain.exponentialRampToValueAtTime(
-        0.0008,
-        when + long / Math.sqrt(times),
-      );
-      o.connect(g).connect(box.out);
-      o.start(when);
-      o.stop(when + long + 0.1);
-    }
-  }
-  function bar(n, when) {
-    const chord = CHORDS[n % 8],
-      verse = Math.floor(n / 4),
-      name = verse % 2 ? cast.friend : cast.name,
-      close = n % 8 === 7;
-    // Low, high, high, as a hand rocks a cradle
-    pluck(chord[0] - 12, when, 0.34, 3);
-    pluck(chord[1], when + THIRD, 0.13);
-    pluck(chord[2], when + THIRD * 2, 0.13);
-    if (close) return pluck(12, when, 0.4, 3.4);
-    [[0, 2], [0, 1, 2], [0], [0, 1.5, 2]][n % 4].forEach((beat, i) => {
-      let note = STEPS[letterStep(name, (n % 4) * 2 + i)];
-      // On the first beat it agrees with the chord.
-      if (!i)
-        note = chord
-          .flatMap((c) => [c, c + 12])
-          .filter((c) => c >= 0)
-          .reduce((a, b) => (Math.abs(b - note) < Math.abs(a - note) ? b : a));
-      pluck(note + 12, when + beat * THIRD, i ? 0.26 : 0.36);
-    });
-  }
-  function hush() {
-    if (!box) return;
-    const { audio, level, timer } = box;
-    clearInterval(timer);
-    level.gain.setTargetAtTime(0, audio.currentTime, 0.18);
-    setTimeout(() => audio.close(), 1100);
-    box = null;
-    lull.setAttribute("aria-pressed", "false");
-    lull.querySelector("span").textContent = "Play the lullaby";
-  }
   const lull = $("tale-lullaby");
-  lull.addEventListener("click", async () => {
-    if (box) return hush();
-    let audio;
-    try {
-      audio = new (globalThis.AudioContext || globalThis.webkitAudioContext)();
-      const mine = (box = { audio });
-      mine.level = audio.createGain();
-      mine.level.gain.value = 0.3;
-      mine.level.connect(audio.destination);
-      mine.out = audio.createGain();
-      const echo = audio.createDelay(1),
-        wet = audio.createGain();
-      echo.delayTime.value = 0.41;
-      wet.gain.value = 0.3;
-      mine.out.connect(mine.level);
-      mine.out.connect(echo).connect(wet).connect(echo);
-      wet.connect(mine.level);
-      await audio.resume();
-      if (box !== mine) return;
-      let n = 0,
-        next = audio.currentTime + 0.1;
-      const wind = () => {
-        while (box === mine && next < audio.currentTime + 1.6) {
-          bar(n++, next);
-          next += THIRD * 3;
-        }
-      };
-      wind();
-      mine.timer = setInterval(wind, 400);
-      lull.setAttribute("aria-pressed", "true");
-      lull.querySelector("span").textContent = "Hush";
-    } catch {
-      box = null;
-      said.textContent = "This browser would not play a sound.";
-    }
-  });
-  // Only while the lullaby is on: a note for a poke, and paper for a page
-  function chime(i) {
-    if (box?.timer)
-      pluck(24 + STEPS[letterStep(cast.name, i)], box.audio.currentTime, 0.3);
+  function lulling(yes) {
+    lull.setAttribute("aria-pressed", String(yes));
+    lull.querySelector("span").textContent = yes ? "Hush" : "Lullaby";
   }
-  function rustle() {
-    if (!box?.timer) return;
-    const { audio, level } = box,
-      length = Math.round(audio.sampleRate * 0.5),
-      noise = audio.createBuffer(1, length, audio.sampleRate),
-      data = noise.getChannelData(0),
-      from = audio.createBufferSource(),
-      soft = audio.createBiquadFilter(),
-      g = audio.createGain();
-    for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
-    from.buffer = noise;
-    soft.type = "bandpass";
-    soft.Q.value = 0.8;
-    soft.frequency.setValueAtTime(900, audio.currentTime);
-    soft.frequency.linearRampToValueAtTime(3200, audio.currentTime + 0.42);
-    g.gain.setValueAtTime(0, audio.currentTime);
-    g.gain.linearRampToValueAtTime(0.16, audio.currentTime + 0.16);
-    g.gain.linearRampToValueAtTime(0, audio.currentTime + 0.46);
-    from.connect(soft).connect(g).connect(level);
-    from.start();
+  async function sing() {
+    Sound.hush();
+    lulling(true);
+    try {
+      await Sound.lullaby(cast, () => lulling(false));
+    } catch {
+      lulling(false);
+      said.textContent = "This browser would not play a sound.";
+      const words = lull.querySelector("span");
+      words.textContent = "No sound here, sorry";
+      setTimeout(() => {
+        if (words.textContent === "No sound here, sorry") lulling(false);
+      }, 4000);
+    }
+  }
+  lull.addEventListener("click", () =>
+    lull.getAttribute("aria-pressed") === "true" ? Sound.hush() : sing(),
+  );
+  // The pages can be quiet by themselves, for whoever is already asleep.
+  const loud = $("tale-sounds");
+  function pages(on, say = false) {
+    Sound.mute(!on);
+    loud.setAttribute("aria-pressed", String(on));
+    loud.title = on ? "Page sounds are on" : "Page sounds are off";
+    if (!say) return;
+    if (on) Sound.page();
+    try {
+      if (on) localStorage.removeItem("quiet");
+      else localStorage.setItem("quiet", "1");
+    } catch {
+      // Private windows forget, and that is their job.
+    }
+  }
+  let quiet = null;
+  try {
+    quiet = localStorage.getItem("quiet");
+  } catch {
+    // The same
+  }
+  pages(!quiet);
+  loud.addEventListener("click", () =>
+    pages(loud.getAttribute("aria-pressed") !== "true", true),
+  );
+  function rustle(to) {
+    Sound.page();
+    if (!calm.matches && to !== last) Sound.unfold(0.35);
   }
 
   $("tale-recast").addEventListener("submit", (event) => {
@@ -1402,7 +1446,8 @@
     const friend = $("tale-friend").value.slice(0, 60).trim();
     if (friend) open(cast.name, friend, after);
     else {
-      status.textContent = "The story needs a name first. Any name.";
+      $("tale-friend-status").textContent =
+        "The story needs a name first. Any name.";
       $("tale-friend").focus();
     }
   });
@@ -1482,7 +1527,8 @@
     c.textAlign = "left";
     return y + lines.length * size * 1.12;
   }
-  async function paper(letter) {
+  // Whoever is in it now stays in it, even if the story is told anew meanwhile.
+  async function paper(letter, cast) {
     const [inW, inH] = letter ? [11, 8.5] : [11.693, 8.268],
       W = Math.round(inW * 300),
       H = Math.round(inH * 300),
@@ -1627,7 +1673,7 @@
         w / 2,
         h * 0.4 + 80,
         w - m * 3,
-        44,
+        39,
         body,
       );
       centred(
@@ -1694,6 +1740,7 @@
       // The sizes differ by where you live.
       const { canvas, inW, inH } = await paper(
         /-(US|CA|MX|PH|CO|CL)\b/i.test(navigator.language),
+        cast,
       );
       const blob = await new Promise((done) =>
         canvas.toBlob(done, "image/jpeg", 0.93),
@@ -1758,6 +1805,7 @@
     { rootMargin: "500px" },
   ).observe(sample);
   globalThis.Tale = {
+    kit,
     SIDE,
     prepare,
     draw,
@@ -1766,6 +1814,7 @@
     open,
     shut,
     readLink,
-    paper,
+    paper: (letter) => paper(letter, cast),
+    ready: (name) => artFor(castFor(name)),
   };
 })();

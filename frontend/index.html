@@ -48,6 +48,7 @@
     <script src="scene.js" defer></script>
     <script src="book.js" defer></script>
     <script src="tales.js" defer></script>
+    <script src="sound.js" defer></script>
     <script src="tale.js" defer></script>
     <script src="home.js" defer></script>
     <link rel="canonical" href="https://constellation.eshita.dev/" />
@@ -559,11 +560,39 @@
             <path
               d="M9 18V6l10-2v12M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3zm10-2a3 3 0 1 1-3-3 3 3 0 0 1 3 3z"
             /></svg
-          ><span>Play the lullaby</span>
+          ><span>Lullaby</span>
+        </button>
+        <button
+          id="tale-sounds"
+          type="button"
+          aria-label="Page sounds"
+          aria-pressed="true"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z" />
+            <path
+              class="waves"
+              d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"
+            />
+            <path class="off" d="M16 9.5l5 5m0-5-5 5" />
+          </svg>
         </button>
         <button id="tale-shut" type="button">Shut the book</button>
       </div>
       <div id="tale-book">
+        <div id="tale-back-board" aria-hidden="true"></div>
+        <div id="tale-cover" aria-hidden="true">
+          <div class="front"><b id="tale-cover-title"></b></div>
+          <div class="lining"></div>
+        </div>
+        <article class="sheet" id="tale-half" aria-hidden="true" inert>
+          <div class="page verso">
+            <p class="ex-libris">
+              This book belongs to<em id="tale-owner"></em>
+            </p>
+          </div>
+          <div class="page recto"><b id="tale-half-title"></b></div>
+        </article>
         <div id="tale-front">
           <h2 id="tale-title" tabindex="-1"></h2>
           <p id="tale-who"></p>
@@ -595,6 +624,11 @@
                 Make the paper book
               </button>
               <button id="tale-share" type="button">Share the story</button>
+            </div>
+            <p id="tale-status" role="status"></p>
+            <div id="tale-fallback" hidden>
+              <label for="tale-url">Copy this link</label
+              ><input id="tale-url" type="text" readonly />
             </div>
             <details id="tale-fold">
               <summary>How to fold it</summary>
@@ -707,11 +741,7 @@
                 /><button type="submit">Tell it again</button>
               </div>
             </form>
-            <p id="tale-status" role="status"></p>
-            <div id="tale-fallback" hidden>
-              <label for="tale-url">Copy this link</label
-              ><input id="tale-url" type="text" readonly />
-            </div>
+            <p id="tale-friend-status" role="status"></p>
           </div>
         </article>
         <button id="tale-back" class="corner" type="button" hidden>

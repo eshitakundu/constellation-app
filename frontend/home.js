@@ -833,6 +833,8 @@
     reading.scrollTop = 0;
     (still ? $("reading-title") : reading).focus({ preventScroll: true });
     paintReadingSky();
+    // The pictures for the story come while the card is being read.
+    setTimeout(() => mine === token && Tale.ready(first), 2500);
     await Promise.race([
       Promise.all([fonts, spare(first + second)]),
       new Promise((go) => setTimeout(go, 900)),
@@ -970,11 +972,22 @@
     reading.classList.add("leaving");
     leaving = setTimeout(() => reading.close(), 250);
   }
-  const retreat = () => (history.state?.card ? history.back() : leave());
+  let going = false;
+  function retreat() {
+    if (going || leaving) return;
+    if (!history.state?.card) return leave();
+    going = true;
+    history.back();
+  }
   let visiting = false;
   addEventListener("popstate", () => {
-    if ($("tale").open) Tale.shut();
-    else if (reading.open && !recording) leave();
+    going = false;
+    // On to a story: that opens by itself.
+    if (location.hash.startsWith("#tale=")) return;
+    if ($("tale").open) return Tale.shut();
+    // Back at this very card, from a story that shut faster than the browser went back
+    if (history.state?.card || location.hash.startsWith("#text=")) return;
+    if (reading.open && !recording) leave();
   });
   $("to-page").addEventListener("click", () => {
     visiting = true;
@@ -984,9 +997,12 @@
     token++;
     clearTimeout(leaving);
     leaving = 0;
+    going = false;
     acts = null;
     reading.classList.remove("leaving");
     stopTune();
+    // A story lies on top, and has its own address.
+    if ($("tale").open) return;
     document.body.classList.remove("result-open");
     if (location.hash) history.replaceState(null, "", location.pathname);
     invitation = "";
@@ -1000,6 +1016,14 @@
     event.preventDefault();
     if (!recording) retreat();
   });
+  // The second Escape in a row cannot be refused above, so it is caught here.
+  addEventListener(
+    "keydown",
+    (event) => {
+      if (recording && event.key === "Escape") event.preventDefault();
+    },
+    true,
+  );
   $("back").addEventListener("click", retreat);
   $("constellation-form").addEventListener("submit", (event) => {
     event.preventDefault();
@@ -1024,28 +1048,8 @@
   });
 
   /* ---------- a tune for each name ---------- */
-  let audio = null,
-    playing = 0;
-  const scale = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];
-  const BEAT = 0.24;
-  function melody() {
-    return [first, second].filter(Boolean).flatMap((name, voice) =>
-      Array.from(name.toLowerCase())
-        .slice(0, 24)
-        .map((letter, i) => {
-          const step = (letter.codePointAt(0) * 7 + i * 3) % scale.length;
-          return {
-            voice,
-            i,
-            step,
-            at: i * BEAT + voice * BEAT * 0.5,
-            pitch: letter.trim()
-              ? 440 * 2 ** ((scale[step] - (voice ? 12 : 0)) / 12)
-              : null,
-          };
-        }),
-    );
-  }
+  let playing = 0;
+  const melody = () => Sound.letters(first, second);
   function nameTune() {
     $("tune-label").textContent = $("tune").classList.contains("on")
       ? "Stop"
@@ -1053,18 +1057,17 @@
         ? "Play the duet"
         : "Play the tune";
   }
-  function stopTune() {
+  // The tune is over, or has been stopped, or the tab was hidden.
+  function tuneOver() {
     playing++;
-    if (audio) {
-      // Let go of the note gently, so that it does not click.
-      const old = audio;
-      old.level?.gain.setTargetAtTime(0, old.currentTime, 0.025);
-      setTimeout(() => old.close(), 160);
-    }
-    audio = null;
     $("tune").classList.remove("on");
     nameTune();
     for (const dot of $("notes").children) dot.classList.remove("now");
+  }
+  function stopTune() {
+    const wasOn = $("tune").classList.contains("on");
+    tuneOver();
+    if (wasOn) Sound.hush();
   }
   $("tune").addEventListener("click", async () => {
     const wasOn = $("tune").classList.contains("on");
@@ -1072,68 +1075,37 @@
     if (acts && performance.now() < acts.stars + acts.length * 1.3) finish();
     if (wasOn) return [0, 1].forEach((v) => paintFront(v));
     const mine = playing;
+    $("tune").classList.add("on");
+    nameTune();
+    let tune;
     try {
-      audio = new (globalThis.AudioContext || globalThis.webkitAudioContext)();
-      await audio.resume();
+      tune = await Sound.tune(first, second, () => {
+        if (mine !== playing) return;
+        tuneOver();
+        if (reading.open && !recording) [0, 1].forEach((v) => paintFront(v));
+      });
     } catch {
+      if (mine === playing) tuneOver();
       $("status").textContent = "This browser would not play a sound.";
       return;
     }
-    $("tune").classList.add("on");
-    nameTune();
-    const out = audio.createGain(),
-      echo = audio.createDelay(1),
-      wet = audio.createGain();
-    audio.level = audio.createGain();
-    audio.level.connect(audio.destination);
-    out.gain.value = 0.22;
-    echo.delayTime.value = 0.33;
-    wet.gain.value = 0.32;
-    out.connect(audio.level);
-    out.connect(echo).connect(wet).connect(echo);
-    wet.connect(audio.level);
-    const begin = audio.currentTime + 0.08,
-      notes = melody();
-    for (const n of notes) {
-      if (n.pitch === null) continue;
-      const at = begin + n.at;
-      // A music box: a bright note with a quieter one far above it
-      for (const [times, loud] of [
-        [1, 1],
-        [4.02, 0.18],
-      ]) {
-        const o = audio.createOscillator(),
-          g = audio.createGain();
-        o.type = "sine";
-        o.frequency.value = n.pitch * times;
-        g.gain.setValueAtTime(0, at);
-        g.gain.linearRampToValueAtTime(loud, at + 0.008);
-        g.gain.exponentialRampToValueAtTime(0.001, at + 1.3 / times ** 0.5);
-        o.connect(g).connect(out);
-        o.start(at);
-        o.stop(at + 1.4);
-      }
-    }
-    const end = Math.max(...notes.map((n) => n.at)) + BEAT * 1.5;
+    if (!tune || mine !== playing) return;
     let last = "";
     const follow = () => {
-      if (mine !== playing || !audio) return;
-      const now = audio.currentTime - begin,
+      if (mine !== playing) return;
+      const now = tune.now(),
         current = [0, 1].map((v) =>
-          notes.findLastIndex((n) => n.voice === v && n.at <= now),
-        );
-      if (String(current) !== last && !recording) {
-        last = String(current);
+          tune.notes.findLast((n) => n.voice === v && n.at <= now),
+        ),
+        dots = current.map((n) => n?.dot);
+      if (String(dots) !== last && !recording) {
+        last = String(dots);
         [...$("notes").children].forEach((dot, k) =>
-          dot.classList.toggle("now", current.includes(k)),
+          dot.classList.toggle("now", dots.includes(k)),
         );
-        current.forEach((k, v) => paintFront(v, 1, notes[k]?.i ?? -1));
+        current.forEach((n, v) => paintFront(v, 1, n?.i ?? -1));
       }
-      if (now < end) return requestAnimationFrame(follow);
-      $("tune").classList.remove("on");
-      nameTune();
-      for (const dot of $("notes").children) dot.classList.remove("now");
-      [0, 1].forEach((v) => paintFront(v));
+      requestAnimationFrame(follow);
     };
     follow();
   });
@@ -1217,13 +1189,33 @@
           "video/webm",
         ].find((t) => MediaRecorder.isTypeSupported(t))
       : null;
+  // The same, with the tune, where the browser can write sound as well
+  const talkieType =
+    videoType && globalThis.AudioContext
+      ? [
+          "video/mp4;codecs=avc1.640028,mp4a.40.2",
+          "video/mp4;codecs=avc1.42E028,mp4a.40.2",
+          "video/mp4;codecs=avc1.640028,opus",
+          "video/webm;codecs=vp9,opus",
+          "video/webm;codecs=vp8,opus",
+        ].find((t) => MediaRecorder.isTypeSupported(t))
+      : null;
   $("video").hidden = !videoType;
   $("video").addEventListener("click", async () => {
     const controls = reading.querySelectorAll("button, input");
     controls.forEach((b) => (b.disabled = true));
     recording = true;
-    $("status").textContent = "Filming your card. This takes 7 seconds.";
+    // The tune starts as the stars do, and the film waits for it to end.
+    const tuneAt = 1.7,
+      long = talkieType
+        ? Math.min(14, Math.max(7, tuneAt + Sound.length(first, second) + 1.4))
+        : 7;
+    $("status").textContent =
+      `Filming your card. This takes ${Math.ceil(long)} seconds.`;
+    let studio = null;
     try {
+      // Made while the click still counts, or it would stay silent
+      if (talkieType) studio = new AudioContext();
       await fonts;
       const canvas = Object.assign(document.createElement("canvas"), {
           width: 1080,
@@ -1233,22 +1225,45 @@
       poster(c, 1080, 1920, 0);
       const stream = canvas.captureStream(30),
         chunks = [];
-      const recorder = new MediaRecorder(stream, {
-        mimeType: videoType,
-        videoBitsPerSecond: 8000000,
-      });
+      let band = null;
+      if (studio) {
+        const desk = studio.createMediaStreamDestination(),
+          fade = studio.createGain();
+        band = studio.createBufferSource();
+        band.buffer = await Sound.render(long - tuneAt, {
+          first,
+          second,
+        });
+        await studio.resume();
+        band.connect(fade).connect(desk);
+        stream.addTrack(desk.stream.getAudioTracks()[0]);
+        band.fade = fade.gain;
+      }
+      const type = studio ? talkieType : videoType,
+        recorder = new MediaRecorder(stream, {
+          mimeType: type,
+          videoBitsPerSecond: 8000000,
+        });
       recorder.ondataavailable = (event) => chunks.push(event.data);
       const finished = new Promise((done, fail) => {
         recorder.onstop = done;
         recorder.onerror = fail;
       });
       recorder.start();
+      if (band) {
+        const begin = studio.currentTime,
+          stop = begin + long;
+        band.start(begin + tuneAt);
+        band.fade.setValueAtTime(1, stop - 1);
+        band.fade.linearRampToValueAtTime(0, stop - 0.05);
+      }
       const start = performance.now();
       await new Promise((done) => {
         const step = () => {
           const t = performance.now() - start;
           poster(c, 1080, 1920, t);
-          if (t > 7000) done();
+          // Nobody is left to film for.
+          if (t > long * 1000 || !reading.open) done();
           else requestAnimationFrame(step);
         };
         step();
@@ -1256,16 +1271,19 @@
       recorder.stop();
       await finished;
       stream.getTracks().forEach((track) => track.stop());
-      const blob = new Blob(chunks, { type: videoType });
+      if (!reading.open) throw new Error("the card was put away");
+      const blob = new Blob(chunks, { type });
       if (!blob.size) throw new Error("empty recording");
-      save(blob, videoType.slice(6).split(";")[0]);
+      save(blob, type.slice(6).split(";")[0]);
       $("status").textContent = "Saved to your downloads.";
     } catch {
       $("status").textContent =
         "This browser could not film the card. Save the picture instead.";
     }
+    studio?.close();
     recording = false;
     controls.forEach((b) => (b.disabled = false));
+    if (reading.open && !$("tale").open) $("video").focus();
     [0, 1].forEach((i) => paintFront(i));
   });
   async function share(invite) {

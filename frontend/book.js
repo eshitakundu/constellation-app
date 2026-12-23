@@ -6,6 +6,10 @@
     page = document.documentElement,
     calm = matchMedia("(prefers-reduced-motion: reduce)"),
     narrow = matchMedia("(max-width: 860px)"),
+    // A story also has its picture and words on one leaf on a phone on its side.
+    small = matchMedia(
+      "(max-width: 860px), (max-width: 1000px) and (max-height: 500px)",
+    ),
     make = (tag, className, text = "") =>
       Object.assign(document.createElement(tag), {
         className,
@@ -102,57 +106,177 @@
   } else $("cover")?.remove();
 
   /* ---------- turning a leaf, in the bestiary and in the stories ---------- */
+  // Paper bends. A leaf is cut into strips, hinged one to the next, each with a
+  // front and a back. The outer edge is lifted first and is the last to land.
+  const STRIPS = 10,
+    STEPS = 24,
+    held = (n) => Math.max(0, Math.min(1, n)),
+    angle = (t, far) =>
+      180 *
+      held(
+        t * t * (3 - 2 * t) + 0.36 * Math.sin(2 * Math.PI * t) * (far - 0.3),
+      );
+  function curl(book, { front, back, side, reverse, duration }) {
+    const sheet = front.closest(".sheet"),
+      page = front.getBoundingClientRect(),
+      home = book.getBoundingClientRect(),
+      // A story book may still be arriving, and so be smaller than it says.
+      shrunk = home.width / book.offsetWidth || 1,
+      wide = page.width / shrunk,
+      high = page.height / shrunk,
+      stage = make("div", "curl"),
+      animations = [],
+      copies = [];
+    stage.setAttribute("aria-hidden", "true");
+    stage.inert = true;
+    const spine = (page.left - home.left) / shrunk + (side > 0 ? 0 : wide);
+    Object.assign(stage.style, {
+      left: `${spine}px`,
+      top: `${(page.top - home.top) / shrunk}px`,
+      height: `${high}px`,
+    });
+    const originals = new Map();
+    function face(source, from, width, kind) {
+      const box = make("div", `face ${kind}`);
+      box.style.width = `${width + 0.7}px`;
+      if (!source) return box;
+      const whole = source.classList.contains("sheet"),
+        owner = whole ? source : source.closest(".sheet"),
+        copy = source.cloneNode(true),
+        holder = whole ? copy : owner.cloneNode(false);
+      if (!whole) holder.append(copy);
+      holder.classList.remove("on", "under", "lifted", "over");
+      holder.classList.add("copy");
+      if (!whole) holder.classList.add("half");
+      Object.assign(holder.style, {
+        left: `${-from}px`,
+        width: `${wide}px`,
+        height: `${high}px`,
+      });
+      if (!originals.has(source))
+        originals.set(
+          source,
+          [...source.querySelectorAll("canvas")].map((canvas) => {
+            const at = canvas.getBoundingClientRect(),
+              left = (at.left - source.getBoundingClientRect().left) / shrunk;
+            return { canvas, left, size: at.width / shrunk };
+          }),
+        );
+      copy.querySelectorAll("canvas").forEach((canvas, i) => {
+        const { canvas: from_, left, size } = originals.get(source)[i],
+          seen = left < from + width && left + size > from,
+          k = Math.min(1, (size * 1.5) / (from_.width || 1));
+        canvas.width = seen ? Math.max(1, Math.round(from_.width * k)) : 1;
+        canvas.height = seen ? Math.max(1, Math.round(from_.height * k)) : 1;
+        if (seen && from_.width) copies.push([canvas, from_, kind]);
+      });
+      box.append(holder);
+      return box;
+    }
+    const draw = ([to, from]) => {
+      const c = to.getContext("2d");
+      c.clearRect(0, 0, to.width, to.height);
+      c.drawImage(from, 0, 0, to.width, to.height);
+    };
+    let parent = stage;
+    for (let i = 0; i < STRIPS; i++) {
+      const a = Math.round((i * wide) / STRIPS),
+        b = Math.round(((i + 1) * wide) / STRIPS),
+        strip = make("div", "strip"),
+        near = side > 0 ? "left" : "right",
+        before = i ? a - Math.round(((i - 1) * wide) / STRIPS) : 0;
+      strip.style.width = `${b - a}px`;
+      strip.style.height = `${high}px`;
+      strip.style[near] = `${before}px`;
+      strip.style.transformOrigin = `${side > 0 ? 0 : 100}% 50%`;
+      const right = face(front, side > 0 ? a : wide - b, b - a, "front"),
+        wrong = face(back, side > 0 ? wide - b : a, b - a, "back");
+      strip.append(right, wrong);
+      parent.append(strip);
+      parent = strip;
+      const options = {
+          duration,
+          fill: "both",
+          direction: reverse ? "reverse" : "normal",
+        },
+        steps = Array.from({ length: STEPS + 1 }, (_, n) => n / STEPS),
+        mine = (t) => angle(t, i / (STRIPS - 1)),
+        last = (t) => (i ? angle(t, (i - 1) / (STRIPS - 1)) : 0);
+      animations.push(
+        strip.animate(
+          steps.map((t) => ({
+            transform: `rotateY(${-side * (mine(t) - last(t))}deg)`,
+          })),
+          options,
+        ),
+        ...[right, wrong].map((element, n) =>
+          element.animate(
+            steps.map((t) => ({
+              opacity: (n ? 0.62 : 0.4) * Math.sin((mine(t) * Math.PI) / 180),
+            })),
+            { ...options, pseudoElement: "::after" },
+          ),
+        ),
+      );
+    }
+    copies.forEach(draw);
+    book.append(stage);
+    // The picture on the back may already be moving.
+    const coming = copies.filter(([, , kind]) => kind === "back");
+    let again = 0;
+    let beat = 0;
+    const follow = () => {
+      if (beat++ % 2) coming.forEach(draw);
+      again = requestAnimationFrame(follow);
+    };
+    if (coming.length && sheet) again = requestAnimationFrame(follow);
+    return {
+      animations,
+      remove() {
+        cancelAnimationFrame(again);
+        stage.remove();
+      },
+    };
+  }
   function leaves(sheets, host) {
     let turning = null;
+    sheets.forEach((sheet, i) => (sheet.dataset.leaf = i));
     function settle() {
       if (!turning) return;
-      const { animations } = turning;
+      const { animations, leaf, done, old } = turning;
       turning = null;
       host.classList.remove("turning");
       animations.forEach((a) => a.cancel());
-      sheets.forEach((s) => s.classList.remove("under", "lifted", "over"));
+      leaf?.remove();
+      [...sheets, old].forEach((s) =>
+        s.classList.remove("under", "lifted", "over"),
+      );
+      host.querySelectorAll(".away").forEach((e) => e.classList.remove("away"));
+      done?.();
     }
-    function turn(from, to) {
+    const turn = (from, to) => over(sheets[from], sheets[to], to > from);
+    function over(old, next, forward, done) {
       settle();
-      if (calm.matches) return;
-      const forward = to > from;
+      if (calm.matches) return done?.();
       host.classList.add("turning");
-      const old = sheets[from],
-        next = sheets[to],
-        half = (sheet, side) => sheet.querySelector(side),
-        options = {
-          duration: 900,
-          easing: "cubic-bezier(.45,.05,.25,1)",
-          fill: "both",
-        },
-        // Each side of the leaf is only there while it faces us.
-        swing = (element, a, b) =>
-          element.animate(
-            [
-              [a, 0],
-              [(a + b) / 2, 0.5],
-              [(a + b) / 2, 0.5],
-              [b, 1],
-            ].map(([angle, offset], k) => ({
-              transform: `perspective(2600px) rotateY(${angle}deg)`,
-              opacity: k < 2 === (a === 0) ? 1 : 0,
-              offset,
-            })),
-            options,
-          ),
-        shade = (element, frames) =>
-          element.animate(
-            frames.map((opacity) => ({ opacity })),
-            { ...options, pseudoElement: "::after" },
-          );
+      // A page that is gone back to has its words already.
+      host.classList.toggle("backwards", !forward);
       old.classList.add("under");
-      let animations;
-      if (narrow.matches) {
-        // One page at a time, hinged on its left edge
-        const leaf = forward ? old : next;
-        leaf.classList.add("over");
+      const half = (sheet, side) => sheet.querySelector(side),
+        shade = (element, opacities, duration) =>
+          element.animate(
+            opacities.map((opacity) => ({ opacity })),
+            { duration, easing: "ease-in-out", pseudoElement: "::after" },
+          );
+      let animations,
+        leaf = null;
+      const single = (host.id === "tale-book" ? small : narrow).matches,
+        moving = single ? (forward ? old : next) : null;
+      if (single && moving.offsetHeight > innerHeight * 1.25) {
+        // A page longer than the window swings on its left edge.
+        moving.classList.add("over");
         animations = [
-          leaf.animate(
+          moving.animate(
             [
               { transform: "perspective(1500px) rotateY(0)", opacity: 1 },
               { opacity: 1, offset: 0.7 },
@@ -166,34 +290,206 @@
             },
           ),
         ];
+      } else if (single) {
+        leaf = curl(moving.parentNode, {
+          front: moving,
+          side: 1,
+          reverse: !forward,
+          duration: 820,
+        });
+        moving.classList.add("away");
+        animations = leaf.animations;
       } else {
         const up = half(old, forward ? ".recto" : ".verso"),
           down = half(next, forward ? ".verso" : ".recto"),
-          way = forward ? -1 : 1;
-        up.parentNode.classList.add("lifted");
-        up.classList.add("leaf");
-        down.classList.add("leaf");
+          duration = 1100;
+        leaf = curl(old.parentNode, {
+          front: up,
+          back: down,
+          side: forward ? 1 : -1,
+          duration,
+        });
+        up.classList.add("away");
+        down.classList.add("away");
         animations = [
-          swing(up, 0, 180 * way),
-          swing(down, -180 * way, 0),
-          shade(up, [0, 0.9, 1]),
-          shade(down, [1, 0.9, 0]),
-          // The page beneath is in shadow until the leaf has gone over.
-          shade(half(next, forward ? ".recto" : ".verso"), [0.8, 0.2, 0]),
+          ...leaf.animations,
+          // The page beneath is in the shadow of the leaf, and then the other one is.
+          shade(
+            half(next, forward ? ".recto" : ".verso"),
+            [0.75, 0.3, 0, 0],
+            duration,
+          ),
+          shade(
+            half(old, forward ? ".verso" : ".recto"),
+            [0, 0, 0.3, 0.6],
+            duration,
+          ),
         ];
-        const tidy = () => {
-          up.classList.remove("leaf");
-          down.classList.remove("leaf");
-        };
-        animations[0].finished.then(tidy, tidy);
       }
-      const mine = (turning = { animations });
+      const mine = (turning = { animations, leaf, done, old });
       animations[0].finished.then(
         () => turning === mine && settle(),
         () => {},
       );
     }
-    return { settle, turn };
+    return { settle, turn, over };
+  }
+
+  /* ---------- a story book, taken down and opened ---------- */
+  const tale = $("tale");
+  if (tale) {
+    const volume = $("tale-book"),
+      board = $("tale-cover"),
+      ends = $("tale-half"),
+      flip = leaves([ends], volume);
+    delete ends.dataset.leaf;
+    let place = null,
+      seen = false,
+      running = [],
+      wait = 0;
+    // It comes from whatever was pressed, and goes back there.
+    addEventListener(
+      "click",
+      ({ target }) => {
+        const button = target.closest?.("button");
+        if (button && !tale.contains(button))
+          place = button.getBoundingClientRect();
+      },
+      true,
+    );
+    const dressed = () => volume.querySelectorAll(".sheet[data-leaf]");
+    // Each page of words has the tale's name along the top.
+    function dress() {
+      const name = new URLSearchParams(location.hash.slice(1)).get("tale");
+      $("tale-owner").textContent = (name || "").slice(0, 60).trim();
+      for (const e of [$("tale-cover-title"), $("tale-half-title")])
+        e.textContent = $("tale-title").textContent;
+      dressed().forEach((sheet) => {
+        const words = sheet.querySelector(".entry");
+        if (!words) return;
+        let head = sheet.querySelector(".running-head");
+        if (!head) {
+          head = make("span", "running-head");
+          head.setAttribute("aria-hidden", "true");
+          words.before(head);
+          const close = make("i", "close");
+          close.setAttribute("aria-hidden", "true");
+          words.after(close);
+        }
+        head.textContent = $("tale-title").textContent;
+        hang(words);
+      });
+    }
+    // An opening quotation mark hangs in the margin, so that the letters line up.
+    const hang = (words) =>
+      words.classList.toggle("quoted", /^[“‘(]/.test(words.textContent));
+    // The first picture waits behind the cover, and starts when it can be seen.
+    let hidden = false;
+    const curtain = (down) => {
+      if (hidden === down) return;
+      hidden = down;
+      tale.dispatchEvent(new CustomEvent("cover", { detail: down }));
+    };
+    function stop() {
+      curtain(false);
+      clearTimeout(wait);
+      running.forEach((a) => a.cancel());
+      running = [];
+      volume.classList.remove("opening", "arriving");
+      ends.classList.remove("under");
+      flip.settle();
+    }
+    async function begin() {
+      stop();
+      const box = place || {
+        left: innerWidth / 2,
+        top: innerHeight,
+        width: 0,
+        height: 0,
+      };
+      tale.style.setProperty(
+        "--from-x",
+        `${Math.round(box.left + box.width / 2 - innerWidth / 2)}px`,
+      );
+      tale.style.setProperty(
+        "--from-y",
+        `${Math.round(box.top + box.height / 2 - innerHeight / 2)}px`,
+      );
+      if (calm.matches) return;
+      curtain(true);
+      const single = small.matches,
+        first = !seen,
+        middle = single ? "0px" : "-25%";
+      seen = true;
+      volume.classList.add("opening", "arriving");
+      ends.classList.add("under");
+      running = [
+        volume.animate(
+          [
+            {
+              opacity: 0,
+              transform: `translate(calc(var(--from-x) + ${middle}), var(--from-y)) scale(.12) rotate(-7deg)`,
+            },
+            { opacity: 1, offset: 0.3 },
+            { transform: `translate(${middle}, 0)` },
+          ],
+          { duration: 620, easing: "cubic-bezier(.2,.8,.25,1)", fill: "both" },
+        ),
+        volume.animate(
+          [{ transform: `translate(${middle}, 0)` }, { transform: "none" }],
+          {
+            delay: 700,
+            duration: 1000,
+            easing: "cubic-bezier(.5,.05,.2,1)",
+            fill: "forwards",
+          },
+        ),
+        board.animate(
+          [
+            { transform: "perspective(2600px) rotateY(0)" },
+            {
+              transform: "perspective(2600px) rotateY(-12deg)",
+              offset: 0.2,
+              easing: "ease-in-out",
+            },
+            {
+              transform: `perspective(2600px) rotateY(${single ? -112 : -180}deg)`,
+            },
+          ],
+          { delay: 620, duration: 1100, fill: "both" },
+        ),
+      ];
+      const mine = running;
+      await mine[2].finished.catch(() => {});
+      if (running !== mine) return;
+      volume.classList.remove("opening");
+      // Long enough to read whose book it is, the first time.
+      wait = setTimeout(
+        () => {
+          running.forEach((a) => a.cancel());
+          running = [];
+          const title = volume.querySelector('.sheet[data-leaf="0"]');
+          curtain(false);
+          if (title?.classList.contains("on"))
+            flip.over(ends, title, true, stop);
+          else stop();
+        },
+        first ? 1000 : 250,
+      );
+    }
+    // Nobody has to wait for it.
+    for (const kind of ["pointerdown", "keydown"])
+      tale.addEventListener(kind, (event) => {
+        if (event.key !== "Tab") stop();
+      });
+    new MutationObserver(() => {
+      if (!tale.open) return void stop();
+      dress();
+      begin();
+    }).observe(tale, { attributes: true, attributeFilter: ["open"] });
+    new MutationObserver(() => tale.open && dress()).observe($("tale-title"), {
+      childList: true,
+    });
   }
 
   /* ---------- the bestiary ---------- */
