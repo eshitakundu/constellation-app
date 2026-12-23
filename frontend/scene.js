@@ -1288,7 +1288,7 @@
           hz: H * 0.745,
           moon,
           stage,
-          fox: [W * 0.33, H * 0.945, 0.66],
+          fox: [W * 0.33, H * 0.95, 0.56],
           tower: [W * 0.76, H * 0.89, 0.48],
           tree: [W * 0.985, H * 0.945, 0.66],
           snail: [W * 0.63, H * 0.982, 0.46],
@@ -2267,47 +2267,6 @@ void main(){
         b.flush(c);
       });
     },
-    // The roof of a cave with the night showing beneath it: earth above, clear below. 1600 by 200.
-    get cave() {
-      return svg(1600, 200, (c) => {
-        const r = rng(8),
-          f = wave(12);
-        let x = 1620,
-          d = "M-20 -4H1620V64";
-        const teeth = [];
-        while (x > -20) {
-          const w = 34 + r() * 74,
-            h = 40 + Math.abs(f(x / 400)) * 44 + r() ** 2 * 66,
-            nx = x - w,
-            y = 52 + f(nx / 260) * 14;
-          d += `C${x - w * 0.24} ${64} ${x - w * 0.36} ${h * 0.8 + 20} ${x - w * 0.5} ${h + 26}C${x - w * 0.62} ${h * 0.8 + 20} ${x - w * 0.8} ${64} ${nx.toFixed(1)} ${y.toFixed(1)}`;
-          teeth.push([x - w * 0.5, h]);
-          x = nx;
-        }
-        form(c, d + "L-20 -4Z", {
-          box: [-20, -4, 1640, 200],
-          inks: [
-            "#140f19",
-            "#2b1d25",
-            "#4a2c2e",
-            "#7a4636",
-            "#b06c45",
-            "#e0a466",
-          ],
-          gap: 5,
-          len: 30,
-          wide: 2.2,
-          base: 0.12,
-          light: [0.2, 0.75, 0.3],
-          flow: (px, py) => (py > 56 ? 1.57 : Math.sin(px / 90) * 0.3),
-          tone: (px, py) => py / 300 - 0.02,
-          gain: 0.6,
-          edge: 2.2,
-          ink: "#c98a5c",
-          round: 0.5,
-        });
-      });
-    },
     get den() {
       return svg(420, 210, den, "xMidYMax meet");
     },
@@ -2795,6 +2754,16 @@ void main(){
     });
     return api;
   }
+  // What a click landed on: the tower, the lantern tree, or nothing in particular
+  function touch(x, y) {
+    if (!view) return null;
+    const { tower, tree } = view.L,
+      inside = ([a, b, s], left, right, up) =>
+        x > a - left * s && x < a + right * s && y < b && y > b - up * s;
+    if (inside(tower, 90, 90, 300)) return "tower";
+    if (inside(tree, 190, 190, 270)) return "tree";
+    return null;
+  }
   function pulse(x, y) {
     look(x, y);
     if (!calm && view) ring = { x, y, at: performance.now() };
@@ -2810,10 +2779,24 @@ void main(){
       if (hero) wake();
     },
     setPointer: look,
+    touch,
     pulse,
     sky,
     edges,
     den,
+    kit: {
+      rng,
+      Bins,
+      ramp,
+      cut,
+      form,
+      line,
+      dot,
+      wave,
+      lantern,
+      snail,
+      vine: root_,
+    },
     ready: () => Boolean(started),
   };
   root.Scene = api;

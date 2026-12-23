@@ -60,7 +60,7 @@
   box-shadow: none;
   cursor: pointer;
   left: 46.5%;
-  top: 9.5%;
+  top: max(12%, 104px);
   width: clamp(120px, 12.4vw, 188px);
   aspect-ratio: 1;
   filter: none;
@@ -85,7 +85,7 @@
   right: max(6vw, (100vw - 1240px) / 2 + 36px);
   top: 9.5%;
   width: min(36vw, 460px);
-  height: 39%;
+  height: 36%;
 }
 
 /* The hill */
@@ -495,11 +495,11 @@
     top: 66%;
   }
   .home #stage {
-    top: 10.5%;
-    left: 7%;
+    top: 10%;
+    left: 17%;
     right: auto;
     width: 66%;
-    height: 28%;
+    height: 25%;
   }
 }
 .home #stage-name {

@@ -499,15 +499,39 @@
 .checks label {
   min-height: 44px;
 }
+/* The last night that made sense stays up, dimmed, under the reason nothing can be printed. */
+#wall.wrong #poster-preview {
+  opacity: 0.22;
+}
+#no-sky {
+  position: absolute;
+  inset: 40% 9% auto;
+  margin: 0;
+  padding: 0.7em;
+  background: var(--red);
+  border: 2px solid var(--deep);
+  color: var(--bright);
+  font: 400 1.5rem/1.2 var(--display);
+  text-align: center;
+  rotate: -3deg;
+  overflow-wrap: anywhere;
+}
+.studio-controls [aria-invalid="true"] {
+  outline: 4px solid var(--red);
+}
+#sky-status {
+  min-height: 1.5em;
+  margin: -4px 0 12px;
+}
+#sky-status.wrong {
+  color: #ffb59a;
+}
 .press {
-  position: sticky;
-  bottom: 0;
   z-index: 3;
   display: flex;
   align-items: center;
   gap: 16px;
-  width: calc((100% - clamp(28px, 5vw, 70px)) / 2.05);
-  margin: 18px 0 0 auto;
+  margin: 18px 0;
   padding: 12px 14px 16px;
   border-top: 2px solid var(--deep);
   background: #103a52;
@@ -561,6 +585,10 @@
   }
 }
 @media (max-width: 760px) {
+  .press {
+    position: sticky;
+    bottom: 0;
+  }
   #layouts {
     margin-inline: calc(max(5vw, 16px) * -1);
     padding-inline: max(5vw, 16px);
@@ -582,16 +610,28 @@
   .scene-print-sizes {
     height: 58vw;
   }
+  /* The poster stays in sight, small, while it is being changed. Tap it for a proper look. */
   .studio-preview {
-    --tall: 125vw;
-    position: relative;
-    scroll-margin-top: 10px;
+    --tall: 40svh;
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    margin-inline: calc(max(5vw, 16px) * -1);
+    border-width: 0 0 2px;
+    border-radius: 0;
+    box-shadow: none;
+    transition: height 0.35s cubic-bezier(0.3, 0, 0.1, 1);
+  }
+  .studio-preview.large {
+    --tall: min(88svh, 128vw);
   }
   #hang {
-    width: 82%;
+    width: calc((var(--tall) - 34px) * 0.815);
+    margin-top: 22px;
+    transition: width 0.35s cubic-bezier(0.3, 0, 0.1, 1);
   }
   .studio-preview .lamp {
-    width: 120px;
+    display: none;
   }
   .press {
     width: auto;

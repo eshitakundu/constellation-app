@@ -133,44 +133,6 @@
     };
   }
 
-  // Fit a constellation evenly into a box, then ease apart stars that would touch.
-  function fitStars(stars, cx, cy, w, h, gap = 0) {
-    const place = (points) => {
-      const xs = points.map((p) => p[0]),
-        ys = points.map((p) => p[1]);
-      const x0 = Math.min(...xs),
-        x1 = Math.max(...xs),
-        y0 = Math.min(...ys),
-        y1 = Math.max(...ys);
-      const scale = Math.min(w / (x1 - x0 || 1), h / (y1 - y0 || 1));
-      return points.map(([x, y]) => [
-        cx + (x - (x0 + x1) / 2) * scale,
-        cy + (y - (y0 + y1) / 2) * scale,
-      ]);
-    };
-    let points = place(stars.map((s) => [s.x, s.y]));
-    if (!gap) return points;
-    gap = Math.min(gap, 0.6 * Math.sqrt((w * h) / points.length));
-    for (let round = 0; round < 40; round++) {
-      for (let i = 0; i < points.length; i++)
-        for (let j = i + 1; j < points.length; j++) {
-          let dx = points[j][0] - points[i][0],
-            dy = points[j][1] - points[i][1],
-            d = Math.hypot(dx, dy);
-          if (d >= gap) continue;
-          // Turn each push a little, so repeated letters curve instead of forming a line.
-          const angle = (d ? Math.atan2(dy, dx) : i) + 0.12 * ((i % 3) - 1);
-          const push = (gap - d) / 2;
-          dx = Math.cos(angle) * push;
-          dy = Math.sin(angle) * push;
-          points[i] = [points[i][0] - dx, points[i][1] - dy];
-          points[j] = [points[j][0] + dx, points[j][1] + dy];
-        }
-      points = place(points);
-    }
-    return points;
-  }
-
   function wrap(c, text, width) {
     const lines = [];
     let line = "";
@@ -417,15 +379,21 @@
       const [value, size, , { family = BODY }] = caption.at(-1);
       c.font = `400 ${size}px ${face(value, family)}`;
       const wide = c.measureText(value).width > u * 0.36;
-      clear = u * (wide ? 0.074 : 0.012) + (small ? 0 : size * 0.24);
+      clear =
+        u * (wide && !bold && layout !== "nights" ? 0.074 : 0.012) +
+        (small ? 0 : size * 0.24);
     }
     const captionHeight =
       caption.reduce((sum, item) => sum + item[4], 0) + clear;
+    // Two of the designs are all sky. The other three keep the fox company.
+    const grounded = !bold && layout !== "nights";
     // The hill stands inside the frame, along its foot. A tall sheet shows it larger.
     const inset = m + u * 0.013,
       hillWidth = (w - 2 * inset) * (h > w * 1.9 ? 1.5 : 1),
       hillHeight = hillWidth * HILL,
-      skyline = h - inset - hillHeight * 0.74;
+      skyline = grounded
+        ? h - inset - hillHeight * 0.74
+        : h - inset - u * 0.055;
     const top = m + u * 0.045,
       bottom = h - skyline;
     const gap = caption.length ? u * (bold ? 0.005 : 0.03) : 0;
@@ -664,79 +632,13 @@
       };
     };
 
-    // The stars of a name, with each letter on the side away from its lines.
-    const nameStars = (name, x, y, box, { labels, face: calm } = {}) => {
-      const data = root.generateConstellation(name),
-        letters = Array.from(name),
-        few = Math.min(1, Math.sqrt(10 / data.stars.length)),
-        points = fitStars(data.stars, x, y, box, box * 0.92, box * 0.12 * few),
-        ink = "#fffaf0",
-        dark = "#071420";
-      // Nothing crosses a creature's face: stars step aside, and threads pass behind.
-      c.save();
-      if (calm) {
-        const [fx, fy, fr] = calm;
-        points.forEach((p) => {
-          const d = Math.hypot(p[0] - fx, p[1] - fy) || 1;
-          if (d >= fr) return;
-          p[0] = fx + ((p[0] - fx) / d) * fr * 1.04;
-          p[1] = fy + ((p[1] - fy) / d) * fr * 1.04;
-        });
-        c.beginPath();
-        c.rect(0, 0, w, h);
-        c.arc(fx, fy, fr * 0.94, 0, TAU);
-        c.clip("evenodd");
-      }
-      c.lineCap = "round";
-      for (const [color, width] of [
-        [dark, 0.019],
-        [ink, 0.0065],
-      ]) {
-        c.strokeStyle = color;
-        c.lineWidth = Math.max(u * 0.0014, box * width);
-        c.beginPath();
-        for (const [i, j] of data.edges) {
-          c.moveTo(...points[i]);
-          c.lineTo(...points[j]);
-        }
-        c.stroke();
-      }
-      c.restore();
-      data.stars.forEach((s, i) => {
-        const [px, py] = points[i],
-          r = box * (0.028 + s.size * 1.5) * few;
-        c.fillStyle = dark;
-        sparkAt(c, px, py, r * 1.5);
-        dot(px, py, r * 0.5);
-        c.fillStyle = ink;
-        sparkAt(c, px, py, r);
-        if (!labels || letters.length > 14 || !letters[i]?.trim()) return;
-        let dx = 0,
-          dy = 0;
-        for (const [p, q] of data.edges) {
-          const other = p === i ? q : q === i ? p : -1;
-          if (other < 0) continue;
-          const d =
-            Math.hypot(points[other][0] - px, points[other][1] - py) || 1;
-          dx -= (points[other][0] - px) / d;
-          dy -= (points[other][1] - py) / d;
-        }
-        const d = Math.hypot(dx, dy);
-        [dx, dy] = d < 0.2 ? [0.7, -0.7] : [dx / d, dy / d];
-        const size = Math.max(box * 0.075, u * 0.024),
-          far = r + size * 0.5,
-          tx = px + dx * far,
-          ty = py + dy * far + size * 0.3;
-        c.strokeStyle = dark;
-        c.lineWidth = size * 0.24;
-        c.lineJoin = "round";
-        c.font = `400 ${size}px ${face(letters[i], DISPLAY)}`;
-        c.textAlign = "center";
-        c.strokeText(letters[i], tx, ty);
-        c.fillStyle = ink;
-        c.fillText(letters[i], tx, ty);
+    // The stars of a name, on the creature they belong to
+    const nameStars = (name, x, y, side, { labels, flip } = {}) =>
+      root.Creatures.constellate(c, name, x, y, side, {
+        labels,
+        flip,
+        font: (letter) => face(letter, DISPLAY),
       });
-    };
     // Some creatures look left. Turn one round, so that a pair face each other.
     const creature = (name, x, y, size, ink, flip) => {
       const beast = root.Creatures?.creatureFor(name);
@@ -744,19 +646,10 @@
       c.save();
       c.translate(x, y);
       if (flip) c.scale(-1, 1);
-      root.Creatures.paint(c, beast.id, 0, 0, size, ink, 1);
+      // Black and gold stays in two inks. Every other colour prints them in full.
+      const coat = options.theme !== "noir";
+      root.Creatures.paint(c, beast.id, 0, 0, size, { ...ink, coat }, 1);
       c.restore();
-    };
-
-    const faceOf = (name, x, y, size, flip) => {
-      const at = root.Creatures?.creatureFor(name)?.face;
-      if (!at) return null;
-      const k = size / 400;
-      return [
-        x + (at[0] - 200) * k * (flip ? -1 : 1),
-        y + (at[1] - 200) * k,
-        at[2] * k,
-      ];
     };
 
     // The block, on its paper. A phone has no paper, so there the block fills the screen.
@@ -917,15 +810,15 @@
             people.length === 2 && !i,
           ),
         );
-        nameStars(name, x, py, r * 1.24, {
-          face: faceOf(name, x, py, r * 1.72, people.length === 2 && !i),
+        nameStars(name, x, py, r * 1.72, {
+          flip: people.length === 2 && !i,
         });
         ring(x, py, r * 1.01, u * 0.0022);
         ring(x, py, r * 1.1, u * 0.0044);
       });
     } else if (bold) {
       // One enormous moon, one creature cut out of it, and a name.
-      artHeight = Math.min(free, u * 0.98);
+      artHeight = Math.min(free, u * 1.02);
       const size = artHeight,
         y = start() + size / 2,
         R = size * 0.46,
@@ -969,9 +862,7 @@
           fill: body,
           dark: "#071420",
         });
-        nameStars(first, cx, y, size * 0.6, {
-          face: faceOf(first, cx, y, size * 0.97),
-        });
+        nameStars(first, cx, y, size * 0.97);
       }
     } else {
       // A window like the one on the cards, wide enough for two.
@@ -1065,10 +956,7 @@
         ),
       );
       people.forEach((name, i) =>
-        nameStars(name, ...places[i], side * 0.62, {
-          labels: true,
-          face: faceOf(name, ...places[i], side, pair && !i),
-        }),
+        nameStars(name, ...places[i], side, { labels: true, flip: pair && !i }),
       );
       c.restore();
       c.strokeStyle = metal;
@@ -1082,7 +970,7 @@
 
     // The hill, then the frame over its edges.
     const land = hillIn(theme.plate);
-    if (land) {
+    if (land && grounded) {
       c.save();
       framePath(inset, u * 0.034);
       c.clip();
@@ -1163,7 +1051,6 @@
     layouts,
     sizes,
     pixels,
-    fitStars,
     drawPoster,
     pdfFromJpeg,
   };

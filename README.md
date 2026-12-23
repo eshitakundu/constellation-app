@@ -24,7 +24,7 @@ The site works with a keyboard and stays still for people who prefer reduced mot
 
 ## How it works
 
-1. Each letter's code point and position set where its star goes. A minimum spanning tree joins the stars.
+1. Each creature has a hand-placed constellation along its outline. Each letter lights one star on it, in order; the letter's code point sets the exact spot (`Creatures.trace`).
 2. A hash of the name picks its creature and its omens.
 3. A hash of two sorted names picks a score from 38% to 99%, and each score has its own line. It is a game, not advice.
 
@@ -45,7 +45,9 @@ There is nothing to install or build. [DEPLOYMENT.md](DEPLOYMENT.md) covers Clou
 frontend/
   index.html, home.js   The hill, the deck, and the card reading
   scene.js, scene.css   The engraved hill and its moving sky
-  creatures.js          Twelve creatures, their myths, and who gets which
+  creatures.js          Twelve creatures, their myths, their constellations, and who gets which
+  cast.js               How each creature is coloured, and which parts of it move
+  burrow.js             The hill in cross-section, and the snail on its way through
   card.js               Draws a card, front and back
   constellation.js      Letters to stars
   compatibility.js      Scores and lines for two names

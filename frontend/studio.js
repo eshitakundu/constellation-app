@@ -139,7 +139,8 @@
     const value = Object.fromEntries(
       nightFields.map((name) => [name, inputs[name].value.trim()]),
     );
-    if (!value.date || !value.place) return null;
+    if (!value.date || !value.place)
+      return { missing: value.date ? "place" : "date" };
     const place = findPlace(value.place);
     const when = place && Sky.zonedDate(value.date, value.time, place.zone);
     if (!place || !when || Number.isNaN(when.getTime()))
@@ -197,7 +198,8 @@
     if (failed)
       return `“${failed.failed}” was not found. Try the nearest larger city, or type coordinates such as 48.86, 2.35.`;
     const good = nights.filter((n) => n?.sky);
-    if (!good.length) return "Add a date and a place to draw the sky.";
+    if (nights[0]?.missing || !good.length)
+      return `Add a ${nights[0]?.missing || "date"} to draw the sky.`;
     if (state.layout === "nights")
       return good.length < 2
         ? "Add a second date to join two nights together."
@@ -374,7 +376,30 @@
       else if (!skyData) loadData().then(drawThumbs, () => {});
       await loadFonts();
       const values = options();
+      // Never print somebody a sky they did not ask for: a bad night stops everything until it is right.
+      const wrong = usesSky()
+        ? values.nights.findIndex((n, i) => n?.failed || (!i && n?.missing))
+        : -1;
       if (usesSky()) $("sky-status").textContent = describe(values.nights);
+      nightInputs.forEach((inputs, i) =>
+        nightFields.forEach((name) =>
+          inputs[name].setAttribute(
+            "aria-invalid",
+            i === wrong && name === (values.nights[i].missing || "place"),
+          ),
+        ),
+      );
+      $("sky-status").classList.toggle("wrong", wrong >= 0);
+      $("wall").classList.toggle("wrong", wrong >= 0);
+      $("no-sky").hidden = wrong < 0;
+      $("download").disabled = wrong >= 0;
+      if (wrong >= 0) {
+        const bad = values.nights[wrong];
+        $("no-sky").textContent = bad.failed
+          ? `We could not find ${bad.failed}`
+          : `This poster needs a ${bad.missing}`;
+        return;
+      }
       show(values);
       drawThumbs();
       $("order").textContent =
@@ -496,10 +521,28 @@
     $("poster-status").textContent = "Saved to your browser downloads.";
   }
 
+  // Each design suggests its own title until somebody writes one.
+  const titles = {
+    sky: "The night we met",
+    names: "Written in the stars",
+    both: "Under this sky",
+    nights: "Three nights",
+    print: "",
+  };
+  let ownTitle = false;
+  function skipNight() {
+    tab("night").disabled = !usesSky();
+    if (!usesSky() && !$("step-night").hidden) open("words");
+  }
   form.addEventListener("submit", (event) => event.preventDefault());
   form.addEventListener("input", async (event) => {
     const { name, value, dataset } = event.target;
+    if (name === "title") ownTitle = true;
     if (name === "theme" || name === "layout") state[name] = value;
+    if (name === "layout") {
+      if (!ownTitle) $("title").value = titles[value];
+      skipNight();
+    }
     if (dataset.night === "place") {
       try {
         await loadData();
@@ -515,8 +558,19 @@
   $("download").addEventListener("click", (e) =>
     save($("print-size").value, e.currentTarget),
   );
+  // On a phone the poster is pinned small above the form, and grows when asked.
+  const enlarge = () => {
+    const on = $("wall").classList.toggle("large");
+    $("look-up").textContent = on ? "Shrink" : "Enlarge";
+    $("look-up").setAttribute("aria-pressed", on);
+  };
+  $("look-up").addEventListener("click", enlarge);
+  $("hang").addEventListener("click", () => {
+    if (getComputedStyle($("look-up")).display !== "none") enlarge();
+  });
   addEventListener("hashchange", read);
   read();
   // Someone who arrives with only names has no night to fill in.
-  if (!usesSky()) open("words");
+  ownTitle = $("title").value !== titles.sky;
+  skipNight();
 })();

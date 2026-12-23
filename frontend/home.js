@@ -68,7 +68,7 @@
     if (!name || !box.w) return;
     const cx = box.x + box.w / 2,
       cy = box.y + box.h / 2,
-      side = Math.round(Math.min(box.w, box.h) * 1.12),
+      side = Math.round(Math.min(box.w, box.h) * 1.04),
       creature = creatureFor(name),
       grown = 0.94 + 0.06 * Math.min(1, age / 500);
     c.save();
@@ -78,60 +78,11 @@
     if (reduced.matches) paint(c, creature.id, 0, 0, side, NIGHT, 1);
     else perform(c, creature.id, 0, 0, side, NIGHT, age / 1000);
     c.restore();
-    const data = generateConstellation(name),
-      small = Math.min(1, Math.sqrt(9 / data.stars.length)),
-      points = Card.clear(
-        Poster.fitStars(
-          data.stars,
-          cx,
-          cy,
-          side * 0.8,
-          side * 0.74,
-          side * 0.08 * small,
-        ),
-        creature,
-        cx,
-        cy,
-        side,
-      );
     c.save();
     c.globalAlpha = fade;
-    c.lineCap = "round";
-    const [fx, fy, fr] = creature.face || [0, 0, 0],
-      hide = new Path2D();
-    hide.rect(0, 0, w, h);
-    if (fr && data.stars.length < 30)
-      hide.arc(
-        cx + ((fx - 200) * side) / 400,
-        cy + ((fy - 200) * side) / 400,
-        (fr * side) / 400,
-        0,
-        TAU,
-      );
-    c.save();
-    c.clip(hide, "evenodd");
-    for (const [wide, color] of [
-      [5, "#071420"],
-      [1.8, "#fff6da"],
-    ]) {
-      c.lineWidth = wide;
-      c.strokeStyle = color;
-      c.beginPath();
-      for (const [i, j] of data.edges) {
-        c.moveTo(...points[i]);
-        c.lineTo(...points[j]);
-      }
-      c.stroke();
-    }
-    c.restore();
-    data.stars.forEach((star, i) => {
-      const newest =
-          i === data.stars.length - 1 ? Math.max(0, 1 - age / 500) : 0,
-        r = side * (0.03 + star.size) * small + newest * 26;
-      c.fillStyle = "#071420";
-      c.fill(new Path2D(spark(...points[i], r * 1.4)));
-      c.fillStyle = "#fffaf0";
-      c.fill(new Path2D(spark(...points[i], r)));
+    // The thread runs through the animal as soon as it is named.
+    Creatures.constellate(c, name, cx, cy, side, {
+      progress: reduced.matches ? 1 : Math.min(1, age / 900),
     });
     c.restore();
   }
@@ -157,9 +108,16 @@
         ),
       );
     const age = still ? 1e4 : time - shown.at;
-    if (before && age < 260)
-      drawName(c, before.name, time - before.at, 1 - age / 260);
-    drawName(c, shown.name, age, Math.min(1, age / 260));
+    // One leaves before the next arrives.
+    if (before && age < 240)
+      drawName(c, before.name, time - before.at, 1 - age / 240);
+    if (age >= 240 || !before)
+      drawName(
+        c,
+        shown.name,
+        before ? age - 240 : age,
+        Math.min(1, (before ? age - 240 : age) / 260),
+      );
     if (falling) {
       const p = (time - falling.at) / 1500;
       if (p > 1) falling = null;
@@ -206,14 +164,28 @@
     if (frame === null && heroVisible) frame = requestAnimationFrame(draw);
   };
 
+  let naming = 0;
   function showName(name) {
-    if (name === shown.name) return;
+    if (name === shown.name) {
+      // The very name on show has been typed.
+      if (name && input.value.trim())
+        $("stage-name").textContent = `${name}, the ${creatureFor(name).name}`;
+      return;
+    }
     before = shown;
     shown = { name, at: performance.now() };
-    $("stage-name").textContent =
-      input.value.trim() || !name
-        ? ""
-        : `This one is ${name}, the ${creatureFor(name).name}`;
+    const who = name && `${name}, the ${creatureFor(name).name}`;
+    // The caption changes with the creature, not before it.
+    clearTimeout(naming);
+    naming = setTimeout(
+      () =>
+        ($("stage-name").textContent = !name
+          ? ""
+          : input.value.trim()
+            ? who
+            : `This one is ${who}`),
+      before.name && !reduced.matches ? 240 : 0,
+    );
     wake();
   }
   const guests = ["Luna", "Theo", "Wren", "Amara", "Josephine", "Kit"];
@@ -222,6 +194,7 @@
   setInterval(() => {
     if (
       !input.value.trim() &&
+      !invitation &&
       !reduced.matches &&
       !document.hidden &&
       !reading.open
@@ -235,8 +208,12 @@
 
   /* ---------- small surprises ---------- */
   let hush = 0;
-  function whisper(text) {
+  // Said beside whoever is speaking, and kept on the page.
+  function whisper(text, x = w / 2, y = h * 0.9) {
     $("whisper").textContent = text;
+    const wide = $("whisper").offsetWidth / 2 + 14;
+    $("whisper").style.left = `${Math.max(wide, Math.min(w - wide, x))}px`;
+    $("whisper").style.top = `${Math.max(70, Math.min(h - 80, y - 66))}px`;
     $("whisper").classList.add("on");
     clearTimeout(hush);
     hush = setTimeout(() => $("whisper").classList.remove("on"), 5200);
@@ -257,29 +234,62 @@
       6000 + Math.random() * 7000,
     );
   })();
+  const near = (element) => {
+    const a = element.getBoundingClientRect(),
+      b = hero.getBoundingClientRect();
+    return [a.left + a.width / 2 - b.left, a.top - b.top];
+  };
   const planting = [
     "You planted a star. It will need watering.",
     "Another one. The astronomers are going to be furious.",
     "That one looks good there.",
     "The fox saw you do that.",
     "Careful, they multiply.",
+    "It says thank you. It has never had a hill before.",
+    "Somewhere, a map is now wrong.",
+    "You are getting better at this.",
+    "That is where Tuesday used to be.",
+    "The snail will wish on it, eventually.",
   ];
+  const towers = [
+    "The astronomer is asleep. The telescope is doing its best.",
+    "Nobody answers. Somebody turns a page.",
+    "The door says pull. The snail has been pushing.",
+  ];
+  let knocks = 0;
   sky.addEventListener("pointerdown", (event) => {
     const b = sky.getBoundingClientRect(),
       x = event.clientX - b.left,
       y = event.clientY - b.top;
-    if (y > h * 0.72) return;
+    const place = Scene.touch?.(x, y);
+    if (place === "tree") {
+      const out = hero.classList.toggle("lights-out");
+      bursts.push({ x, y, at: performance.now() });
+      wake();
+      return whisper(
+        out
+          ? "You blew out the lanterns. The stars look pleased."
+          : "The lanterns are back on. The moths thank you.",
+        x,
+        y,
+      );
+    }
+    if (place === "tower") {
+      Scene.pulse?.(x, h * 0.2);
+      return whisper(towers[knocks++ % towers.length], x, y);
+    }
+    if (y > h * 0.62) return;
     bursts.push({ x, y, at: performance.now() });
     if (
       falling?.px &&
       Math.hypot(falling.px - 40 - x, falling.py - 20 - y) < 100
     ) {
       falling = null;
-      whisper("You caught it. Make a wish, quickly, and tell no one.");
+      whisper("You caught it. Make a wish, quickly, and tell no one.", x, y);
     } else {
       if (planted.length === 40) planted.shift();
       planted.push({ x: x / w, y: y / h });
-      whisper(planting[(planted.length - 1) % planting.length]);
+      whisper(planting[(planted.length - 1) % planting.length], x, y);
     }
     wake();
   });
@@ -313,6 +323,8 @@
     setTimeout(() => $("moon").classList.remove("awake"), 1600);
     whisper(
       `The Moon is about ${Math.round(lit * 100)}% lit tonight. ${moods[mood++ % moods.length]}`,
+      near($("moon"))[0],
+      near($("moon"))[1] + $("moon").offsetHeight + 74,
     );
   });
   const purrs = [
@@ -323,12 +335,15 @@
   let purr = 0;
   document
     .querySelector(".fox")
-    .addEventListener("click", () => whisper(purrs[purr++ % purrs.length]));
+    .addEventListener("click", (event) =>
+      whisper(purrs[purr++ % purrs.length], ...near(event.target)),
+    );
   document
     .querySelector(".snail")
-    .addEventListener("click", () =>
+    .addEventListener("click", (event) =>
       whisper(
         "Please do not rush the snail. It has been crossing this hill since 602.",
+        ...near(event.target),
       ),
     );
   hero.addEventListener("pointermove", (event) => {
@@ -575,7 +590,12 @@
     $("pair-label").textContent = second
       ? "Try someone else"
       : "Who else is under this sky?";
-    $("tune-label").textContent = second ? "Play the duet" : "Play the tune";
+    nameTune();
+    $("notes").style.setProperty(
+      "--count",
+      Math.min(24, Math.max(first.length, second.length)),
+    );
+    $("notes").classList.toggle("duet", Boolean(second));
     $("notes").replaceChildren(
       ...melody().map((n) => {
         const dot = make(
@@ -583,6 +603,8 @@
           n.pitch === null ? "rest" : n.voice ? "second" : "",
         );
         dot.style.setProperty("--up", n.step ?? 0);
+        dot.style.gridColumn = n.i + 1;
+        dot.style.gridRow = n.voice + 1;
         return dot;
       }),
     );
@@ -592,6 +614,7 @@
 
   /* Gold dust, the thread between two cards, and the score counting up */
   let dust = [],
+    flock = [],
     acts = null,
     loop = null;
   const smooth = (t) => {
@@ -602,7 +625,7 @@
     // Where a star is on the page, allowing for the lean of a paired card
     const name = i ? second : first,
       width = cards[i].offsetWidth,
-      at = Card.points(name, width).points,
+      at = Card.points(name, width),
       [x, y] = at.reduce((a, b) =>
         (last ? b[0] > a[0] : b[0] < a[0]) ? b : a,
       ),
@@ -661,7 +684,7 @@
       });
     }
     if (second && acts) {
-      const p = smooth((now - acts.stars - 1500) / 900);
+      const p = smooth((now - acts.stars - 500) / 900);
       if (p > 0) {
         const [ax, ay] = starOnPage(0, true),
           [bx, by] = starOnPage(1, false),
@@ -684,6 +707,42 @@
         }
       }
     }
+    // The letters of a name leave the box they were typed in, turn into stars, and fly into the card.
+    flock = flock.filter((f) => now < f.at + 1000);
+    for (const f of flock) {
+      const t = (now - f.at) / 1000;
+      if (t < 0) continue;
+      const box = cards[f.card].getBoundingClientRect(),
+        home = $("sparks").getBoundingClientRect(),
+        go = smooth((t - 0.28) / 0.72),
+        x0 = f.x - home.left,
+        y0 = f.y - home.top - 34 * smooth(t / 0.3),
+        x1 = box.left + box.width * f.to[0] - home.left,
+        y1 = box.top + box.height * f.to[1] - home.top,
+        x = x0 + (x1 - x0) * go,
+        y = y0 + (y1 - y0) * go - Math.sin(go * Math.PI) * 130,
+        star = smooth((t - 0.22) / 0.2);
+      c.globalAlpha = Math.min(1, t * 8) * (1 - star);
+      c.fillStyle = "#ffe9bd";
+      c.font = `400 ${34 + star * 14}px ${Card.display}`;
+      c.textAlign = "center";
+      c.fillText(f.letter, x, y);
+      c.globalAlpha = star * (1 - smooth((t - 0.9) / 0.1));
+      c.fillStyle = "#fff";
+      c.fill(new Path2D(spark(x, y - 10, 9 + star * 9)));
+      if (star > 0.5 && Math.random() < 0.6)
+        dust.push({
+          x,
+          y,
+          vx: (Math.random() - 0.5) * 30,
+          vy: 0,
+          life: 0.7,
+          age: 0,
+          size: 1.5 + Math.random() * 3,
+          warm: true,
+        });
+    }
+    c.globalAlpha = 1;
     // A few motes always drift up past the cards.
     if (Math.random() < dt * 5)
       dust.push({
@@ -728,14 +787,11 @@
         if (p >= 1.25) acts.done[i] = true;
       }
     }
-    if (match && !acts.counted) {
-      const p = smooth((now - acts.stars - 1500) / 1300);
-      $("match-score").textContent = `${Math.round(match.score * p)}%`;
-      if (p === 1) {
-        acts.counted = true;
-        burst(0, 14);
-        burst(1, 14);
-      }
+    // The thread is tied, then the number lands.
+    if (match && !acts.counted && now > acts.stars + 1500) {
+      acts.counted = true;
+      burst(0, 22);
+      burst(1, 22);
     }
   }
   let moving = [];
@@ -753,7 +809,7 @@
         done: [true, true],
       });
     }
-    if (match) $("match-score").textContent = `${match.score}%`;
+    flock = [];
     [0, 1].forEach((i) => paintFront(i));
   }
 
@@ -763,7 +819,10 @@
     if (!one) return;
     // Someone joining a card that is already up: only their card is dealt.
     const joining = reading.open && one === first && Boolean(two),
-      from = cards[0].getBoundingClientRect();
+      from = cards[0].getBoundingClientRect(),
+      typed = (
+        reading.open ? $("partner-input") : input
+      ).getBoundingClientRect();
     [first, second] = [one, two];
     match = second ? getCompatibility(first, second) : null;
     const mine = ++token;
@@ -772,6 +831,7 @@
     moving = [];
     acts = null;
     dust = [];
+    flock = [];
     cards[1].hidden = !second;
     document
       .querySelector(".reading")
@@ -830,7 +890,9 @@
         ),
       );
     }
-    const start = performance.now(),
+    // Time for the letters to arrive before anything turns
+    const hold = 760,
+      start = performance.now() + hold,
       longest = Math.max(first.length, second.length);
     acts = {
       turning,
@@ -842,6 +904,46 @@
       done: [],
       counted: false,
     };
+    reading.style.setProperty(
+      "--from",
+      `${(acts.stars - performance.now()) / 1000 + (match ? 1.45 : 0)}s`,
+    );
+    for (const i of turning) {
+      const letters = Array.from([first, second][i])
+        .filter((l) => l.trim())
+        .slice(0, 24);
+      letters.forEach((letter, k) =>
+        flock.push({
+          letter,
+          card: i,
+          x: typed.left + 34 + k * Math.min(20, typed.width / letters.length),
+          y: typed.top + typed.height * 0.7,
+          to: [0.3 + Math.random() * 0.4, 0.3 + Math.random() * 0.4],
+          at:
+            performance.now() +
+            120 +
+            k * Math.min(55, 500 / letters.length) +
+            i * 180,
+        }),
+      );
+    }
+    // The card holds the middle of the stage until there is something to read beside it.
+    if (!joining) {
+      const box = $("cards").getBoundingClientRect(),
+        shift = innerWidth / 2 - box.left - box.width / 2;
+      if (shift > 60)
+        moving.push(
+          $("cards").animate(
+            [{ transform: `translateX(${shift}px)` }, { transform: "none" }],
+            {
+              duration: 900,
+              delay: acts.stars - performance.now() - 250,
+              easing: "cubic-bezier(.5,0,.1,1)",
+              fill: "backwards",
+            },
+          ),
+        );
+    }
     for (const i of turning) {
       const delay = i * (joining ? 0 : 220);
       if (joining) for (const k of ["edge", "ink", "stars"]) acts[k] -= 220;
@@ -876,7 +978,7 @@
             },
             { transform: "rotateY(0) scale(1)", offset: 1 },
           ],
-          { duration: 2180, delay, fill: "backwards" },
+          { duration: 2180, delay: delay + hold, fill: "backwards" },
         ),
       );
     }
@@ -953,11 +1055,19 @@
         }),
     );
   }
+  function nameTune() {
+    $("tune-label").textContent = $("tune").classList.contains("on")
+      ? "Stop"
+      : second
+        ? "Play the duet"
+        : "Play the tune";
+  }
   function stopTune() {
     playing++;
     audio?.close();
     audio = null;
     $("tune").classList.remove("on");
+    nameTune();
     for (const dot of $("notes").children) dot.classList.remove("now");
   }
   $("tune").addEventListener("click", async () => {
@@ -974,6 +1084,7 @@
       return;
     }
     $("tune").classList.add("on");
+    nameTune();
     const out = audio.createGain(),
       echo = audio.createDelay(1),
       wet = audio.createGain();
@@ -1022,6 +1133,7 @@
       }
       if (now < end) return requestAnimationFrame(follow);
       $("tune").classList.remove("on");
+      nameTune();
       for (const dot of $("notes").children) dot.classList.remove("now");
       [0, 1].forEach((v) => paintFront(v));
     };
@@ -1192,7 +1304,8 @@
     } catch {
       $("share-fallback").hidden = false;
       $("share-url").value = url.href;
-      $("share-url").focus();
+      $("share-fallback").scrollIntoView({ block: "nearest" });
+      $("share-url").focus({ preventScroll: true });
       $("share-url").select();
       $("status").textContent =
         "Copy the selected link. It contains the names on the cards.";
@@ -1203,9 +1316,14 @@
 
   const intro = $("intro-copy").textContent;
   function greet() {
-    $("intro-copy").textContent = invitation
-      ? `${invitation} has drawn a card and would like to see yours next to it.`
+    const host = invitation && creatureFor(invitation);
+    $("intro-copy").textContent = host
+      ? `${invitation} is the ${host.name}, and is waiting up there for you. Add your name to see what you two are.`
       : intro;
+    $("draw-card").textContent = host ? "Meet them" : "Draw my card";
+    if (host) {
+      showName(invitation);
+    }
   }
   function readLink() {
     const params = new URLSearchParams(location.hash.slice(1));
@@ -1268,6 +1386,8 @@
           queued = false;
           const when = new Date(opened + slider.value * 3600000),
             now = Sky.skyAt(when, city[1], city[2], data);
+          $("crank").style.rotate =
+            `${(slider.value * 15) / (city[1] < 0 ? 1 : -1) - 42}deg`;
           Poster.drawDisc(dial.getContext("2d"), dial.width, now, "midnight");
           const clock = when.toLocaleString([], {
             weekday: "long",
