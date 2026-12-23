@@ -4,7 +4,9 @@
   const $ = (id) => document.getElementById(id);
   const { themes, layouts, sizes, pixels, drawPoster, pdfFromJpeg } = Poster;
   const form = $("poster-form"),
-    preview = $("poster-preview");
+    preview = $("poster-preview"),
+    ghost = $("poster-ghost");
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
   // Link parameter names match the shared result links on the home page.
   const fields = {
     first: "text",
@@ -29,18 +31,19 @@
     label.append(input, ...(extra ? [extra] : []), name);
     return label;
   }
-  for (const [id, item] of Object.entries(layouts)) {
-    const label = radio("layout", id, item.name);
-    const note = document.createElement("small");
-    note.textContent = item.note;
-    label.append(note);
-    $("layouts").append(label);
+  // Every choice is shown as a small copy of your own poster.
+  const thumbs = [];
+  function rack(group, items, into) {
+    for (const [id, item] of Object.entries(items)) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 208;
+      canvas.height = 260;
+      thumbs.push({ group, id, canvas });
+      $(into).append(radio(group, id, item.name, canvas));
+    }
   }
-  for (const [id, item] of Object.entries(themes)) {
-    const chip = document.createElement("span");
-    chip.style.background = `radial-gradient(circle, ${item.disc} 0 44%, ${item.bg} 46%)`;
-    $("themes").append(radio("theme", id, item.name, chip));
-  }
+  rack("layout", layouts, "layouts");
+  rack("theme", themes, "themes");
   for (const [id, size] of Object.entries(sizes)) {
     const { w, h, dpi } = pixels(size);
     $("print-size").add(
@@ -155,32 +158,33 @@
       when: longDate(value.date),
       where,
       place,
+      at: when.getTime(),
       time: value.time || "21:00",
     };
   }
 
-  const usesSky = () => state.layout !== "names";
-  function options() {
+  const usesSky = (layout = state.layout) =>
+    layout !== "names" && layout !== "print";
+  function options(layout = state.layout) {
     const values = Object.fromEntries(
       Object.keys(fields).map((id) => [id, $(id).value]),
     );
     const nights =
-      usesSky() && skyData
-        ? nightInputs
-            .slice(0, state.layout === "nights" ? 3 : 1)
-            .map(resolveNight)
+      usesSky(layout) && skyData
+        ? nightInputs.slice(0, layout === "nights" ? 3 : 1).map(resolveNight)
         : [];
     const good = nights.filter((n) => n?.sky);
     let auto = "";
-    if (good.length && state.layout !== "nights") {
+    if (good.length && layout !== "nights") {
       const [n] = good;
       auto = `${n.where} · ${n.when} · ${n.time}`;
     }
-    $("line").placeholder = auto || "14 February 2027";
+    if (layout === state.layout)
+      $("line").placeholder = auto || "14 February 2027";
     return {
       ...values,
       line: values.line.trim() || auto,
-      layout: state.layout,
+      layout,
       theme: state.theme,
       lines: $("show-lines").checked,
       planets: $("show-planets").checked,
@@ -216,12 +220,135 @@
         .join("") + "aA&°·";
     try {
       await Promise.all(
-        [500, 600].map((w) => document.fonts.load(`${w} 40px Cormorant`, text)),
+        [
+          '400 40px "Berkshire Swash"',
+          '400 40px "IM Fell"',
+          "600 40px Cormorant",
+        ].map((font) => document.fonts.load(font, text)),
       );
     } catch {
       // Georgia is the fallback.
     }
+    await Poster.load();
   }
+
+  // Redraw the small copies after typing stops, one at a time so nothing stutters.
+  let waiting = 0,
+    round = 0;
+  function drawThumbs() {
+    clearTimeout(waiting);
+    waiting = setTimeout(() => {
+      const mine = ++round,
+        list = thumbs.filter(
+          (t) => t.group === "layout" || !$("step-look").hidden,
+        );
+      const next = () => {
+        const thumb = list.shift();
+        if (!thumb || mine !== round) return;
+        const { group, id, canvas } = thumb,
+          values = options(group === "layout" ? id : undefined);
+        drawPoster(canvas.getContext("2d"), canvas.width, canvas.height, {
+          ...values,
+          ...(group === "theme" ? { theme: id } : {}),
+          small: true,
+        });
+        requestAnimationFrame(next);
+      };
+      next();
+    }, 220);
+  }
+
+  /* The poster changes in one of two ways. A new design or colour fades in while
+     the frame swings on its nail. A new night turns the sky until it gets there. */
+  let shown = null,
+    turning = 0;
+  const paint = (values) =>
+    drawPoster(preview.getContext("2d"), preview.width, preview.height, values);
+  function show(values) {
+    const mine = ++turning,
+      look = `${values.layout}|${values.theme}`,
+      [night] = values.nights,
+      before = shown;
+    shown = { look, at: night?.at, place: night?.place };
+    if (!before || still.matches) return paint(values);
+    if (before.look !== look) {
+      ghost.width = preview.width;
+      ghost.height = preview.height;
+      ghost.getContext("2d").drawImage(preview, 0, 0);
+      ghost.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: 480,
+        easing: "ease-in-out",
+        fill: "forwards",
+      });
+      $("hang").animate(
+        [0, 1.5, -1, 0.5, 0].map((a) => ({ transform: `rotate(${a}deg)` })),
+        { duration: 1300, easing: "ease-in-out" },
+      );
+      return paint(values);
+    }
+    const moved =
+      night?.sky &&
+      before.at &&
+      values.nights.length === 1 &&
+      (before.at !== night.at || before.place !== night.place);
+    if (!moved) return paint(values);
+    // Three hours of sky, slowing down as it arrives
+    const back = night.at > before.at ? -3 : 3,
+      started = performance.now();
+    const step = (now) => {
+      if (mine !== turning) return;
+      const t = Math.min(1, (now - started) / 1000);
+      if (t >= 1) return paint(values);
+      const began = performance.now(),
+        when = new Date(night.at + back * (1 - t) ** 3 * 3600000);
+      paint({
+        ...values,
+        nights: [
+          {
+            ...night,
+            sky: Sky.skyAt(when, night.place.lat, night.place.lng, skyData),
+          },
+        ],
+      });
+      // Too slow to look like turning, so go straight to the answer.
+      if (performance.now() - began > 60) return paint(values);
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  // Three steps. Arrow keys move between them, as in any set of tabs.
+  const steps = ["night", "words", "look"],
+    tab = (name) => $(`tab-${name}`);
+  function open(name, focus) {
+    for (const step of steps) {
+      const on = step === name;
+      tab(step).setAttribute("aria-selected", on);
+      tab(step).tabIndex = on ? 0 : -1;
+      $(`step-${step}`).hidden = !on;
+    }
+    if (focus) tab(name).focus();
+    if (name === "look") drawThumbs();
+  }
+  steps.forEach((name, i) => {
+    tab(name).addEventListener("click", () => open(name));
+    tab(name).addEventListener("keydown", (event) => {
+      const to = {
+        ArrowRight: (i + 1) % 3,
+        ArrowLeft: (i + 2) % 3,
+        Home: 0,
+        End: 2,
+      }[event.key];
+      if (to === undefined) return;
+      event.preventDefault();
+      open(steps[to], true);
+    });
+  });
+  document
+    .querySelectorAll("[data-next]")
+    .forEach((button) =>
+      button.addEventListener("click", () => open(button.dataset.next, true)),
+    );
 
   function update() {
     if (queued) return;
@@ -243,12 +370,15 @@
           return;
         }
       }
+      // The small copies want a sky too, but nothing waits for it.
+      else if (!skyData) loadData().then(drawThumbs, () => {});
       await loadFonts();
       const values = options();
       if (usesSky()) $("sky-status").textContent = describe(values.nights);
-      drawPoster(preview.getContext("2d"), preview.width, preview.height, {
-        ...values,
-      });
+      show(values);
+      drawThumbs();
+      $("order").textContent =
+        `${layouts[state.layout].name}, ${sizes[$("print-size").value].name}`;
       const names = [values.first, values.second]
         .map((s) => s.trim())
         .filter(Boolean)
@@ -317,15 +447,13 @@
     const values = options();
     if (usesSky() && !values.nights.some((n) => n?.sky)) {
       $("poster-status").textContent = "Add a date and a place first.";
-      nightInputs[0].date.focus();
+      open("night");
+      nightInputs[0][nightInputs[0].date.value ? "place" : "date"].focus();
       return;
     }
-    if (
-      state.layout === "names" &&
-      !values.first.trim() &&
-      !values.second.trim()
-    ) {
+    if (!usesSky() && !values.first.trim() && !values.second.trim()) {
       $("poster-status").textContent = "Enter a name first.";
+      open("words");
       $("first").focus();
       return;
     }
@@ -389,4 +517,6 @@
   );
   addEventListener("hashchange", read);
   read();
+  // Someone who arrives with only names has no night to fill in.
+  if (!usesSky()) open("words");
 })();

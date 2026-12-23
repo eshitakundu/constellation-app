@@ -14,10 +14,10 @@ Every name has its own constellation, one of twelve creatures, a small myth, and
 
 ## What is here
 
-- **The hill:** a night scene with tonight's real Moon phase. Click the sky, the Moon, the fox, or the snail.
+- **The hill:** a night scene with tonight's real Moon phase. Click the sky, the Moon, the fox, or the snail. Turn the star dial to wind the night on.
 - **The cards:** the same name always gives the same card. Save it as a picture or a 7 second video, share it, or invite someone to add theirs.
 - **The tune:** each letter of a name is a note on a music box. Two names play a duet.
-- **The star map:** the real sky for any date and place from 1900 to 2100, as a poster in six colours and four designs. PNG and true-size PDF, up to 24 × 36 in. Tested against Astropy to within 0.1°.
+- **The star map:** the real sky for any date and place from 1900 to 2100, as a poster in six colours and five designs. PNG and true-size PDF, up to 24 × 36 in. Tested against Astropy to within 0.1°.
 - **Private:** names, dates, and places stay in the browser. Shared links carry them after the `#`, which browsers do not send to the server.
 
 The site works with a keyboard and stays still for people who prefer reduced motion.
@@ -28,7 +28,7 @@ The site works with a keyboard and stays still for people who prefer reduced mot
 2. A hash of the name picks its creature and its omens.
 3. A hash of two sorted names picks a score from 38% to 99%, and each score has its own line. It is a game, not advice.
 
-All the art is code: SVG for the hill, path data on a canvas for the creatures and cards.
+All the art is code, drawn to look like a hand-coloured wood engraving: thousands of tapered cuts on a canvas, over a sky carved by a WebGL shader. The posters and the smaller pages use pictures painted by the same code.
 
 ## Run it
 
@@ -44,13 +44,14 @@ There is nothing to install or build. [DEPLOYMENT.md](DEPLOYMENT.md) covers Clou
 ```text
 frontend/
   index.html, home.js   The hill, the deck, and the card reading
+  scene.js, scene.css   The engraved hill and its moving sky
   creatures.js          Twelve creatures, their myths, and who gets which
   card.js               Draws a card, front and back
   constellation.js      Letters to stars
   compatibility.js      Scores and lines for two names
   star-map.html         The star map maker (studio.js, poster.js, sky.js)
   data/, vendor/        Stars, cities, and Astronomy Engine (see licenses.txt)
-  style.css             Every page's styles
+  style.css, pages.css  Styles for every page, then for the smaller ones
 tests/                  Names, cards, sky accuracy, posters, and links
 tools/                  Rebuild the data and the pictures
 backend/                The original Python version, not deployed

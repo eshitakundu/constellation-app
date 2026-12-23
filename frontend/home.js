@@ -13,17 +13,8 @@
     stage = $("stage"),
     input = $("star-input"),
     hero = document.querySelector(".hero");
-  const stars = Array.from({ length: 420 }, () => ({
-    x: Math.random(),
-    y: Math.random() ** 1.35 * 0.85,
-    r: 0.35 + Math.random() ** 9 * 2.1,
-    phase: Math.random() * TAU,
-    speed: 900 + Math.random() * 2600,
-    warm: Math.random() < 0.18,
-  }));
-  let words = null,
-    backdrop = null,
-    w = 0,
+  let w = 0,
+    stale = true,
     h = 0,
     box = { x: 0, y: 0, w: 0, h: 0 },
     falling = null,
@@ -49,163 +40,126 @@
     c.setTransform(k, 0, 0, k, 0, 0);
     return [c, cw, ch];
   }
-  // The slow parts are painted once: colour, brushed clouds, and dust.
-  function paintBackdrop(cw, ch, horizon = true) {
-    const canvas = Object.assign(document.createElement("canvas"), {
+  // The engraved sky is slow to carve, so each size is kept.
+  const carved = new Map();
+  function carve(cw, ch) {
+    const key = `${cw} ${ch}`;
+    if (!carved.has(key)) {
+      const canvas = Object.assign(document.createElement("canvas"), {
         width: cw,
         height: ch,
-      }),
-      c = canvas.getContext("2d");
-    const g = c.createLinearGradient(0, 0, 0, ch);
-    for (const [at, color] of horizon
-      ? [
-          [0, "#060b1f"],
-          [0.3, "#0d2050"],
-          [0.55, "#25508a"],
-          [0.7, "#7f7fa8"],
-          [0.8, "#e29a86"],
-          [0.9, "#ffcf9a"],
-        ]
-      : [
-          [0, "#060b1f"],
-          [0.6, "#0e2356"],
-          [1, "#1f4580"],
-        ])
-      g.addColorStop(at, color);
-    c.fillStyle = g;
-    c.fillRect(0, 0, cw, ch);
-    let seed = 4;
-    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    c.globalCompositeOperation = "screen";
-    for (let i = 0; i < 46; i++) {
-      const t = random(),
-        x = cw * (t * 1.2 - 0.1),
-        y = ch * (0.52 - t * 0.42 + (random() - 0.5) * 0.24),
-        r = Math.max(cw, ch) * (0.05 + random() * 0.13);
-      const cloud = c.createRadialGradient(x, y, 0, x, y, r);
-      cloud.addColorStop(
-        0,
-        ["#2a6fae30", "#3f8fb428", "#e07a6a1c", "#5a62c02c"][i % 4],
-      );
-      cloud.addColorStop(1, "#00000000");
-      c.fillStyle = cloud;
-      c.fillRect(x - r, y - r, 2 * r, 2 * r);
+      });
+      Scene.sky(canvas.getContext("2d"), cw, ch);
+      if (carved.size > 2) carved.delete(carved.keys().next().value);
+      carved.set(key, canvas);
     }
-    c.globalCompositeOperation = "source-over";
-    c.fillStyle = "#fff";
-    for (let i = 0; i < 2200; i++) {
-      const t = random(),
-        x = cw * (t * 1.1 - 0.05),
-        y =
-          ch * (0.52 - t * 0.42 + (random() + random() + random() - 1.5) * 0.2);
-      c.globalAlpha = random() * 0.4;
-      c.fillRect(x, y, 1, 1);
-    }
-    return canvas;
-  }
-  function twinkle(c, cw, ch, time, limit = 1, quiet = null) {
-    for (const s of stars) {
-      const light =
-          0.35 + 0.65 * (0.5 + 0.5 * Math.sin(s.phase + time / s.speed)),
-        x = s.x * cw,
-        y = s.y * ch * limit;
-      c.globalAlpha = light * Math.min(1, (0.9 - s.y) * 3);
-      if (
-        quiet &&
-        x > quiet.left - 12 &&
-        x < quiet.right + 12 &&
-        y > quiet.top - 12 &&
-        y < quiet.bottom + 12
-      )
-        c.globalAlpha *= s.r > 1 ? 0 : 0.35;
-      c.fillStyle = s.warm ? "#ffdca8" : "#f3f6ff";
-      if (s.r > 1.7) c.fill(new Path2D(spark(x, y, s.r * (2.2 + light * 1.6))));
-      else {
-        c.beginPath();
-        c.arc(x, y, s.r, 0, TAU);
-        c.fill();
-      }
-    }
-    c.globalAlpha = 1;
+    return carved.get(key);
   }
 
   // The name being typed, as stars over its creature
+  const ghosts = new Map();
+  function ghost(id, side) {
+    const key = `${id} ${side}`;
+    if (!ghosts.has(key)) {
+      const k = ratio(),
+        canvas = Object.assign(document.createElement("canvas"), {
+          width: side * k,
+          height: side * k,
+        }),
+        c = canvas.getContext("2d");
+      c.scale(k, k);
+      paint(
+        c,
+        id,
+        side / 2,
+        side / 2,
+        side,
+        { fill: "#134a5c", line: "#f3dfae", gold: "#ffd58a", dark: "#071c2c" },
+        1,
+      );
+      if (ghosts.size > 3) ghosts.delete(ghosts.keys().next().value);
+      ghosts.set(key, canvas);
+    }
+    return ghosts.get(key);
+  }
   function drawName(c, name, age, fade) {
     if (!name || !box.w) return;
     const cx = box.x + box.w / 2,
       cy = box.y + box.h / 2,
-      side = Math.min(box.w, box.h),
-      creature = creatureFor(name);
-    paint(
-      c,
-      creature.id,
-      cx,
-      cy,
-      side * 0.98,
-      {
-        line: "#ffdf9f",
-        gold: "#ffd27a",
-        fill: "#0d205000",
-        dark: "#0d205000",
-      },
-      0.3 * fade * Math.min(1, age / 700),
-    );
+      side = Math.round(Math.min(box.w, box.h) * 1.12),
+      creature = creatureFor(name),
+      grown = 0.94 + 0.06 * Math.min(1, age / 500);
+    c.save();
+    c.globalAlpha = 0.94 * fade;
+    c.translate(cx, cy);
+    c.scale(grown, grown);
+    c.drawImage(ghost(creature.id, side), -side / 2, -side / 2, side, side);
+    c.restore();
     const data = generateConstellation(name),
+      small = Math.min(1, Math.sqrt(9 / data.stars.length)),
       points = Poster.fitStars(
         data.stars,
         cx,
         cy,
-        side * 0.82,
-        side * 0.78,
-        side * 0.075,
+        side * 0.8,
+        side * 0.74,
+        side * 0.08 * small,
       );
-    c.strokeStyle = "#fff";
-    c.lineWidth = 1.6;
-    c.globalAlpha = 0.85 * fade;
-    c.beginPath();
-    for (const [i, j] of data.edges) {
-      c.moveTo(...points[i]);
-      c.lineTo(...points[j]);
-    }
-    c.stroke();
+    c.save();
     c.globalAlpha = fade;
+    c.lineCap = "round";
+    const [fx, fy, fr] = creature.face || [0, 0, 0],
+      hide = new Path2D();
+    hide.rect(0, 0, w, h);
+    if (fr && data.stars.length < 30)
+      hide.arc(
+        cx + ((fx - 200) * side) / 400,
+        cy + ((fy - 200) * side) / 400,
+        (fr * side) / 400,
+        0,
+        TAU,
+      );
+    c.save();
+    c.clip(hide, "evenodd");
+    for (const [wide, color] of [
+      [5, "#071420"],
+      [1.8, "#fff6da"],
+    ]) {
+      c.lineWidth = wide;
+      c.strokeStyle = color;
+      c.beginPath();
+      for (const [i, j] of data.edges) {
+        c.moveTo(...points[i]);
+        c.lineTo(...points[j]);
+      }
+      c.stroke();
+    }
+    c.restore();
     data.stars.forEach((star, i) => {
       const newest =
-        i === data.stars.length - 1 ? Math.max(0, 1 - age / 500) : 0;
-      c.fillStyle = "#fff";
-      c.shadowColor = "#bfe0ff";
-      c.shadowBlur = 16;
-      c.fill(
-        new Path2D(
-          spark(...points[i], side * (0.022 + star.size) + newest * 26),
-        ),
-      );
+          i === data.stars.length - 1 ? Math.max(0, 1 - age / 500) : 0,
+        r = side * (0.03 + star.size) * small + newest * 26;
+      c.fillStyle = "#071420";
+      c.fill(new Path2D(spark(...points[i], r * 1.4)));
+      c.fillStyle = "#fffaf0";
+      c.fill(new Path2D(spark(...points[i], r)));
     });
-    c.shadowBlur = 0;
-    c.globalAlpha = 1;
+    c.restore();
   }
 
   function draw(time) {
     frame = null;
     const [c, cw, ch] = size(sky);
-    if (!backdrop || cw !== w || ch !== h) {
+    if (stale || cw !== w || ch !== h) {
       [w, h] = [cw, ch];
-      backdrop = paintBackdrop(cw, ch);
+      stale = false;
       const a = stage.getBoundingClientRect(),
         b = sky.getBoundingClientRect();
-      const q = document.querySelector(".hero-copy").getBoundingClientRect();
-      words = {
-        left: q.left - b.left,
-        right: q.right - b.left,
-        top: q.top - b.top,
-        bottom: q.bottom - b.top,
-      };
       box = { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height };
     }
     const still = reduced.matches,
       t = still ? 0 : time;
-    c.drawImage(backdrop, 0, 0);
-    twinkle(c, cw, ch, t, 1, words);
+    c.clearRect(0, 0, cw, ch);
     c.fillStyle = "#ffe9bd";
     for (const p of planted)
       c.fill(
@@ -242,7 +196,7 @@
     for (const b of bursts) {
       const p = (time - b.at) / 900;
       c.globalAlpha = 1 - p;
-      c.fillStyle = "#ffe0a0";
+      c.fillStyle = "#ffd98a";
       for (let i = 0; i < 10; i++)
         c.fill(
           new Path2D(
@@ -396,59 +350,133 @@
 
   /* ---------- the deck ---------- */
   const fonts = Promise.all(
-    ["400 40px 'Elsie Swash'", "600 20px Cormorant", "500 20px Cormorant"].map(
-      (f) => document.fonts.load(f, "aKé"),
+    ["40px 'Berkshire Swash'", "20px 'IM Fell'", "20px Cormorant"].map((f) =>
+      document.fonts.load(f, "aKé"),
     ),
   ).catch(() => {});
   function face(canvas, width, options) {
     const k = ratio();
-    canvas.width = Math.round(width * k);
-    canvas.height = Math.round((width / Card.RATIO) * k);
+    if (
+      canvas.width !== Math.round(width * k) ||
+      canvas.height !== Math.round((width / Card.RATIO) * k)
+    ) {
+      canvas.width = Math.round(width * k);
+      canvas.height = Math.round((width / Card.RATIO) * k);
+    }
     const c = canvas.getContext("2d");
-    c.scale(k, k);
+    c.setTransform(k, 0, 0, k, 0, 0);
+    c.clearRect(0, 0, width, width / Card.RATIO);
     if (options) Card.draw(c, width, options);
     else Card.back(c, width);
   }
-  for (const creature of list) {
-    const item = document.createElement("li"),
-      button = document.createElement("button"),
-      canvas = document.createElement("canvas"),
-      text = document.createElement("span");
+  // A card leans towards the pointer, and its foil catches the light.
+  function lean(target) {
+    target.addEventListener("pointermove", (event) => {
+      if (reduced.matches || event.pointerType === "touch") return;
+      const b = target.getBoundingClientRect(),
+        x = (event.clientX - b.left) / b.width - 0.5,
+        y = (event.clientY - b.top) / b.height - 0.5;
+      target.style.setProperty("--rx", `${-y * 14}deg`);
+      target.style.setProperty("--ry", `${x * 18}deg`);
+      target.style.setProperty("--shine", `${50 + x * 90}%`);
+    });
+    target.addEventListener("pointerleave", () =>
+      ["--rx", "--ry", "--shine"].forEach((v) =>
+        target.style.removeProperty(v),
+      ),
+    );
+  }
+  const make = (tag, className, text = "") =>
+    Object.assign(document.createElement(tag), {
+      className,
+      textContent: text,
+    });
+  list.forEach((creature, i) => {
+    const item = make("li", ""),
+      button = make("button", ""),
+      turn = make("span", "turn"),
+      front = make("canvas", "front"),
+      reverse = make("span", "reverse"),
+      small = make("canvas", "");
     button.type = "button";
     button.setAttribute("aria-expanded", "false");
     button.setAttribute("aria-label", `The ${creature.name}`);
-    canvas.setAttribute("aria-hidden", "true");
-    text.className = "myth";
-    text.style.background = creature.field;
-    text.textContent = creature.myth;
-    text.setAttribute("aria-hidden", "true");
-    button.append(canvas, text);
+    turn.setAttribute("aria-hidden", "true");
+    item.style.setProperty("--i", i);
+    item.style.setProperty(
+      "--lean",
+      `${[-2.4, 1.1, -0.7, 2.1, -1.6, 1.8, 1.5, -2, 0.8, -1.2, 2.3, -0.9][i]}deg`,
+    );
+    item.style.setProperty(
+      "--drop",
+      `${[6, -8, 10, 0, 12, -4, -6, 8, -2, 11, -5, 5][i]}px`,
+    );
+    reverse.style.background = creature.field;
+    reverse.append(
+      make("span", "numeral", creature.numeral),
+      small,
+      make("span", "myth", creature.myth),
+    );
+    turn.append(front, reverse);
+    button.append(turn);
     button.addEventListener("click", () => {
       const open = button.getAttribute("aria-expanded") !== "true";
-      button.setAttribute("aria-expanded", String(open));
-      button.setAttribute(
-        "aria-label",
-        open
-          ? `The ${creature.name}. ${creature.myth}`
-          : `The ${creature.name}`,
-      );
+      for (const other of $("deck").querySelectorAll("button")) {
+        const mine = open && other === button,
+          name = list[[...$("deck").children].indexOf(other.parentNode)];
+        other.setAttribute("aria-expanded", String(mine));
+        other.setAttribute(
+          "aria-label",
+          mine ? `The ${name.name}. ${name.myth}` : `The ${name.name}`,
+        );
+      }
     });
+    lean(button);
     item.append(button);
     $("deck").append(item);
-  }
-  // Draw each card only when it is about to be seen.
+  });
+  // Cards are painted just before they are seen, and dealt when they are.
   const deckWatch = new IntersectionObserver(
     (entries) =>
       entries.forEach(async (e) => {
         if (!e.isIntersecting) return;
         deckWatch.unobserve(e.target);
         await fonts;
-        const i = [...$("deck").children].indexOf(e.target);
-        face(e.target.querySelector("canvas"), 300, { creature: list[i] });
+        const creature = list[[...$("deck").children].indexOf(e.target)],
+          small = e.target.querySelector(".reverse canvas"),
+          c = small.getContext("2d");
+        face(e.target.querySelector(".front"), 300, { creature });
+        small.width = small.height = 240;
+        paint(c, creature.id, 120, 120, 236, Card.inkOf(creature), 1);
       }),
-    { rootMargin: "300px" },
+    { rootMargin: "400px" },
   );
   [...$("deck").children].forEach((li) => deckWatch.observe(li));
+  const dealWatch = new IntersectionObserver(
+    ([e]) => {
+      if (!e.isIntersecting) return;
+      dealWatch.disconnect();
+      $("deck").classList.add("dealt");
+    },
+    { threshold: 0.12 },
+  );
+  dealWatch.observe($("deck"));
+  $("deck").addEventListener(
+    "scroll",
+    () => {
+      const middle = innerWidth / 2,
+        away = (li) => {
+          const b = li.getBoundingClientRect();
+          return Math.abs(b.left + b.width / 2 - middle);
+        };
+      const near = [...$("deck").children].reduce((a, b) =>
+        away(b) < away(a) ? b : a,
+      );
+      $("deck-count").textContent =
+        `${list[[...$("deck").children].indexOf(near)].numeral} of XII`;
+    },
+    { passive: true },
+  );
 
   /* ---------- the reading ---------- */
   const reading = $("reading"),
@@ -461,27 +489,26 @@
     recording = false;
 
   const CARD = 420;
-  function paintFront(i, progress = 1, note = -1) {
+  function paintFront(i, progress = 1, note = -1, ink = 1) {
     const name = i ? second : first;
     if (name)
-      face(cards[i].querySelector(".front"), CARD, { name, progress, note });
+      face(cards[i].querySelector(".front"), CARD, {
+        name,
+        progress,
+        note,
+        ink,
+      });
   }
   function paintReadingSky() {
-    const [c, cw, ch] = size($("reading-sky"));
-    c.drawImage(paintBackdrop(cw, ch, false), 0, 0);
-    twinkle(
-      c,
-      cw,
-      ch,
-      0,
-      1.15,
-      document.querySelector(".telling").getBoundingClientRect(),
-    );
+    const canvas = $("reading-sky");
+    canvas.width = innerWidth;
+    canvas.height = innerHeight;
+    canvas.getContext("2d").drawImage(carve(innerWidth, innerHeight), 0, 0);
   }
   function tell() {
     const a = creatureFor(first),
       b = second ? creatureFor(second) : null;
-    $("match-score").hidden = !match;
+    $("match-score").hidden = $("fine-print").hidden = !match;
     $("omens").hidden = Boolean(match);
     if (match) {
       $("match-score").textContent = `${match.score}%`;
@@ -489,8 +516,7 @@
         a.id === b.id
           ? `Two of the ${a.name}`
           : `The ${a.name} and the ${b.name}`;
-      $("myth").textContent =
-        `${match.quote} (Scored by spelling, so argue with the alphabet.)`;
+      $("myth").textContent = match.quote;
     } else {
       $("reading-title").textContent = `${first}, the ${a.name}`;
       $("myth").textContent = a.myth;
@@ -499,29 +525,210 @@
           ["Rises", a.rises],
           ["Lucky for", a.luck],
           ["Afraid of", a.fears],
-        ].flatMap(([term, text]) => {
-          const dt = document.createElement("dt"),
-            dd = document.createElement("dd");
-          dt.textContent = term;
-          dd.textContent = text;
-          return [dt, dd];
-        }),
+        ].flatMap(([term, text]) => [
+          make("dt", "", term),
+          make("dd", "", text),
+        ]),
       );
     }
+    $("reading-title").classList.toggle(
+      "long",
+      $("reading-title").textContent.length > 30,
+    );
     $("pair-label").textContent = second
       ? "Try someone else"
       : "Who else is under this sky?";
-    $("tune").textContent = second ? "Play the duet" : "Play the tune";
+    $("tune-label").textContent = second ? "Play the duet" : "Play the tune";
+    $("notes").replaceChildren(
+      ...melody().map((n) => {
+        const dot = make(
+          "i",
+          n.pitch === null ? "rest" : n.voice ? "second" : "",
+        );
+        dot.style.setProperty("--up", n.step ?? 0);
+        return dot;
+      }),
+    );
+    reading.style.setProperty("--glow", a.glow);
+    reading.style.setProperty("--glow-2", (b || a).glow);
   }
+
+  /* Gold dust, the thread between two cards, and the score counting up */
+  let dust = [],
+    acts = null,
+    loop = null;
+  const smooth = (t) => {
+    t = Math.min(1, Math.max(0, t));
+    return t * t * (3 - 2 * t);
+  };
+  function starOnPage(i, last) {
+    // Where a star is on the page, allowing for the lean of a paired card
+    const name = i ? second : first,
+      width = cards[i].offsetWidth,
+      at = Card.points(name, width).points,
+      [x, y] = at.reduce((a, b) =>
+        (last ? b[0] > a[0] : b[0] < a[0]) ? b : a,
+      ),
+      box = cards[i].getBoundingClientRect(),
+      home = $("sparks").getBoundingClientRect(),
+      angle = second ? ((i ? 4 : -4) * Math.PI) / 180 : 0,
+      dx = x - width / 2,
+      dy = y - width / Card.RATIO / 2;
+    return [
+      box.left +
+        box.width / 2 -
+        home.left +
+        dx * Math.cos(angle) -
+        dy * Math.sin(angle),
+      box.top +
+        box.height / 2 -
+        home.top +
+        dx * Math.sin(angle) +
+        dy * Math.cos(angle),
+    ];
+  }
+  function burst(i, amount) {
+    const box = cards[i].getBoundingClientRect(),
+      home = $("sparks").getBoundingClientRect();
+    for (let k = 0; k < amount; k++) {
+      const a = Math.random() * TAU,
+        v = 60 + Math.random() * 420;
+      dust.push({
+        x: box.left + box.width / 2 - home.left + Math.cos(a) * 20,
+        y: box.top + box.height * (0.15 + Math.random() * 0.7) - home.top,
+        vx: Math.cos(a) * v,
+        vy: Math.sin(a) * v - 60,
+        life: 0.9 + Math.random() * 1.3,
+        age: 0,
+        size: 2 + Math.random() * 7,
+        warm: Math.random() < 0.7,
+      });
+    }
+  }
+  let before2 = 0;
+  function tick(now) {
+    loop = null;
+    if (!reading.open) return;
+    const dt = Math.min(0.05, (now - before2) / 1000 || 0),
+      [c, cw, ch] = size($("sparks"));
+    before2 = now;
+    c.clearRect(0, 0, cw, ch);
+    if (acts && !recording) play(now);
+    if (second && acts) {
+      const p = smooth((now - acts.stars - 1500) / 900);
+      if (p > 0) {
+        const [ax, ay] = starOnPage(0, true),
+          [bx, by] = starOnPage(1, false),
+          mx = (ax + bx) / 2,
+          my = Math.max(ay, by) + 46,
+          on = (t) => [
+            (1 - t) ** 2 * ax + 2 * (1 - t) * t * mx + t * t * bx,
+            (1 - t) ** 2 * ay + 2 * (1 - t) * t * my + t * t * by,
+          ];
+        c.fillStyle = "#ffd98a";
+        for (let t = 0; t <= p; t += 0.045) {
+          c.beginPath();
+          c.arc(...on(t), 2.1, 0, TAU);
+          c.fill();
+        }
+        if (p === 1) {
+          const t = (now / 2600) % 2;
+          c.fillStyle = "#fff";
+          c.fill(new Path2D(spark(...on(t > 1 ? 2 - t : t), 10)));
+        }
+      }
+    }
+    // A few motes always drift up past the cards.
+    if (Math.random() < dt * 5)
+      dust.push({
+        x: Math.random() * cw,
+        y: ch * (0.4 + Math.random() * 0.6),
+        vx: 0,
+        vy: -16 - Math.random() * 20,
+        life: 5,
+        age: 0,
+        size: 1.5 + Math.random() * 2.5,
+        warm: true,
+        mote: true,
+      });
+    dust = dust.filter((d) => (d.age += dt) < d.life);
+    for (const d of dust) {
+      if (!d.mote) {
+        d.vx *= 1 - 2.2 * dt;
+        d.vy = d.vy * (1 - 2.2 * dt) + 70 * dt;
+      } else d.vx = Math.sin(d.age * 1.6 + d.size * 9) * 10;
+      d.x += d.vx * dt;
+      d.y += d.vy * dt;
+      c.globalAlpha =
+        Math.sin((1 - d.age / d.life) * (d.mote ? Math.PI : Math.PI / 2)) *
+        (d.mote ? 0.55 : 1);
+      c.fillStyle = d.warm ? "#ffc14e" : "#fff7e2";
+      c.fill(new Path2D(spark(d.x, d.y, d.size)));
+    }
+    c.globalAlpha = 1;
+    loop = requestAnimationFrame(tick);
+  }
+  // The acts of a reveal, by the clock. Each part is painted once when done.
+  function play(now) {
+    for (const i of acts.turning) {
+      if (!acts.flashed[i] && now > acts.edge + i * 220) {
+        acts.flashed[i] = true;
+        burst(i, 46);
+      }
+      const ink = smooth((now - acts.ink - i * 220) / 800),
+        p = Math.max(0, (now - acts.stars - i * 220) / acts.length);
+      if (!acts.done[i] && ink > 0) {
+        paintFront(i, Math.min(1.25, p), -1, ink);
+        if (p >= 1.25) acts.done[i] = true;
+      }
+    }
+    if (match && !acts.counted) {
+      const p = smooth((now - acts.stars - 1500) / 1300);
+      $("match-score").textContent = `${Math.round(match.score * p)}%`;
+      if (p === 1) {
+        acts.counted = true;
+        burst(0, 14);
+        burst(1, 14);
+      }
+    }
+  }
+  let moving = [];
+  function finish() {
+    moving.forEach((a) => a.finish());
+    moving = [];
+    reading.classList.add("skip");
+    if (acts) {
+      const past = performance.now() - 9000;
+      Object.assign(acts, {
+        edge: Infinity,
+        ink: past,
+        stars: past,
+        counted: true,
+      });
+    }
+    if (match) $("match-score").textContent = `${match.score}%`;
+    [0, 1].forEach((i) => paintFront(i));
+  }
+
   async function show(one, two = "") {
     one = clean(one);
     two = clean(two);
     if (!one) return;
+    // Someone joining a card that is already up: only their card is dealt.
+    const joining = reading.open && one === first && Boolean(two),
+      from = cards[0].getBoundingClientRect();
     [first, second] = [one, two];
     match = second ? getCompatibility(first, second) : null;
     const mine = ++token;
+    stopTune();
+    moving.forEach((a) => a.cancel());
+    moving = [];
+    acts = null;
+    dust = [];
     cards[1].hidden = !second;
-    $("cards").classList.toggle("pair", Boolean(second));
+    document
+      .querySelector(".reading")
+      .classList.toggle("pair", Boolean(second));
     const poster = new URLSearchParams({ text: first });
     if (second) poster.set("with", second);
     $("make-poster").href = `star-map.html#${poster}`;
@@ -538,54 +745,108 @@
             "aria-label",
             `Card ${creature.numeral}, the ${creature.name}, with the ${generateConstellation(name).stars.length} stars of ${name}`,
           );
-      cards[i].classList.remove("face-up");
     });
     document.body.classList.add("result-open");
+    reading.classList.remove("told", "skip", "leaving");
     if (!reading.open) reading.showModal();
     reading.scrollTop = 0;
-    $("back").focus({ preventScroll: true });
+    $("reading-title").focus({ preventScroll: true });
     paintReadingSky();
     await fonts;
     if (mine !== token) return;
+    const still = reduced.matches,
+      turning = second ? (joining ? [1] : [0, 1]) : [0];
     cards.forEach((card, i) => {
       face(card.querySelector(".reverse"), CARD);
-      paintFront(i, reduced.matches ? 1 : 0);
+      paintFront(
+        i,
+        still || !turning.includes(i) ? 1 : 0,
+        -1,
+        still || !turning.includes(i) ? 1 : 0,
+      );
     });
-    reading.classList.remove("told");
     void reading.offsetWidth;
-    setTimeout(
-      () =>
-        mine === token &&
-        cards.forEach((card) => card.classList.add("face-up")),
-      reduced.matches ? 0 : 450,
-    );
+    if (still) return;
     reading.classList.add("told");
-    if (reduced.matches) return;
-    const start = performance.now() + 1100;
-    const step = (now) => {
-      if (mine !== token || !reading.open || recording) return;
-      const p = Math.max(0, (now - start) / 1900);
-      if (p > 0) cards.forEach((_, i) => paintFront(i, p));
-      if (p < 1) requestAnimationFrame(step);
+    if (joining) {
+      const to = cards[0].getBoundingClientRect();
+      moving.push(
+        cards[0].animate(
+          [
+            {
+              transform: `translate(${from.left + from.width / 2 - to.left - to.width / 2}px, ${from.top + from.height / 2 - to.top - to.height / 2}px) scale(${from.width / to.width})`,
+            },
+            { transform: "none" },
+          ],
+          { duration: 800, easing: "cubic-bezier(.3,0,.1,1)" },
+        ),
+      );
+    }
+    const start = performance.now(),
+      longest = Math.max(first.length, second.length);
+    acts = {
+      turning,
+      edge: start + 1420,
+      ink: start + 1750,
+      stars: start + 2350,
+      length: Math.min(2800, 900 + longest * 170),
+      flashed: [],
+      done: [],
+      counted: false,
     };
-    requestAnimationFrame(step);
+    for (const i of turning) {
+      const delay = i * (joining ? 0 : 220);
+      if (joining) for (const k of ["edge", "ink", "stars"]) acts[k] -= 220;
+      // Dealt from below, a breath, then a slow turn
+      moving.push(
+        cards[i].animate(
+          [
+            {
+              transform: `translateY(${innerHeight * 0.9}px) rotate(${i ? 16 : -14}deg)`,
+            },
+            { transform: "none" },
+          ],
+          {
+            duration: 720,
+            delay,
+            easing: "cubic-bezier(.16,1,.3,1)",
+            fill: "backwards",
+          },
+        ),
+        cards[i].querySelector(".turn").animate(
+          [
+            { transform: "rotateY(-180deg)", offset: 0 },
+            {
+              transform: "rotateY(-184deg) scale(.985)",
+              offset: 0.36,
+              easing: "cubic-bezier(.6,0,.25,1)",
+            },
+            {
+              transform: "rotateY(-90deg) scale(1.1)",
+              offset: 0.65,
+              easing: "cubic-bezier(.2,.4,.2,1)",
+            },
+            { transform: "rotateY(0) scale(1)", offset: 1 },
+          ],
+          { duration: 2180, delay, fill: "backwards" },
+        ),
+      );
+    }
+    if (loop === null) loop = requestAnimationFrame(tick);
   }
-  for (const card of cards) {
-    card.addEventListener("pointermove", (event) => {
-      if (reduced.matches || event.pointerType === "touch") return;
-      const b = card.getBoundingClientRect(),
-        x = (event.clientX - b.left) / b.width - 0.5,
-        y = (event.clientY - b.top) / b.height - 0.5;
-      card.style.setProperty("--rx", `${-y * 14}deg`);
-      card.style.setProperty("--ry", `${x * 18}deg`);
-      card.style.setProperty("--shine", `${50 + x * 90}%`);
-    });
-    card.addEventListener("pointerleave", () =>
-      ["--rx", "--ry", "--shine"].forEach((v) => card.style.removeProperty(v)),
-    );
+  cards.forEach(lean);
+  $("cards").addEventListener("click", () => {
+    if (acts && performance.now() < acts.stars + acts.length) finish();
+  });
+  function leave() {
+    if (reduced.matches) return reading.close();
+    reading.classList.add("leaving");
+    setTimeout(() => reading.close(), 260);
   }
   reading.addEventListener("close", () => {
     token++;
+    acts = null;
+    reading.classList.remove("leaving");
     stopTune();
     document.body.classList.remove("result-open");
     history.replaceState(null, "", location.pathname);
@@ -598,7 +859,7 @@
     "cancel",
     (event) => recording && event.preventDefault(),
   );
-  $("back").addEventListener("click", () => reading.close());
+  $("back").addEventListener("click", leave);
   $("constellation-form").addEventListener("submit", (event) => {
     event.preventDefault();
     const name = clean(input.value);
@@ -625,13 +886,37 @@
   let audio = null,
     playing = 0;
   const scale = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21];
+  const BEAT = 0.24;
+  function melody() {
+    return [first, second].filter(Boolean).flatMap((name, voice) =>
+      Array.from(name.toLowerCase())
+        .slice(0, 24)
+        .map((letter, i) => {
+          const step = (letter.codePointAt(0) * 7 + i * 3) % scale.length;
+          return {
+            voice,
+            i,
+            step,
+            at: i * BEAT + voice * BEAT * 0.5,
+            pitch: letter.trim()
+              ? 440 * 2 ** ((scale[step] - (voice ? 12 : 0)) / 12)
+              : null,
+          };
+        }),
+    );
+  }
   function stopTune() {
     playing++;
     audio?.close();
     audio = null;
+    $("tune").classList.remove("on");
+    for (const dot of $("notes").children) dot.classList.remove("now");
   }
   $("tune").addEventListener("click", async () => {
+    const wasOn = $("tune").classList.contains("on");
     stopTune();
+    if (acts && performance.now() < acts.stars + acts.length * 1.3) finish();
+    if (wasOn) return [0, 1].forEach((v) => paintFront(v));
     const mine = playing;
     try {
       audio = new (globalThis.AudioContext || globalThis.webkitAudioContext)();
@@ -640,6 +925,7 @@
       $("status").textContent = "This browser would not play a sound.";
       return;
     }
+    $("tune").classList.add("on");
     const out = audio.createGain(),
       echo = audio.createDelay(1),
       wet = audio.createGain();
@@ -650,62 +936,53 @@
     out.connect(echo).connect(wet).connect(echo);
     wet.connect(audio.destination);
     const begin = audio.currentTime + 0.08,
-      beat = 0.24,
-      notes = [];
-    [first, second].filter(Boolean).forEach((name, voice) =>
-      Array.from(name.toLowerCase())
-        .slice(0, 24)
-        .forEach((letter, i) => {
-          const at = begin + i * beat + voice * beat * 0.5;
-          notes.push({ voice, i, at });
-          if (!letter.trim()) return;
-          const pitch =
-            440 *
-            2 **
-              ((scale[(letter.codePointAt(0) * 7 + i * 3) % scale.length] -
-                (voice ? 12 : 0)) /
-                12);
-          // A music box: a bright note with a quieter one far above it
-          for (const [times, loud] of [
-            [1, 1],
-            [4.02, 0.18],
-          ]) {
-            const o = audio.createOscillator(),
-              g = audio.createGain();
-            o.type = "sine";
-            o.frequency.value = pitch * times;
-            g.gain.setValueAtTime(0, at);
-            g.gain.linearRampToValueAtTime(loud, at + 0.008);
-            g.gain.exponentialRampToValueAtTime(0.001, at + 1.3 / times ** 0.5);
-            o.connect(g).connect(out);
-            o.start(at);
-            o.stop(at + 1.4);
-          }
-        }),
-    );
-    const end = Math.max(...notes.map((n) => n.at)) + beat;
+      notes = melody();
+    for (const n of notes) {
+      if (n.pitch === null) continue;
+      const at = begin + n.at;
+      // A music box: a bright note with a quieter one far above it
+      for (const [times, loud] of [
+        [1, 1],
+        [4.02, 0.18],
+      ]) {
+        const o = audio.createOscillator(),
+          g = audio.createGain();
+        o.type = "sine";
+        o.frequency.value = n.pitch * times;
+        g.gain.setValueAtTime(0, at);
+        g.gain.linearRampToValueAtTime(loud, at + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.001, at + 1.3 / times ** 0.5);
+        o.connect(g).connect(out);
+        o.start(at);
+        o.stop(at + 1.4);
+      }
+    }
+    const end = Math.max(...notes.map((n) => n.at)) + BEAT * 1.5;
     let last = "";
     const follow = () => {
       if (mine !== playing || !audio) return;
-      const now = audio.currentTime,
-        current = [0, 1].map(
-          (v) =>
-            notes.filter((n) => n.voice === v && n.at <= now).at(-1)?.i ?? -1,
+      const now = audio.currentTime - begin,
+        current = [0, 1].map((v) =>
+          notes.findLastIndex((n) => n.voice === v && n.at <= now),
         );
       if (String(current) !== last && !recording) {
         last = String(current);
-        current.forEach((i, v) => paintFront(v, 1, now < end ? i : -1));
+        [...$("notes").children].forEach((dot, k) =>
+          dot.classList.toggle("now", current.includes(k)),
+        );
+        current.forEach((k, v) => paintFront(v, 1, notes[k]?.i ?? -1));
       }
-      if (now < end) requestAnimationFrame(follow);
-      else [0, 1].forEach((v) => paintFront(v));
+      if (now < end) return requestAnimationFrame(follow);
+      $("tune").classList.remove("on");
+      for (const dot of $("notes").children) dot.classList.remove("now");
+      [0, 1].forEach((v) => paintFront(v));
     };
     follow();
   });
 
   /* ---------- keeping and sharing ---------- */
   function poster(c, pw, ph, time = Infinity) {
-    c.drawImage((backs[`${pw}x${ph}`] ??= paintBackdrop(pw, ph, false)), 0, 0);
-    twinkle(c, pw, ph, Number.isFinite(time) ? time : 0, 1.15);
+    c.drawImage(carve(pw, ph), 0, 0);
     const pair = Boolean(second),
       foot = match ? 260 : 130,
       room = ph - foot - 90;
@@ -726,26 +1003,30 @@
       c.scale(Math.max(0.02, squash), 1);
       c.translate(-cw / 2, 0);
       if (turn < 0.5) Card.back(c, cw);
-      else Card.draw(c, cw, { name, progress: (time - 1500) / 1900 });
+      else
+        Card.draw(c, cw, {
+          name,
+          ink: ease((time - 1100) / 700),
+          progress: (time - 1700) / 1900,
+        });
       c.restore();
     });
     c.textAlign = "center";
     c.textBaseline = "alphabetic";
     if (match) {
       c.globalAlpha = ease((time - 3500) / 700);
-      c.fillStyle = "#ffd27a";
+      c.fillStyle = "#ffc14e";
       c.font = `120px ${Card.display}`;
       c.fillText(`${match.score}%`, pw / 2, y + ch + 140);
       c.fillStyle = "#fff";
-      Card.fit(c, match.quote, pw - 120, 42, 500, Card.body);
+      Card.fit(c, match.quote, pw - 120, 46, 400, Card.body);
       c.fillText(match.quote, pw / 2, y + ch + 205);
       c.globalAlpha = 1;
     }
-    c.fillStyle = "#d5def5";
-    c.font = `600 28px ${Card.body}`;
+    c.fillStyle = "#fbebc6";
+    c.font = `400 28px ${Card.body}`;
     c.fillText("constellation.eshita.dev", pw / 2, ph - 38);
   }
-  const backs = {};
   function save(blob, extension) {
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
@@ -887,7 +1168,7 @@
   }
   addEventListener("hashchange", readLink);
   addEventListener("resize", () => {
-    backdrop = null;
+    stale = true;
     wake();
     if (reading.open) paintReadingSky();
   });
@@ -963,19 +1244,74 @@
           queued = true;
         };
         slider.addEventListener("input", ask);
-        let grip = null;
+        // Turned like a dial: a full circle is a day. The sky turns the other
+        // way south of the equator.
+        const way = city[1] < 0 ? 1 : -1,
+          clamp = (v) => Math.max(-12, Math.min(12, v)),
+          angleOf = (event) => {
+            const b = dial.getBoundingClientRect();
+            return Math.atan2(
+              event.clientY - b.top - b.height / 2,
+              event.clientX - b.left - b.width / 2,
+            );
+          };
+        let grip = null,
+          spin = 0,
+          gliding = 0;
+        const glide = () => {
+          spin *= 0.94;
+          slider.value = clamp(Number(slider.value) + spin);
+          turn();
+          gliding = Math.abs(spin) > 0.004 ? requestAnimationFrame(glide) : 0;
+        };
         dial.addEventListener("pointerdown", (event) => {
-          grip = { x: event.clientX, from: Number(slider.value) };
+          cancelAnimationFrame(gliding);
+          gliding = spin = 0;
+          opening = false;
+          grip = angleOf(event);
           dial.setPointerCapture(event.pointerId);
         });
         dial.addEventListener("pointermove", (event) => {
-          if (!grip) return;
-          slider.value = grip.from + (event.clientX - grip.x) / 50;
+          if (grip === null) return;
+          const now = angleOf(event);
+          let moved = now - grip;
+          if (moved > Math.PI) moved -= TAU;
+          if (moved < -Math.PI) moved += TAU;
+          grip = now;
+          const hours = (way * moved * 24) / TAU;
+          spin = spin * 0.5 + hours * 0.5;
+          slider.value = clamp(Number(slider.value) + hours);
           ask();
         });
         ["pointerup", "pointercancel"].forEach((type) =>
-          dial.addEventListener(type, () => (grip = null)),
+          dial.addEventListener(type, () => {
+            if (grip === null) return;
+            grip = null;
+            if (!reduced.matches) glide();
+          }),
         );
+        // The first time it is seen, the night winds on to now.
+        let opening = !reduced.matches;
+        if (opening) {
+          slider.value = -5;
+          const seen = new IntersectionObserver(
+            ([s]) => {
+              if (!s.isIntersecting) return;
+              seen.disconnect();
+              const began = performance.now();
+              const wind = (time) => {
+                if (!opening) return;
+                const p = Math.min(1, (time - began) / 2600);
+                slider.value = -5 * (1 - p) ** 3;
+                turn();
+                if (p < 1) requestAnimationFrame(wind);
+              };
+              requestAnimationFrame(wind);
+            },
+            { threshold: 0.4 },
+          );
+          seen.observe(dial);
+        }
         turn();
       } catch {
         $("dial-note").textContent =
@@ -986,6 +1322,31 @@
     { rootMargin: "500px" },
   );
   dialWatch.observe(dial);
+
+  /* ---------- the owl who was finally asked ---------- */
+  new IntersectionObserver(
+    ([e], watch) => {
+      if (!e.isIntersecting) return;
+      watch.disconnect();
+      const c = $("owl").getContext("2d");
+      paint(
+        c,
+        "owl",
+        380,
+        380,
+        760,
+        { fill: "#1d5b55", line: "#f3dfae", gold: "#ffc14e", dark: "#071420" },
+        1,
+      );
+    },
+    { rootMargin: "600px" },
+  ).observe($("owl"));
+
+  /* ---------- the way down ---------- */
+  for (const [id, art] of Object.entries(Scene.edges || {})) {
+    const place = document.querySelector(`[data-edge="${id}"]`);
+    if (place) place.innerHTML = art;
+  }
 
   readLink();
   wake();
