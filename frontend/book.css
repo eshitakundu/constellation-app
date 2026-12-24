@@ -213,7 +213,7 @@ body:not(.home) {
 }
 #codex {
   display: grid;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
 }
 .sheet {
   grid-area: 1 / 1;
@@ -946,7 +946,7 @@ body:not(.home) .site-header {
   #tabs .index {
     display: block;
     flex-basis: 96px;
-    background: #7a4a1c;
+    --field: #7a4a1c;
   }
   #tabs .signed::before {
     inset: auto 14px -4px;
@@ -1030,6 +1030,10 @@ body:not(.home) .site-header {
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation: none !important;
+  }
+  /* Pictures that keep still do not answer. */
+  #tale-hint {
+    display: none;
   }
 }
 
@@ -1236,6 +1240,10 @@ body:not(.home) .site-header {
 #tale-hint {
   color: var(--muted);
 }
+#tale-book {
+  /* Sideways is for turning pages. */
+  touch-action: pan-y pinch-zoom;
+}
 /* The words come in as they are written. */
 #tale .on .entry span {
   animation: write 0.4s calc(0.45s + var(--k) * 22ms) ease-out backwards;
@@ -1321,7 +1329,7 @@ body:not(.home) .site-header {
     transform: translateY(60px) scale(0.86) rotate(-2deg);
   }
 }
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-width: 1000px) and (max-height: 500px) {
   #tale[open] {
     place-items: start center;
   }
@@ -1341,6 +1349,14 @@ body:not(.home) .site-header {
   }
   #tale .recto {
     padding: 8px 30px 40px;
+  }
+  #tale .row {
+    flex-wrap: wrap;
+  }
+  #tale .row input {
+    flex: 1 1 5em;
+    width: 0;
+    min-width: 0;
   }
   #tale .picture {
     width: min(100%, 38dvh);
@@ -1371,6 +1387,10 @@ body:not(.home) .site-header {
     min-height: 58px;
     color: #ffd978;
     font-size: 1.35rem;
+  }
+  #tale .corner:focus-visible {
+    outline-color: #ffd978;
+    outline-offset: -6px;
   }
   #tale .folio {
     display: none;
@@ -1407,7 +1427,30 @@ body:not(.home) .site-header {
 }
 
 /* A phone on its side: the picture and the words, next to each other */
-@media (max-width: 860px) and (orientation: landscape) and (max-height: 500px) {
+@media (max-width: 1000px) and (orientation: landscape) and (max-height: 500px) {
+  #tale .sheet {
+    position: relative;
+    background: #efdcae url("images/parchment.webp") center top / 600px;
+  }
+  #tale .sheet.over {
+    z-index: 3;
+    transform-origin: 0 50%;
+  }
+  #tale .sheet::before {
+    content: "";
+    position: absolute;
+    inset: 2px;
+    border: 66px solid transparent;
+    border-image: url("images/border.webp") 300 round;
+    pointer-events: none;
+  }
+  #tale .sheet .page {
+    background: none;
+    box-shadow: none;
+  }
+  #tale .sheet .page::before {
+    display: none;
+  }
   #tale .sheet {
     grid-template-columns: 1fr 1fr;
     align-items: center;

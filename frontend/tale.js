@@ -419,7 +419,19 @@
   }
   // The name in letters large enough to read from a hill, one after another
   function signature(c, name, x, y, width, progress) {
-    const words = name.split(/\s+/),
+    // A very long name is broken, so that it can still be read from a hill.
+    const words = name
+        .split(/\s+/)
+        .flatMap((word) =>
+          [...word].length > 20
+            ? word.match(
+                new RegExp(
+                  `.{1,${Math.ceil([...word].length / Math.ceil([...word].length / 12))}}`,
+                  "gu",
+                ),
+              )
+            : word,
+        ),
       rows = [""];
     for (const word of words) {
       const next = `${rows.at(-1)} ${word}`.trim();
@@ -1105,6 +1117,7 @@
   // then is called when the book is shut.
   async function open(name, other = "", then = null) {
     const wasOpen = dialog.open;
+    stay();
     if (!wasOpen) returning = document.activeElement;
     after = then;
     cast = castFor(name, other);
@@ -1144,7 +1157,6 @@
       history.replaceState(history.state, "", `#${address()}`);
     else history.pushState({ tale: 1 }, "", `#${address()}`);
     if (!wasOpen) {
-      dialog.classList.remove("shutting");
       dialog.showModal();
       document.body.classList.add("result-open");
     }
@@ -1154,18 +1166,29 @@
     stir();
     inkPage(1);
   }
-  let shutting = 0;
+  let shutting = 0,
+    going = false;
+  function stay() {
+    clearTimeout(shutting);
+    shutting = 0;
+    going = false;
+    dialog.classList.remove("shutting");
+  }
   function shut() {
     if (calm.matches) return dialog.close();
     if (shutting) return;
     dialog.classList.add("shutting");
     shutting = setTimeout(() => dialog.close(), 260);
   }
-  const retreat = () => (history.state?.tale ? history.back() : shut());
+  function retreat() {
+    // Going back takes a moment, and must not be asked for twice.
+    if (going || shutting) return;
+    if (!history.state?.tale) return shut();
+    going = true;
+    history.back();
+  }
   dialog.addEventListener("close", () => {
-    clearTimeout(shutting);
-    shutting = 0;
-    dialog.classList.remove("shutting");
+    stay();
     flip.settle();
     hush();
     kept.clear();
@@ -1191,13 +1214,14 @@
       event.key
     ];
     if (!step || event.altKey || event.ctrlKey || event.metaKey) return;
+    // With no page to turn to, the key scrolls as usual.
+    if (!sheets[current + step]) return;
     event.preventDefault();
     turn(current + step);
   });
   let grip = null;
   book.addEventListener("pointerdown", (event) => {
-    grip =
-      event.pointerType === "mouse" ? null : [event.clientX, event.clientY];
+    grip = event.button ? null : [event.clientX, event.clientY];
   });
   book.addEventListener("pointerup", (event) => {
     if (!grip) return;
@@ -1205,13 +1229,11 @@
       y = event.clientY - grip[1];
     grip = null;
     if (Math.hypot(x, y) < 10) poke(event);
+    if (event.pointerType === "mouse") return;
     if (Math.abs(x) > 45 && Math.abs(x) > Math.abs(y) * 1.4)
       turn(current + (x < 0 ? 1 : -1));
   });
   book.addEventListener("pointercancel", () => (grip = null));
-  book.addEventListener("click", (event) => {
-    if (event.pointerType === "mouse") poke(event);
-  });
 
   /* ---------- poking the pictures ---------- */
   function placeOf(event) {
@@ -1482,7 +1504,8 @@
     c.textAlign = "left";
     return y + lines.length * size * 1.12;
   }
-  async function paper(letter) {
+  // Whoever is in it now stays in it, even if the story is told anew meanwhile.
+  async function paper(letter, cast) {
     const [inW, inH] = letter ? [11, 8.5] : [11.693, 8.268],
       W = Math.round(inW * 300),
       H = Math.round(inH * 300),
@@ -1542,7 +1565,7 @@
           ? `A story about ${cast.name}`
           : `A story about ${cast.name} and ${cast.friend}`,
         w / 2,
-        h - m * 1.95,
+        h - m * 2.6,
         w - m * 2.6,
         42,
         body,
@@ -1694,6 +1717,7 @@
       // The sizes differ by where you live.
       const { canvas, inW, inH } = await paper(
         /-(US|CA|MX|PH|CO|CL)\b/i.test(navigator.language),
+        cast,
       );
       const blob = await new Promise((done) =>
         canvas.toBlob(done, "image/jpeg", 0.93),
@@ -1766,6 +1790,6 @@
     open,
     shut,
     readLink,
-    paper,
+    paper: (letter) => paper(letter, cast),
   };
 })();

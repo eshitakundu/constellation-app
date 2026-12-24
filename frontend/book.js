@@ -6,6 +6,10 @@
     page = document.documentElement,
     calm = matchMedia("(prefers-reduced-motion: reduce)"),
     narrow = matchMedia("(max-width: 860px)"),
+    // A story also has its picture and words on one leaf on a phone on its side.
+    small = matchMedia(
+      "(max-width: 860px), (max-width: 1000px) and (max-height: 500px)",
+    ),
     make = (tag, className, text = "") =>
       Object.assign(document.createElement(tag), {
         className,
@@ -147,7 +151,7 @@
           );
       old.classList.add("under");
       let animations;
-      if (narrow.matches) {
+      if ((host.id === "tale-book" ? small : narrow).matches) {
         // One page at a time, hinged on its left edge
         const leaf = forward ? old : next;
         leaf.classList.add("over");
@@ -533,11 +537,13 @@
     tabs.children[i].classList.add("signed");
   }
   function visit(name) {
+    const to =
+      list.findIndex((c) => c.id === Creatures.creatureFor(name)?.id) + 1;
     $("creatures").scrollIntoView({ behavior: "instant", block: "start" });
-    turn(
-      list.findIndex((c) => c.id === Creatures.creatureFor(name)?.id) + 1,
-      true,
-    );
+    // The book may be open there already.
+    if (to === current)
+      sheets[to].querySelector("h2, h3").focus({ preventScroll: true });
+    else turn(to, true);
   }
   globalThis.Bestiary = { turn, leaves, sign, visit };
 })();
