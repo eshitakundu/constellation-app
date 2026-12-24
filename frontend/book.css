@@ -1113,6 +1113,7 @@ body:not(.home) .site-header {
   min-height: 1.5em;
   margin: 4px 0 0;
 }
+#find,
 #bedtime {
   display: flex;
   align-items: center;
@@ -1124,7 +1125,8 @@ body:not(.home) .site-header {
 #bedtime + #tune {
   margin-top: 12px;
 }
-#bedtime svg {
+#bedtime svg,
+#find svg {
   width: 26px;
   fill: none;
   stroke: currentColor;

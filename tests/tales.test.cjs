@@ -13,8 +13,15 @@ test("every creature has a tale that fits its pages", () => {
     for (const page of pages) {
       assert.ok(page.split(/\s+/).length <= 48, `${id}: ${page}`);
       for (const [slot] of page.matchAll(/\{[^}]*\}/g))
-        assert.match(slot, /^\{(name|friend|kind|akind)\}$/, id);
+        assert.match(
+          slot,
+          /^\{(name|friend|akind|stars|bright|place|when)\}$/,
+          id,
+        );
     }
+    // It is the story of a constellation, so it had better mention one.
+    const about = pages.filter((p) => /\{(stars|bright|place|when)\}/.test(p));
+    assert.ok(about.length >= 2, `${id} is about its stars`);
     assert.ok(pages.join().includes("{friend}"), id);
     assert.ok(pages[4].includes("{name}"), `${id} has its name in the stars`);
   }

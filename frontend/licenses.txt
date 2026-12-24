@@ -14,6 +14,11 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+== Star positions, brightness, distances, and motions (data/stars.json), from the HYG Database 4.1 by David Nash, CC BY-SA 4.0
+https://github.com/astronexus/HYG-Database
+https://creativecommons.org/licenses/by-sa/4.0/
+Changed: stars down to magnitude 6 only, fewer columns, shorter numbers. data/stars.json is shared under the same licence.
+
 == Star positions and constellation lines (data/sky.json), from d3-celestial, BSD 3-Clause
 https://github.com/ofrohn/d3-celestial
 

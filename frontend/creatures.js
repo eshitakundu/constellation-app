@@ -1871,7 +1871,7 @@
   // Returns the joints and stars on the 400 plate. Each star's "at" is how far along it sits, 0 to 1.
   const traced = new Map();
   function trace(name, id = creatureFor(name).id) {
-    const key = `${id} ${name}`;
+    const key = `${id} ${root.Stars?.list ? 1 : 0} ${name}`;
     if (traced.has(key)) return traced.get(key);
     // Held a little off the creature, like a halo
     const path = joints[id].map(([x, y]) => [
@@ -1918,7 +1918,40 @@
         size: star.size,
       };
     });
-    const result = { path, far: far.map((d) => d / total), stars: lit };
+    const letters = [...root.generateConstellation(name).stars].map(
+        (s) => s.char,
+      ),
+      share = far.map((d) => d / total),
+      result = { path, far: share, stars: lit, letters, fit: null };
+    // Then each letter goes to a real star, and the outline bends to follow.
+    const fit = root.Stars?.fit(
+      lit.map((s) => [s.x, s.y]),
+      name,
+    );
+    if (fit) {
+      const moved = lit
+        .map((s, i) => [s.at, fit.places[i][0] - s.x, fit.places[i][1] - s.y])
+        .sort((a, b) => a[0] - b[0]);
+      result.fit = fit;
+      result.path = path.map(([x, y], i) => {
+        let k = moved.findIndex(([at]) => at >= share[i]);
+        if (k < 0) k = moved.length - 1;
+        const [a1, x1, y1] = moved[k],
+          [a0, x0, y0] = moved[Math.max(0, k - 1)],
+          t = Math.max(0, Math.min(1, (share[i] - a0) / (a1 - a0 || 1)));
+        return [x + x0 + (x1 - x0) * t, y + y0 + (y1 - y0) * t];
+      });
+      result.stars = lit.map((s, i) => ({
+        ...s,
+        x: fit.places[i][0],
+        y: fit.places[i][1],
+        // Brighter stars are bigger here too.
+        size: Math.max(
+          0.006,
+          Math.min(0.021, 0.021 - fit.stars[i].mag * 0.0026),
+        ),
+      }));
+    }
     if (traced.size > 60) traced.delete(traced.keys().next().value);
     traced.set(key, result);
     return result;
@@ -2129,116 +2162,6 @@
     ][i],
   }));
 
-  const omens = {
-    rises: [
-      "just before an apology",
-      "when the kettle is nearly boiling",
-      "over the last bus home",
-      "whenever two people reach for the same book",
-      "on the first warm night of the year",
-      "at the exact end of a good film",
-      "when someone hums in a lift",
-      "over kitchens, after midnight",
-      "when the power goes out",
-      "a little late, with an excuse",
-      "in the pause before a yes",
-      "when it has just stopped raining",
-      "during long phone calls",
-      "over rooftops with one light on",
-      "when a stranger holds the door too long",
-      "after the second cup of tea",
-      "whenever somebody says “one last thing”",
-      "as the train pulls out",
-      "when the dog hears it first",
-      "ten minutes before the alarm",
-      "whenever people clap for a landing plane",
-      "over car parks, reluctantly",
-      "when the soup is finally cool enough",
-      "just as you sit down",
-      "in the middle of a good sneeze",
-      "whenever a cat changes its mind",
-      "when the printer works first time",
-      "at the bottom of the biscuit tin",
-      "when somebody finds their glasses on their head",
-      "during the quiet bit of a wedding",
-      "when the washing machine starts to sing",
-      "over bridges, for the view",
-      "when a plan is cancelled and nobody minds",
-      "the moment the music gets good",
-    ],
-    luck: [
-      "borrowed umbrellas",
-      "second dates",
-      "finding the other sock",
-      "letters sent without rereading",
-      "new haircuts",
-      "jumping the last three stairs",
-      "toast that lands butter side up",
-      "leaving parties at the right time",
-      "naming boats",
-      "parallel parking",
-      "picking the fastest queue",
-      "telling the truth by accident",
-      "ripe avocados",
-      "dancing badly on purpose",
-      "window seats",
-      "guessing the time",
-      "being early by mistake",
-      "the last slice",
-      "compliments from children",
-      "keys that turn first time",
-      "dreams about houses",
-      "coats with deep pockets",
-      "saying hello to dogs",
-      "knots",
-      "catching things without looking",
-      "getting the joke before the end",
-      "tomatoes",
-      "waving back at the right person",
-      "long corridors",
-      "second-hand books with notes in them",
-      "singing the wrong words",
-      "opening jars",
-      "fresh sheets",
-      "taking the scenic route",
-    ],
-    fears: [
-      "Tuesdays",
-      "group photos",
-      "the word “actually”",
-      "lids that almost fit",
-      "being perceived",
-      "small talk with dentists",
-      "unlabelled leftovers",
-      "automatic taps",
-      "loose carpet",
-      "other people’s alarm clocks",
-      "voicemail",
-      "very clean windows",
-      "the end of the biscuit packet",
-      "wet sleeves",
-      "escalators that have stopped",
-      "the phrase “we need to talk”",
-      "mannequins, slightly",
-      "opening the group chat",
-      "geese",
-      "unlit bathrooms",
-      "people who read over shoulders",
-      "the last page",
-      "balloons near corners",
-      "reply all",
-      "moths, if we are honest",
-      "singing Happy Birthday",
-      "deep snow",
-      "bananas on a Thursday",
-      "revolving doors",
-      "being asked for a fun fact",
-      "wasps with ambition",
-      "the noise a chair makes",
-      "forgetting a name mid-sentence",
-      "low batteries",
-    ],
-  };
   function hash(text) {
     let h = 2166136261;
     for (const c of text) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0;
@@ -2249,13 +2172,7 @@
   function creatureFor(name) {
     const key = String(name).slice(0, 60).trim().toLowerCase();
     if (!key) return null;
-    const pick = (salt, items) => items[hash(`${salt}:${key}`) % items.length];
-    return {
-      ...list[hash(key) % list.length],
-      rises: pick("rises", omens.rises),
-      luck: pick("luck", omens.luck),
-      fears: pick("fears", omens.fears),
-    };
+    return { ...list[hash(key) % list.length] };
   }
 
   const cache = {};
@@ -3490,7 +3407,6 @@
 
   const api = {
     list,
-    omens,
     creatureFor,
     paint,
     perform,

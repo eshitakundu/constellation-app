@@ -463,11 +463,32 @@
     canvas.height = innerHeight;
     canvas.getContext("2d").drawImage(carve(innerWidth, innerHeight), 0, 0);
   }
+  // Which stars they are made of, once the stars have come
+  function made() {
+    const us = [first, second].filter(Boolean).map((n) => Stars.of(n));
+    $("find").hidden = us.some((s) => !s);
+    $("find").lastElementChild.textContent = us[1]
+      ? "Find them in the sky"
+      : "Find it in the sky";
+    $("made").textContent = us.some((s) => !s)
+      ? ""
+      : us[1]
+        ? `${first} is ${us[0].count}, with ${us[0].bright.name} the brightest. ${second} is ${us[1].count}, led by ${us[1].bright.name}. All of them are really up there.`
+        : `Made of ${us[0].count.replace(" ", " real ")}, over by ${us[0].lands[0]}.`;
+    $("omens").hidden = Boolean(match) || !us[0] || us[0].stars.length > 13;
+    if (us[0] && !match)
+      $("omens").replaceChildren(
+        ...us[0].stars.flatMap((s) =>
+          s.letter.trim()
+            ? [make("dt", "", s.letter), make("dd", "", s.name)]
+            : [],
+        ),
+      );
+  }
   function tell() {
     const a = creatureFor(first),
       b = second ? creatureFor(second) : null;
     $("match-score").hidden = $("fine-print").hidden = !match;
-    $("omens").hidden = Boolean(match);
     if (match) {
       $("match-score").textContent = `${match.score}%`;
       $("reading-title").textContent =
@@ -478,17 +499,8 @@
     } else {
       $("reading-title").textContent = `${first}, the ${a.name}`;
       $("myth").textContent = a.myth;
-      $("omens").replaceChildren(
-        ...[
-          ["Rises", a.rises],
-          ["Lucky for", a.luck],
-          ["Afraid of", a.fears],
-        ].flatMap(([term, text]) => [
-          make("dt", "", term),
-          make("dd", "", text),
-        ]),
-      );
     }
+    made();
     $("reading-title").classList.toggle(
       "long",
       $("reading-title").textContent.length > 30,
@@ -805,8 +817,8 @@
     const poster = new URLSearchParams({ text: first });
     if (second) poster.set("with", second);
     $("bedtime-label").textContent = second
-      ? "Read the story of you two"
-      : "Read your bedtime story";
+      ? "How you two got there"
+      : "How it got there";
     $("make-poster").href = `star-map.html#${poster}`;
     $("status").textContent = "";
     $("share-fallback").hidden = true;
@@ -835,11 +847,13 @@
     paintReadingSky();
     // The pictures for the story come while the card is being read.
     setTimeout(() => mine === token && Tale.ready(first), 2500);
+    // The card is made of real stars, so it waits a little for them.
     await Promise.race([
-      Promise.all([fonts, spare(first + second)]),
-      new Promise((go) => setTimeout(go, 900)),
+      Promise.all([fonts, spare(first + second), Stars.ready()]),
+      new Promise((go) => setTimeout(go, Stars.list ? 900 : 3000)),
     ]);
     if (mine !== token) return;
+    made();
     const turning = second ? (joining ? [1] : [0, 1]) : [0];
     cards.forEach((card, i) => {
       face(card.querySelector(".reverse"), CARD);
@@ -982,7 +996,10 @@
   let visiting = false;
   addEventListener("popstate", () => {
     going = false;
-    // On to a story: that opens by itself.
+    if (Observatory.isOpen && !location.hash.startsWith("#sky="))
+      return Observatory.shut();
+    // On to a story or the sky: they open by themselves.
+    if (location.hash.startsWith("#sky=")) return;
     if (location.hash.startsWith("#tale=")) return;
     if ($("tale").open) return Tale.shut();
     // Back at this very card, from a story that shut faster than the browser went back
@@ -1002,7 +1019,7 @@
     reading.classList.remove("leaving");
     stopTune();
     // A story lies on top, and has its own address.
-    if ($("tale").open) return;
+    if ($("tale").open || Observatory.isOpen) return;
     document.body.classList.remove("result-open");
     if (location.hash) history.replaceState(null, "", location.pathname);
     invitation = "";
@@ -1283,7 +1300,8 @@
     studio?.close();
     recording = false;
     controls.forEach((b) => (b.disabled = false));
-    if (reading.open && !$("tale").open) $("video").focus();
+    if (reading.open && !$("tale").open && !Observatory.isOpen)
+      $("video").focus();
     [0, 1].forEach((i) => paintFront(i));
   });
   async function share(invite) {
@@ -1344,7 +1362,7 @@
   function readLink() {
     // Coming back from a story to the card underneath it
     if (history.state?.card) return;
-    if (Tale.readLink()) return;
+    if (Tale.readLink() || Observatory.readLink()) return;
     const params = new URLSearchParams(location.hash.slice(1));
     invitation = clean(params.get("invite") || "");
     greet();
@@ -1353,6 +1371,13 @@
     else if (reading.open) reading.close();
   }
   addEventListener("hashchange", (event) => {
+    // The same goes for the window in the observatory.
+    if (
+      /#sky=/.test(event.oldURL) &&
+      !/#sky=/.test(event.newURL) &&
+      document.querySelector("dialog[open]:not(#observatory)")
+    )
+      return;
     // Shutting a story that was opened from a card leaves the card as it was.
     if (
       /#tale=/.test(event.oldURL) &&
@@ -1361,6 +1386,11 @@
     )
       return;
     readLink();
+  });
+  $("find").addEventListener("click", () => {
+    if (acts) finish();
+    stopTune();
+    Observatory.open(first, second);
   });
   $("bedtime").addEventListener("click", () => {
     if (acts) finish();

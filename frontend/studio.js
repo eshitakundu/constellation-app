@@ -397,6 +397,8 @@
       }
       // The small copies want a sky too, but nothing waits for it.
       else if (!skyData) loadData().then(drawThumbs, () => {});
+      // A name's stars are the same ones as on its card.
+      await Stars.ready();
       await loadFonts();
       const values = options();
       // Never print somebody a sky they did not ask for: a bad night stops everything until it is right.
@@ -509,6 +511,7 @@
     const pdf = $("print-format").value === "pdf" && !sizes[id].pixels;
     button.disabled = true;
     $("poster-status").textContent = "Drawing your poster…";
+    await Stars.ready();
     await loadFonts();
     const output = document.createElement("canvas");
     output.width = w;

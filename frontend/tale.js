@@ -1052,13 +1052,29 @@
   }
   const tell = (text, { name, friend, pal }) => {
     const kind = pal.name.toLowerCase(),
-      words = { name, friend, kind, akind: article(kind) };
-    return text.replace(/\{(\w+)\}/g, (all, key) => words[key] ?? all);
+      it = globalThis.Stars?.of(name),
+      left = it?.bright.year,
+      words = {
+        name,
+        friend,
+        akind: article(kind),
+        stars: it?.count || "some stars",
+        bright: it?.bright.name || "the brightest star",
+        place: it?.lands[0] || "the edge of the sky",
+        when: it ? `in ${left < 0 ? `${-left} BC` : left}` : "a long time ago",
+      };
+    return text
+      .replace(/\{(\w+)\}/g, (all, key) => words[key] ?? all)
+      .replace(/(^|[.?!:]”? “?|“)(the|some) /g, (all, a, b) =>
+        all === `“${b} ` || /[.?!]/.test(a) || !a
+          ? `${a}${b[0].toUpperCase()}${b.slice(1)} `
+          : all,
+      );
   };
   const subtitle = ({ name, friend, pal, guest }) =>
     guest
-      ? `A bedtime story about ${name}, with a guest appearance by ${friend}, ${article(pal.name.toLowerCase())}`
-      : `A bedtime story about ${name} and ${friend}`;
+      ? `How ${name} came to be in the sky, with a guest appearance by ${friend}, ${article(pal.name.toLowerCase())}`
+      : `How ${name} came to be in the sky, and what ${friend} had to do with it`;
 
   /* ---------- the reader ---------- */
   const $ = (id) => document.getElementById(id),
@@ -1208,6 +1224,12 @@
     ).toString();
   // then is called when the book is shut.
   async function open(name, other = "", then = null) {
+    // The story needs to know which stars it is about.
+    if (!Stars.list)
+      await Promise.race([
+        Stars.ready(),
+        new Promise((go) => setTimeout(go, 2500)),
+      ]);
     const wasOpen = dialog.open;
     stay();
     if (!wasOpen) returning = document.activeElement;
@@ -1239,6 +1261,7 @@
           20,
       ) / 20;
     flip.settle();
+    $("tale-where").hidden = !Stars.of(cast.name);
     current = 0;
     began = performance.now();
     pokes = {};
@@ -1585,8 +1608,8 @@
       centred(
         c,
         cast.guest
-          ? `A story about ${cast.name}`
-          : `A story about ${cast.name} and ${cast.friend}`,
+          ? `How ${cast.name} came to be in the sky`
+          : `How ${cast.name} came to be in the sky, with ${cast.friend}`,
         w / 2,
         h - m * 1.95,
         w - m * 2.6,
@@ -1658,6 +1681,42 @@
       c.fillText(n, w / 2, h - m * 1);
       c.textAlign = "left";
     };
+    // The stars round about, with its own joined up, to take outside
+    const chart = (it, x, y, side) => {
+      const k = side / 560,
+        { path } = Creatures.trace(cast.name, cast.hero.id),
+        dot = ([px, py], size) => {
+          c.beginPath();
+          c.arc(px, py, size, 0, 7);
+          c.fill();
+        };
+      c.save();
+      c.translate(x, y);
+      c.scale(k, k);
+      c.beginPath();
+      c.arc(0, 0, 280, 0, 7);
+      c.fillStyle = "#10243a";
+      c.fill();
+      c.lineWidth = 4;
+      c.stroke();
+      c.clip();
+      c.translate(-200, -200);
+      c.fillStyle = "#ffe9b8";
+      for (const s of Stars.list) {
+        if (s.mag > 5.2) break;
+        if (s.at.reduce((sum, v, i) => sum + v * it.at[i], 0) < 0.6) continue;
+        dot(it.laid.onPlate(s.at), Math.max(1.2, (6 - s.mag) * 1.15));
+      }
+      c.strokeStyle = "#ffd978";
+      c.lineWidth = 2;
+      c.beginPath();
+      path.forEach(([px, py], i) => (i ? c.lineTo(px, py) : c.moveTo(px, py)));
+      c.stroke();
+      c.fillStyle = "#ffd978";
+      for (const p of it.laid.places)
+        c.fill(new Path2D(Creatures.spark(...p, 13)));
+      c.restore();
+    };
     const cover4 = () => {
       c.fillStyle = "#7c241c";
       c.fillRect(0, 0, w, h);
@@ -1665,13 +1724,18 @@
       c.lineWidth = 5;
       c.strokeRect(m, m, w - m * 2, h - m * 2);
       c.fillStyle = "#ffd978";
-      centred(c, "The End", w / 2, h * 0.4, w - m * 2.4, 96, display);
+      const it = Stars.of(cast.name),
+        top = it ? h * 0.17 : h * 0.4;
+      centred(c, "The End", w / 2, top, w - m * 2.4, 96, display);
       c.fillStyle = "#ffe9b8";
+      if (it) chart(it, w / 2, h * 0.455, w - m * 4.6);
       centred(
         c,
-        "Goodnight. Mind the snail on your way out.",
+        it
+          ? `To find ${cast.name} in the sky, look by ${it.lands[0]} for ${it.bright.name}, and go on from there.`
+          : "Goodnight. Mind the snail on your way out.",
         w / 2,
-        h * 0.4 + 80,
+        it ? h * 0.77 : top + 80,
         w - m * 3,
         39,
         body,
@@ -1731,6 +1795,10 @@
     c.stroke();
     return { canvas, inW, inH };
   }
+  $("tale-where").addEventListener("click", () => {
+    if (lull.getAttribute("aria-pressed") === "true") lull.click();
+    Observatory.open(cast.name, cast.guest ? "" : cast.friend);
+  });
   $("tale-print").addEventListener("click", async (event) => {
     const button = event.currentTarget;
     if (button.hasAttribute("aria-disabled")) return;
