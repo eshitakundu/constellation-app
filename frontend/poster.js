@@ -86,14 +86,11 @@
   // The hill plate is this much of its width in height.
   const HILL = 0.24;
   const layouts = {
-    sky: { name: "The night sky", note: "One date, one place" },
-    names: { name: "Name stars", note: "Your letters, over your creatures" },
-    both: {
-      name: "Sky and names",
-      note: "The night, with you two in orbit",
-    },
-    nights: { name: "Three nights", note: "Met, married, born" },
-    print: { name: "Art print", note: "One name, one creature, one moon" },
+    sky: { name: "The night sky" },
+    names: { name: "Name stars" },
+    both: { name: "Sky and names" },
+    nights: { name: "Three nights" },
+    print: { name: "Art print" },
   };
   // Physical sizes in inches. Phone wallpaper is given in pixels.
   const sizes = {
