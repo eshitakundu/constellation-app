@@ -225,7 +225,7 @@
     }
     clearTimeout(typing);
     typing = setTimeout(
-      () => showName(name || guests[guest % guests.length]),
+      () => showName(name || invitation || guests[guest % guests.length]),
       180,
     );
   });
@@ -288,7 +288,8 @@
     "The door says pull. The snail has been pushing.",
   ];
   let knocks = 0;
-  sky.addEventListener("pointerdown", (event) => {
+  // A click, not a press: a thumb that scrolls the page has not asked for a star.
+  sky.addEventListener("click", (event) => {
     const b = sky.getBoundingClientRect(),
       x = event.clientX - b.left,
       y = event.clientY - b.top;
@@ -325,10 +326,19 @@
     wake();
   });
 
-  // Tonight's Moon, from the average length of a lunar month
-  const age =
-    (((Date.now() - Date.UTC(2000, 0, 6, 18, 14)) / 86400000) % 29.530588) /
-    29.530588;
+  // Tonight's Moon: how far round from the Sun it is, in degrees since the
+  // year 2000, with the four largest wobbles of its path
+  const days = (Date.now() - Date.UTC(2000, 0, 1, 12)) / 86400000,
+    wobble = (from, speed) => Math.sin(((from + speed * days) * TAU) / 360),
+    age =
+      ((297.85 +
+        12.190749 * days +
+        6.289 * wobble(134.963, 13.064993) -
+        2.1 * wobble(357.529, 0.9856) +
+        1.274 * wobble(460.737, 11.316505) +
+        0.658 * wobble(595.7, 24.381498)) %
+        360) /
+      360;
   const lit = (1 - Math.cos(age * TAU)) / 2;
   {
     const bulge = 80 * Math.cos(age * TAU),
@@ -819,7 +829,7 @@
           .querySelector(".front")
           .setAttribute(
             "aria-label",
-            `Card ${creature.numeral}, the ${creature.name}, with the ${generateConstellation(name).stars.length} stars of ${name}`,
+            `Card ${creature.numeral}, the ${creature.name}, with the stars of ${name}`,
           );
     });
     document.body.classList.add("result-open");
@@ -827,7 +837,7 @@
     telling.inert = !still;
     if (!reading.open) {
       // So that the Back button puts the card away, and not the whole site.
-      if (!location.hash) history.pushState({ card: 1 }, "");
+      if (!/[#&]text=/.test(location.hash)) history.pushState({ card: 1 }, "");
       reading.showModal();
     }
     reading.scrollTop = 0;
@@ -970,9 +980,16 @@
     reading.classList.add("leaving");
     leaving = setTimeout(() => reading.close(), 250);
   }
-  const retreat = () => (history.state?.card ? history.back() : leave());
+  let going = false;
+  function retreat() {
+    if (going || leaving) return;
+    if (!history.state?.card) return leave();
+    going = true;
+    history.back();
+  }
   let visiting = false;
   addEventListener("popstate", () => {
+    going = false;
     if ($("tale").open) Tale.shut();
     else if (reading.open && !recording) leave();
   });
@@ -984,6 +1001,7 @@
     token++;
     clearTimeout(leaving);
     leaving = 0;
+    going = false;
     acts = null;
     reading.classList.remove("leaving");
     stopTune();
@@ -1000,6 +1018,14 @@
     event.preventDefault();
     if (!recording) retreat();
   });
+  // The second Escape in a row cannot be refused above, so it is caught here.
+  addEventListener(
+    "keydown",
+    (event) => {
+      if (recording && event.key === "Escape") event.preventDefault();
+    },
+    true,
+  );
   $("back").addEventListener("click", retreat);
   $("constellation-form").addEventListener("submit", (event) => {
     event.preventDefault();
@@ -1266,6 +1292,7 @@
     }
     recording = false;
     controls.forEach((b) => (b.disabled = false));
+    if (reading.open) $("video").focus();
     [0, 1].forEach((i) => paintFront(i));
   });
   async function share(invite) {
@@ -1328,6 +1355,8 @@
     if (history.state?.card) return;
     if (Tale.readLink()) return;
     const params = new URLSearchParams(location.hash.slice(1));
+    // A step to another part of the page does not take an invitation back.
+    if (location.hash && !location.hash.includes("=")) return;
     invitation = clean(params.get("invite") || "");
     greet();
     const text = clean(params.get("text") || "");
@@ -1390,8 +1419,17 @@
           }),
         );
         // The browser's time zone is enough to guess a nearby big city. No location prompt.
+        // Browsers disagree on some names: Kyiv or Kiev, Kathmandu or Katmandu.
+        const named = (timeZone) => {
+          try {
+            return Intl.DateTimeFormat([], { timeZone }).resolvedOptions()
+              .timeZone;
+          } catch {
+            return "";
+          }
+        };
         const zone = Intl.DateTimeFormat().resolvedOptions().timeZone,
-          at = cities.zones.indexOf(zone);
+          at = cities.zones.findIndex((z) => z === zone || named(z) === zone);
         const alias = { "Asia/Calcutta": "Kolkata, India" }[zone];
         const city =
           cities.cities.find((c) => (alias ? c[0] === alias : c[3] === at)) ||
@@ -1423,12 +1461,18 @@
             "aria-label",
             `The real sky over ${city[0]}, ${clock}`,
           );
+          slider.setAttribute("aria-valuetext", clock);
         };
         const ask = () => {
           if (!queued) requestAnimationFrame(turn);
           queued = true;
         };
-        slider.addEventListener("input", ask);
+        slider.addEventListener("input", () => {
+          // Whoever moves it has it, even while the night is still winding on.
+          cancelAnimationFrame(gliding);
+          opening = false;
+          ask();
+        });
         // Turned like a dial: a full circle is a day. The sky turns the other
         // way south of the equator.
         const way = city[1] < 0 ? 1 : -1,
@@ -1541,6 +1585,8 @@
     } else watching = e.isIntersecting;
   }).observe($("owl"));
 
+  // After a reload the card is no longer up, so its place in the history means nothing.
+  if (history.state?.card) history.replaceState(null, "");
   readLink();
   wake();
 })();
