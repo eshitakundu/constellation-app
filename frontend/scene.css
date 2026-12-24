@@ -517,6 +517,7 @@
   }
 }
 .home #stage-name {
+  overflow-wrap: anywhere;
   text-shadow:
     0 0 3px #071420,
     0 0 7px #0b2a40,

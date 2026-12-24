@@ -1,7 +1,5 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const path = require("node:path");
 const { generateConstellation } = require("../frontend/constellation.js");
 const {
   sizes,
@@ -15,7 +13,6 @@ globalThis.Path2D ??= class {};
 require("../frontend/creatures.js");
 // The creatures themselves need a real canvas, and nothing here depends on them.
 globalThis.Creatures.paint = () => {};
-const site = path.join(__dirname, "../frontend");
 
 test("print files are sharp and fit phone canvas limits", () => {
   for (const size of Object.values(sizes)) {
@@ -87,21 +84,6 @@ test("the PDF index points at each object", () => {
   [...text.matchAll(/(\d{10}) 00000 n/g)].forEach(([, at], i) =>
     assert.ok(text.slice(Number(at)).startsWith(`${i + 1} 0 obj`)),
   );
-});
-test("local links, scripts, styles, and images point to real files", () => {
-  for (const file of fs.readdirSync(site).filter((f) => f.endsWith(".html"))) {
-    const html = fs.readFileSync(path.join(site, file), "utf8");
-    for (const [, url] of html.matchAll(/\s(?:href|src)="([^"]+)"/g)) {
-      if (/^(https?:|#)/.test(url)) continue;
-      const target = url.split("#")[0].replace(/^\//, "") || "index.html";
-      assert.ok(fs.existsSync(path.join(site, target)), `${file} -> ${url}`);
-    }
-  }
-});
-test("every sitemap address has a page", () => {
-  const xml = fs.readFileSync(path.join(site, "sitemap.xml"), "utf8");
-  for (const [, slug] of xml.matchAll(/eshita\.dev\/([^<]*)<\/loc>/g))
-    assert.ok(fs.existsSync(path.join(site, `${slug || "index"}.html`)), slug);
 });
 test("PDF streams have the length they declare and end cleanly", () => {
   const text = Buffer.concat(

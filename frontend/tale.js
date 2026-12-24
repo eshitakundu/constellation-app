@@ -424,7 +424,7 @@
     const words = name
         .split(/\s+/)
         .flatMap((word) =>
-          [...word].length > 15
+          [...word].length > 20
             ? word.match(
                 new RegExp(
                   `.{1,${Math.ceil([...word].length / Math.ceil([...word].length / 12))}}`,
@@ -1338,13 +1338,14 @@
       event.key
     ];
     if (!step || event.altKey || event.ctrlKey || event.metaKey) return;
+    // With no page to turn to, the key scrolls as usual.
+    if (!sheets[current + step]) return;
     event.preventDefault();
     turn(current + step);
   });
   let grip = null;
   book.addEventListener("pointerdown", (event) => {
-    grip =
-      event.pointerType === "mouse" ? null : [event.clientX, event.clientY];
+    grip = event.button ? null : [event.clientX, event.clientY];
   });
   book.addEventListener("pointerup", (event) => {
     if (!grip) return;
@@ -1352,13 +1353,11 @@
       y = event.clientY - grip[1];
     grip = null;
     if (Math.hypot(x, y) < 10) poke(event);
+    if (event.pointerType === "mouse") return;
     if (Math.abs(x) > 45 && Math.abs(x) > Math.abs(y) * 1.4)
       turn(current + (x < 0 ? 1 : -1));
   });
   book.addEventListener("pointercancel", () => (grip = null));
-  book.addEventListener("click", (event) => {
-    if (event.pointerType === "mouse") poke(event);
-  });
 
   /* ---------- poking the pictures ---------- */
   function placeOf(event) {
@@ -1611,7 +1610,7 @@
           ? `How ${cast.name} came to be in the sky`
           : `How ${cast.name} came to be in the sky, with ${cast.friend}`,
         w / 2,
-        h - m * 1.95,
+        h - m * 2.6,
         w - m * 2.6,
         42,
         body,

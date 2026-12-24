@@ -12,6 +12,15 @@ There is no server code, build, or secret.
 
 After a deploy, try a name, a saved picture, a shared link, the star map, and a made-up address (which should show the 404 page).
 
-If you ever add analytics or ads, update `frontend/privacy.html` first. Any third-party script can read the names in a shared link.
+If you ever add analytics or ads, update `frontend/privacy.html` first. Any third-party script can read the names in a shared link. The `Content-Security-Policy` in `frontend/_headers` blocks them until you allow their address.
 
-To rebuild the pictures in `frontend/images/` and `docs/preview.png`, serve the site on port 8080 and run `node tools/make-images.cjs`.
+## Rebuilding pictures and data
+
+These two need [Playwright](https://playwright.dev) and the site running on port 8080. Both overwrite files in place.
+
+- `node tools/make-images.cjs` makes the two example posters (`nights.jpg`, `birth.jpg`), the link previews (`og.jpg`, `og-star-map.jpg`), and `docs/preview.png`.
+- `node tools/make-book.cjs` makes the parchment, border, initials, tailpiece, margin drawings, and cover.
+
+No script here makes the other pictures in `frontend/images/`, so keep those files.
+
+`node tools/make-data.cjs <d3-celestial folder> <city-timezones folder>` makes `frontend/data/` from those two npm packages, unpacked. The current files came from versions 0.7.35 and 1.3.4.

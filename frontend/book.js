@@ -829,11 +829,13 @@
     tabs.children[i].classList.add("signed");
   }
   function visit(name) {
+    const to =
+      list.findIndex((c) => c.id === Creatures.creatureFor(name)?.id) + 1;
     $("creatures").scrollIntoView({ behavior: "instant", block: "start" });
-    turn(
-      list.findIndex((c) => c.id === Creatures.creatureFor(name)?.id) + 1,
-      true,
-    );
+    // The book may be open there already.
+    if (to === current)
+      sheets[to].querySelector("h2, h3").focus({ preventScroll: true });
+    else turn(to, true);
   }
   globalThis.Bestiary = { turn, leaves, sign, visit };
 })();

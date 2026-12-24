@@ -37,10 +37,10 @@ All the art is code, drawn to look like a hand-coloured wood engraving: thousand
 
 ```sh
 python -m http.server 8080 --directory frontend
-node --test tests/*.test.cjs
+npm run check     # Node 20+, a few seconds
 ```
 
-There is nothing to install or build. [DEPLOYMENT.md](DEPLOYMENT.md) covers Cloudflare Pages.
+There is nothing to install or build. [DEPLOYMENT.md](DEPLOYMENT.md) covers Cloudflare Pages and the scripts in `tools/`.
 
 ## Project map
 
@@ -62,7 +62,6 @@ frontend/
   star-map.html         The star map maker (studio.js, poster.js, sky.js)
   data/, vendor/        Stars, cities, and Astronomy Engine (see licenses.txt)
   style.css, pages.css  Styles for every page, then for the smaller ones
-tests/                  Names, cards, sky accuracy, posters, and links
-tools/                  Rebuild the data and the pictures
-backend/                The original Python version, not deployed
+tests/                  Names, cards, stories, sky accuracy, posters, and links
+tools/                  Rebuild the data, and some of the pictures
 ```

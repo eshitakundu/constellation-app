@@ -2319,6 +2319,8 @@ void main(){
         [w * (0.42 + r() * 0.2), h * 0.03, u * 0.12],
       ],
     };
+    // A phone may take the carver back while the page rests. Then it needs a new one.
+    if (still?.canvas.getContext("webgl2")?.isContextLost()) still = null;
     still ??= { canvas: document.createElement("canvas") };
     if (still.draw === undefined) still.draw = carver(still.canvas, true);
     if (!still.draw) {
@@ -2648,9 +2650,13 @@ void main(){
     tall = 0;
   const ease = (t) => 1 - (1 - Math.max(0, Math.min(1, t))) ** 3,
     RISE = 2600;
+  // The hill leans in while a card is read, and that must not be measured.
   const box = (e, b) => {
-    const r = e.getBoundingClientRect();
-    return [r.left - b.left, r.top - b.top, r.width, r.height];
+    const r = e.getBoundingClientRect(),
+      zoom = b.width / hero.clientWidth || 1;
+    return [r.left - b.left, r.top - b.top, r.width, r.height].map(
+      (v) => v / zoom,
+    );
   };
   function measure() {
     const b = hero.getBoundingClientRect(),
@@ -2787,8 +2793,10 @@ void main(){
     if (scope)
       scope.style.transform = `rotate(${Math.max(-1.36, Math.min(-0.94, turn(L.tower[0], L.tower[1] - 230 * L.tower[2]) + 1.57)).toFixed(3)}rad)`;
   }
-  async function build(first) {
-    const mine = ++job;
+  async function build() {
+    // Still the first time if the window changed before the hill was up.
+    const mine = ++job,
+      first = !started;
     measure();
     if (!first) wake();
     {
@@ -2898,18 +2906,23 @@ void main(){
     paper.addEventListener("webglcontextlost", (e) => {
       e.preventDefault();
       stopped = true;
+      // Without its context the canvas is blank white. The colours behind it will do.
+      paper.style.visibility = "hidden";
     });
     paper.addEventListener("webglcontextrestored", () => {
       carve = carver(paper, false);
       stopped = false;
+      paper.style.visibility = "";
       paintSky(performance.now());
       wake();
     });
-    build(true).catch((e) => {
-      console.error(e);
-      hero.classList.remove("waiting");
-      hero.classList.add("open");
-    });
+    const raise = () =>
+      build().catch((e) => {
+        console.error(e);
+        hero.classList.remove("waiting");
+        hero.classList.add("open");
+      });
+    raise();
     wake();
     motion.addEventListener("change", () => {
       calm = motion.matches;
@@ -2957,7 +2970,7 @@ void main(){
           Math.abs(hero.clientHeight - tall) > 60
         ) {
           delete paper.dataset.done;
-          build(false);
+          raise();
           paintSky(performance.now() + 1e5);
         }
       }, 220);

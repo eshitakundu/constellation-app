@@ -1,0 +1,10 @@
+{
+  "name": "constellation-app",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "check": "node --test tests/*.test.cjs"
+  }
+}

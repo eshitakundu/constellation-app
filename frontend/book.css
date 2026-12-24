@@ -213,7 +213,7 @@ body:not(.home) {
 }
 #codex {
   display: grid;
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
 }
 .sheet {
   grid-area: 1 / 1;
@@ -1002,7 +1002,7 @@ body:not(.home) .site-header {
   #tabs .index {
     display: block;
     flex-basis: 96px;
-    background: #7a4a1c;
+    --field: #7a4a1c;
   }
   #tabs .signed::before {
     inset: auto 14px -4px;
@@ -1086,6 +1086,10 @@ body:not(.home) .site-header {
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation: none !important;
+  }
+  /* Pictures that keep still do not answer. */
+  #tale-hint {
+    display: none;
   }
 }
 

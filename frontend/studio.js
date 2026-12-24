@@ -22,6 +22,8 @@
     places = null,
     loading = null;
   const cache = new Map();
+  const noData =
+    "The star data did not load. Check your connection and refresh the page.";
 
   function radio(group, id, name, extra) {
     const label = document.createElement("label");
@@ -73,8 +75,15 @@
     )
       .then(([sky, cities]) => {
         skyData = sky;
+        // Letters that do not come apart into a plain one and an accent.
+        const letters = { ø: "o", ł: "l", đ: "d", ð: "d", ı: "i", æ: "ae" };
         const plain = (s) =>
-          s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+          s
+            .normalize("NFD")
+            .replace(/\p{M}/gu, "")
+            .toLowerCase()
+            .replace(/[øłđðıæ]/g, (x) => letters[x])
+            .replace(/’/g, "'");
         places = cities.cities.map(([label, lat, lng, zone]) => ({
           label,
           lat,
@@ -94,14 +103,16 @@
   function matches(text, limit = 8) {
     const q = places.plain(text.trim());
     if (q.length < 2) return [];
-    const starts = [],
+    // A whole name comes first, or Porto would find Porto Alegre.
+    const whole = [],
+      starts = [],
       inside = [];
     for (const place of places) {
-      if (place.search.startsWith(q)) starts.push(place);
+      if (place.search.startsWith(`${q},`)) whole.push(place);
+      else if (place.search.startsWith(q)) starts.push(place);
       else if (place.search.includes(q)) inside.push(place);
-      if (starts.length === limit) break;
     }
-    return [...starts, ...inside].slice(0, limit);
+    return [...whole, ...starts, ...inside].slice(0, limit);
   }
   function findPlace(text) {
     const point = text.match(
@@ -200,12 +211,16 @@
     const good = nights.filter((n) => n?.sky);
     if (nights[0]?.missing || !good.length)
       return `Add a ${nights[0]?.missing || "date"} to draw the sky.`;
-    if (state.layout === "nights")
-      return good.length < 2
-        ? "Add a second date to join two nights together."
-        : "";
+    const notes = [];
+    if (nights.some((n, i) => n?.sky && !nightInputs[i].date.validity.valid))
+      notes.push("This map is only accurate from 1900 to 2100.");
+    if (state.layout === "nights") {
+      if (good.length < 2)
+        notes.push("Add a second date to join two nights together.");
+      return notes.join(" ");
+    }
     const [n] = good;
-    const notes = [`Sky over ${n.place.label || n.where}.`];
+    notes.unshift(`Sky over ${n.place.label || n.where}.`);
     if (n.sky.sunAltitude > -6)
       notes.push(
         "The Sun was up or only just down then, so these stars were hidden by daylight.",
@@ -217,8 +232,8 @@
 
   async function loadFonts() {
     const text =
-      Object.keys(fields)
-        .map((id) => $(id).value)
+      [...Object.keys(fields).map($), ...nightInputs.map((n) => n.label)]
+        .map((input) => input.value)
         .join("") + "aA&°·";
     try {
       await Promise.all(
@@ -390,8 +405,7 @@
         try {
           await loadData();
         } catch {
-          $("sky-status").textContent =
-            "The star data did not load. Check your connection and refresh the page.";
+          $("sky-status").textContent = noData;
           return;
         }
       }
@@ -427,6 +441,11 @@
       }
       show(values);
       drawThumbs();
+      // A phone screen has no size in inches, so it has no PDF.
+      const format = $("print-format"),
+        flat = Boolean(sizes[$("print-size").value].pixels);
+      format.options[1].disabled = flat;
+      if (flat) format.value = "png";
       $("order").textContent =
         `${layouts[state.layout].name}, ${sizes[$("print-size").value].name}`;
       const names = [values.first, values.second]
@@ -445,10 +464,9 @@
         if ($(id).value.trim()) params.set(name, $(id).value.trim());
       if (usesSky())
         nightInputs.forEach((inputs, i) =>
-          nightFields.forEach(
-            (name) =>
-              inputs[name].value.trim() &&
-              params.set(`${name}${i + 1}`, inputs[name].value.trim()),
+          // Empty ones too, or a cleared night comes back when the link opens.
+          nightFields.forEach((name) =>
+            params.set(`${name}${i + 1}`, inputs[name].value.trim()),
           ),
         );
       if (!$("show-lines").checked) params.set("lines", "0");
@@ -480,6 +498,8 @@
       if (Object.hasOwn(themes, params.get("theme") || ""))
         state.theme = params.get("theme");
     }
+    ownTitle = $("title").value !== titles[state.layout];
+    skipNight();
     form.elements.layout.value = state.layout;
     form.elements.theme.value = state.theme;
     update();
@@ -494,6 +514,13 @@
   }
 
   async function save(id, button) {
+    if (usesSky())
+      try {
+        await loadData();
+      } catch {
+        $("poster-status").textContent = noData;
+        return;
+      }
     const values = options();
     if (usesSky() && !values.nights.some((n) => n?.sky)) {
       $("poster-status").textContent = "Add a date and a place first.";
@@ -556,14 +583,16 @@
     print: "",
   };
   let ownTitle = false;
+  // A design made only of names has no night to fill in.
   function skipNight() {
-    tab("night").disabled = !usesSky();
     if (!usesSky() && !$("step-night").hidden) open("words");
   }
   form.addEventListener("submit", (event) => event.preventDefault());
   form.addEventListener("input", async (event) => {
-    const { name, value, dataset } = event.target;
-    if (name === "title") ownTitle = true;
+    const { id, name, value, dataset } = event.target;
+    if (id === "title") ownTitle = true;
+    // “Saved”, or “Enter a name first”, was about the poster before this change.
+    $("poster-status").textContent = "";
     if (name === "theme" || name === "layout") state[name] = value;
     if (name === "layout") {
       if (!ownTitle) $("title").value = titles[value];
@@ -596,7 +625,4 @@
   });
   addEventListener("hashchange", read);
   read();
-  // Someone who arrives with only names has no night to fill in.
-  ownTitle = $("title").value !== titles.sky;
-  skipNight();
 })();

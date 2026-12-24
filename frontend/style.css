@@ -38,10 +38,7 @@
   --ground: #0b2a40;
   --deep: #071420;
   --soil: #140f19;
-  --cut: #2b7078;
-  --verdigris: #3b8d7e;
   --leaf: #8cc3a0;
-  --stone: #5c8a86;
   --line: #35626d;
   --paper: #fbebc6;
   --ink: #071420;
@@ -208,7 +205,6 @@ input[type="checkbox"] {
   top: 10px;
 }
 .site-header,
-.wrap,
 .document,
 .studio-page {
   width: min(1240px, 100% - max(10vw, 32px));
@@ -286,7 +282,6 @@ main {
 }
 .hero-copy h1 {
   margin-bottom: 0.3em;
-  text-shadow: 0 2px 24px var(--ground) a0;
 }
 #intro-copy {
   color: var(--text);
@@ -398,12 +393,6 @@ main {
 .dial-wrap:hover #crank::before {
   scale: 1.25;
 }
-.dial-grid {
-  display: grid;
-  grid-template-columns: 1.15fr 1fr;
-  gap: clamp(28px, 6vw, 90px);
-  align-items: center;
-}
 #dial {
   display: block;
   width: 100%;
@@ -435,26 +424,11 @@ main {
   position: relative;
   padding-block: clamp(20px, 3vw, 40px) clamp(70px, 6vw, 90px);
 }
-.ask-grid {
-  /* Room for one answer, so that opening it moves nothing */
-  min-height: 456px;
-  display: grid;
-  grid-template-columns: 0.8fr 1.2fr;
-  gap: clamp(28px, 6vw, 90px);
-  align-items: start;
-}
 #owl {
   width: 100%;
   height: auto;
   transform-origin: 50% 82%;
   transition: transform 0.7s cubic-bezier(0.3, 1.5, 0.5, 1);
-}
-/* It tilts its head when asked something. */
-.ask-grid:has(details[open]) #owl {
-  transform: rotate(-7deg);
-}
-.narrow {
-  max-width: 820px;
 }
 details {
   border-top: 1.5px solid var(--line);
@@ -947,9 +921,6 @@ footer nav {
   font-size: 2rem;
   margin-top: 1.4em;
 }
-.document li {
-  color: var(--muted);
-}
 .poster-image {
   display: block;
   width: 100%;
@@ -1053,17 +1024,6 @@ th {
   position: absolute;
   opacity: 0;
 }
-.swatch small {
-  font-size: 1rem;
-  font-weight: 400;
-  color: var(--muted);
-}
-.swatch span {
-  width: 46px;
-  height: 46px;
-  border-radius: 8px;
-  border: 1px solid #ffffff40;
-}
 .swatch:has(:checked) {
   border-color: var(--gold);
   background: var(--blue);
@@ -1088,16 +1048,8 @@ th {
   min-height: 3em;
   margin-bottom: 10px;
 }
-.wide {
-  width: 100%;
-}
 .small {
   font-size: 1.05rem;
-}
-.status {
-  color: var(--gold);
-  min-height: 1.6em;
-  margin: 12px 0 4px;
 }
 .studio-page .content-section {
   margin-top: 60px;
@@ -1188,15 +1140,10 @@ th {
     padding: 0.7em 1em;
     font-size: 1.05rem;
   }
-  .dial-grid {
-    gap: 46px;
-  }
   .dial-wrap {
     width: 88%;
     margin-inline: auto;
   }
-  .dial-grid,
-  .ask-grid,
   .studio-grid,
   .cards {
     grid-template-columns: 1fr;
@@ -1237,6 +1184,15 @@ th {
   }
   .told #match-score {
     transform-origin: 50% 80%;
+  }
+}
+/* No room for both: the name takes two lines, and the ribbons keep their width. */
+@media (max-width: 350px) {
+  .brand {
+    white-space: normal;
+  }
+  .site-header nav {
+    flex: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

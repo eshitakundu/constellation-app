@@ -86,8 +86,6 @@
         lit: A.Illumination("Moon", time).phase_fraction,
         // Direction, on the poster, of the Moon's bright side.
         angle: Math.atan2(q[1] - p[1], q[0] - p[0]),
-        altitude: moonAt.altitude,
-        azimuth: moonAt.azimuth,
       };
     }
     // A soft Milky Way: seeded dust, scattered around the galactic plane.
