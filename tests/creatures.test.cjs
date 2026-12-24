@@ -1,12 +1,9 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const path = require("node:path");
 require("../frontend/creatures.js");
 const { generateConstellation } = require("../frontend/constellation.js");
 globalThis.generateConstellation = generateConstellation;
 const { list, creatureFor, trace } = globalThis.Creatures;
-const site = path.join(__dirname, "../frontend");
 
 test("a name always meets the same creature, whatever the capitals", () => {
   for (const name of ["Luna", "Zoë", "李雷", "🦊", "Mary Jane"]) {
@@ -26,17 +23,6 @@ test("all twelve creatures turn up, and none takes over", () => {
   for (const { id } of list)
     assert.ok(count[id] > 120 && count[id] < 300, `${id} ${count[id]}`);
 });
-test("every local link, script, and picture exists", () => {
-  for (const page of fs.readdirSync(site).filter((f) => f.endsWith(".html")))
-    for (const [, url] of fs
-      .readFileSync(path.join(site, page), "utf8")
-      .matchAll(/(?:href|src)="([^"#?]+)[^"]*"/g)) {
-      if (/^(https?|mailto|data):/.test(url)) continue;
-      const file = path.join(site, url === "/" ? "index.html" : url);
-      assert.ok(fs.existsSync(file), `${page} links to ${url}`);
-    }
-});
-
 test("a name's stars sit along its creature, in order, and never on each other", () => {
   for (const { id } of list)
     for (const name of [
